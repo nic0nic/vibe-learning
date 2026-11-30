@@ -174,7 +174,7 @@ Aufgaben-JSON (reine Daten, kein JavaScript; Aufgabentypen wie in lib/aufgaben.j
       "eintraege": [["house", "Haus|Gebäude"], …]}   (| = mehrere richtige Antworten)
   Altes Format {"typ": …, "danach": {…}} wandelt normalisiere in eine Kombi um (Seite.ohneDanach).
   Weitere Typen (Format in lib/aufgaben.js): verbessern, kreuzwort; experimentell (Seite.EXPERIMENTELL): reihenfolge, offen,
-    markieren, beschriften, bloecke, karteikarten. Reiner Text (darf „<p>“ enthalten, wird nicht als HTML geprüft): Seite.ROH.
+    markieren, beschriften, bloecke, karteikarten, bereich. Reiner Text (darf „<p>“ enthalten, wird nicht als HTML geprüft): Seite.ROH.
     "bild" (beschriften) nur eingebettet als data:image/png|jpeg|gif|webp|svg+xml;base64,… (höchstens Seite.MAX_BILD Zeichen,
     zählt nicht zu den 150 kB).
 
@@ -285,7 +285,13 @@ EXPERIMENTELL (Branch beta, Liste in Aufgaben.EXPERIMENTELL): Format und Bedienu
                senkrecht:true (Blöcke untereinander), mono:true, h.
   karteikarten karten:[{v:'Vorderseite', r:'Rückseite'}] (HTML), mischen:false; umdrehen, „Gewusst“/„Nicht gewusst“ –
                nicht gewusste Karten kommen wieder, gelöst, wenn alle gewusst sind.
-  Eigene Typen können klick(ctx, ziel), eingabe(ctx, feld) → true = erledigt, taste(ctx, ereignis) → true = erledigt
+  bereich      Zellen einer Tabelle markieren wie in Excel (z. B. „Was bleibt in der Kredittabelle gleich?“): spalten, zeilen
+               wie bei tabelle; Zelle {m:true} = muss markiert werden, {m:'egal'} = darf markiert werden (zählt nicht als
+               Fehler), dazu v (angezeigter Wert, sonst leer); Text/Zahl = darf nicht markiert werden. einheit, h.
+               Bedienung: über Zellen ziehen = Rechteck markieren (Start auf markierter Zelle = Rechteck aufheben),
+               Zelle anklicken = umschalten, Spaltenkopf = ganze Spalte. Falsch markierte Zellen werden rot.
+  Eigene Typen können klick(ctx, ziel), eingabe(ctx, feld) → true = erledigt, taste(ctx, ereignis) → true = erledigt,
+  zeiger(ctx, ereignis) (pointerdown → true = Zug beginnt, danach pointermove/-up/-cancel an denselben Typ)
   und legen(z, karte, zone, a) mitbringen (siehe die experimentellen Typen).
 
 API
@@ -295,11 +301,16 @@ API
                  aufgaben:[…], nach(el) (nach dem Zeichnen, für eigene Grafiken)}
       Schritte mit Aufgaben melden TrainerSync.event (modus 'erarbeitung', aufgabe = schritt.id),
       Info-Schritte gelten beim Weitergehen als erledigt. Gespeichert: <key>-stand {schritt, erledigt}.
+      Zweite Sequenz auf derselben Seite als Übung: modus:'uebungen', stufe:1 (meldet dann wie eine Übungsstufe;
+      im Katalog stufen:['Übung'] am Tool), eigener key.
   Aufgaben.endlos({el, key, stufen})  Endlos-Modus wie in den Excel-Übungen: Stufen als Flammen, Serie und Rekord,
       „Andere Aufgabe“ (Serie auf 0), „Nächste Aufgabe“ nach richtiger Lösung.
       stufe = {name, neu() → Aufgabe (beliebiger Typ, frisch erzeugt; h/ok für Rechenweg nutzen)}
       Meldet TrainerSync.event (modus 'endlos', stufe 1…n). Gespeichert: <key>-endlos {stufe, rekord:{stufe: n}}.
       Rückgabe {neu() (neue Aufgabe), stufe(n) (Stufe wechseln)}. Vorbild: BWR/9II/finanzierung/zinsrechnung.html
+      auswahl:true → Flammen sind Schalter (mindestens eine bleibt an), jede Aufgabe kommt aus einer zufälligen
+      angeschalteten Stufe; Rekord je Auswahl, gespeichert {auswahl:[1, 3], rekord:{"1,3": n}}, stufe(n) schaltet um.
+      Vorbild: BWR/9II/finanzierung/kredittabellen.html
   Aufgaben.training({el, key, training, titel, fertig})  Aufgaben auf Zeit und/oder endlos (Schritt mit "training" im
       Aufgaben-JSON, Format im Kopf von lib/seite.js). Zahlen-Szenarien brauchen lib/formel.js (window.Formel).
       Feste Runde (anzahl) → Ergebnis + Bestleistung; ohne anzahl endlos: ein Fehler beendet die Serie.

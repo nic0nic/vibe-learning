@@ -227,7 +227,13 @@ const experimentell = [
     [{typ: 'karteikarten', frage: 'Lerne mit den Karten, wie man Karteikarten erstellt.',
       karten: [{v: 'In welchem Feld stehen die Karten?', r: '<code>karten</code>'}, {v: 'Wofür steht <code>v</code>?', r: 'Vorderseite'}, {v: 'Wofür steht <code>r</code>?', r: 'Rückseite'},
         {v: 'Was passiert mit einer Karte, die nicht gewusst wurde?', r: 'Sie kommt nach etwa drei Karten wieder.'}, {v: 'Wann gilt die Aufgabe als gelöst?', r: 'Wenn alle Karten einmal gewusst wurden.'}]}],
-    '<p><b>Abgrenzung:</b> Für Vokabeln mit Eintippen oder auf Zeit passt der Baustein „⏱ Training“ besser, dort wird die Antwort geprüft.</p>'),
+    '<p><b>Abgrenzung:</b> Für Vokabeln mit Eintippen oder auf Zeit passt der Baustein „⏱ Training“ besser, dort wird die Antwort geprüft.</p>'),  seite('Bereich', 'Bereich markieren (bereich)',
+    'Für Tabellen: „Welche Werte bleiben gleich?“ (Kredittabelle), „Markiere den Bereich für die Funktion“ (Excel), Zeilen oder Spalten mit einer Eigenschaft.',
+    'Wie in Excel mit Maus oder Finger über die Zellen ziehen: Das Rechteck wird markiert (beginnt der Zug auf einer markierten Zelle, wird das Rechteck wieder aufgehoben). Eine Zelle anklicken schaltet sie um, ein Klick auf den Spaltenkopf markiert die ganze Spalte. Nach „Prüfen“ werden falsche Zellen rot.',
+    '<b>▣ Bereich markieren</b> anklicken, Spalten und Zeilen anlegen und je Zelle umschalten: <b>T</b> nicht markieren, <b>✓</b> muss markiert werden, <b>~</b> darf markiert werden.',
+    ['<code>spalten</code>, <code>zeilen</code> wie bei „Tabelle“; Text oder Zahl = darf nicht markiert werden', '<code>{"m": true}</code>: muss markiert werden, <code>{"m": "egal"}</code>: darf markiert werden (kein Fehler); <code>v</code>: Wert in der Zelle (optional)', '<code>einheit</code>: im Spaltenkopf, <code>h</code>: Hinweis bei Fehlern'],
+    [{typ: 'bereich', frage: 'Abzahlungsdarlehen über 30.000,00 €, 3 Jahre, 4 %: Welche Werte sind in jedem Jahr gleich? Markiere sie.', einheit: '€', spalten: ['Jahr', 'Zinsen', 'Tilgung', 'Rate'],
+      zeilen: [['1', 1200, {m: true, v: 10000}, 11200], ['2', 800, {m: true, v: 10000}, 10800], ['3', 400, {m: true, v: 10000}, 10400]], h: 'Gleich bleibt eine ganze Spalte.'}]),
 ];
 const schritte = [...standard, ...experimentell];
 // Experimentelle Seiten kennzeichnen

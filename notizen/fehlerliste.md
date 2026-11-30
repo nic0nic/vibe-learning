@@ -55,6 +55,13 @@ Gesammelt im Thread „Aufbau der Seite“. Umgesetzt wird erst, wenn die Lehrkr
 
 ## Erledigt
 
+### Version vom 30.11.
+
+76. **BWR 9 Finanzierung: Kredittabellen** (gewünscht 30.11.)
+    Neue Seite `BWR/9II/finanzierung/kredittabellen.html` (Tool `kredittab`, Katalog-Stufe „Übung“). Erarbeitung: je Darlehensart ein Schritt, erst die gleichbleibenden Felder markieren (Abzahlung: Tilgung, Annuität: Rate, Fest: Restschuld am Jahresanfang und Zinsen; Tilgung/Rate/Restschuld Ende vor dem letzten Jahr dürfen mit), dann die Tabelle mit eingetragenen Konstanten ausfüllen, Überblick. Übung: 6 feste Aufgaben (Art in der Angabe, Art aus der Angabe ablesen, Art aus drei Tabellen). Endlos: 5 Flammen an-/abwählbar (Art aus Tabelle, Angabe + Tabelle teils gegeben, wenig Angabe, nur Tabelle mit Zinssatz, nur Angabe). Rechenkern mit dem Arbeitsblatt „Kredittabellen berechnen“ verglichen (80.000 €/4 %/4 J., 36.000 €/4,5 %/4 J., 20.000 €/5 %/3 J.), 5.000 Zufallspläne ohne Fehler.
+    `lib/aufgaben.js`: neuer experimenteller Typ `bereich` (Zellen markieren wie in Excel: Ziehen = Rechteck, Klick, Spaltenkopf; `{m:true}` / `{m:'egal'}`), neuer Typ-Haken `zeiger`; `Aufgaben.endlos` mit `auswahl:true` (Flammen als Schalter, Rekord je Auswahl); `Aufgaben.sequenz` mit `modus`/`stufe` (zweite Sequenz als Übung). Dazu `lib/seite.js`, Baukasten-Formular (`vorlage-typen-beta.js`), Demoseite (Seite „Bereich“), Skill (typen.md, pruefe.py).
+    Getestet in Chromium: Erarbeitung alle drei Darlehensarten (falsch markiert → rot, Ziehen, Spaltenkopf, Tabelle), Übung 6/6, Endlos jede Stufe einzeln (je 4 Aufgaben) und 1+3+5 gemischt, Rekord nach Neuladen; Touch-Ziehen in Handybreite dunkel (Tabelle passt in die Breite, kein Querscrollen); Endlos von Effektiver Zinssatz, Zinsrechnung, Kalkulationen unverändert; Demoseite und Baukasten-Formular. Nicht getestet: echtes Tablet/Handy, Firefox/Safari, PocketBase, ByCS.
+
 ### Version vom 24.11.
 
 75. **Python-Editor: Programmieren mit Blöcken (Jgst. 7)** (gewünscht 24.11., „Weg 2 mit Blockly, Jahrgangsstufe 7, ohne Bühne, als Toggle“)

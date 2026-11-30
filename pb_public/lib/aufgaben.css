@@ -276,3 +276,16 @@ button.af-vz:hover{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent
 .af-kw-listen li.akt{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
 .af-kw-listen small{color:var(--muted)}
 .af-bfeld+.af-hinweis{margin-top:6px}
+/* bereich: Zellen markieren */
+.af-bereich{overflow-x:visible}
+.af-bereich table{table-layout:fixed;width:100%;min-width:0}   /* passt immer in die Breite: Wischen markiert, statt zu scrollen */
+.af-bereich th{hyphens:manual;overflow-wrap:break-word;vertical-align:bottom}   /* lange Köpfe: weiche Trennstellen (&shy;) im Text */
+.af-bereich td{cursor:cell;user-select:none;-webkit-user-select:none;touch-action:none;height:30px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){.af-bereich table{font-size:12px}.af-bereich th{font-size:11px}.af-bereich th,.af-bereich td{padding:3px 2px}}
+.af-bereich td.sel{background:color-mix(in srgb,var(--accent) 30%,transparent);outline:2px solid var(--accent);outline-offset:-2px}
+.af-bereich td.falsch{background:var(--af-err-bg);outline:2px solid var(--af-err);outline-offset:-2px}
+.af-bereich td.richtig{background:var(--af-ok-bg);outline:2px solid var(--af-ok);outline-offset:-2px}
+.af-bereich.fertig td{cursor:default}
+.af-bkopf{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;cursor:pointer;width:100%}
+.af-bkopf:hover:not(:disabled){color:var(--accent)}
+.af-bkopf:disabled{cursor:default}

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="de" data-trainer="kredittab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kredittabellen – vibe learning</title>
+<!--
+  Kredittabellen (BWR 9, Finanzierung; passend zum Arbeitsblatt „Kredittabellen berechnen“, Saitgig).
+  Spalten: Jahr · Restschuld am Jahresanfang · Zinsen · Tilgung · Rate · Restschuld am Jahresende (Zinsen und Tilgung am Jahresende).
+  Erarbeitung (key kredittab): je Darlehensart ein Schritt – Konstanten der Tabelle markieren (Typ bereich), dann Tabelle ausfüllen.
+  Übung (key kredittab-uebung, meldet als Stufe „Übung“): feste Tabellen, Art teils nur aus der Angabe ablesbar, Art aus Tabelle bestimmen.
+  Endlos (Aufgaben.endlos mit auswahl:true): 5 Flammen an-/abwählbar – 1 Art aus Tabelle, 2 Angabe + Tabelle teils gegeben,
+  3 wenig Angabe + Hinweise in der Tabelle, 4 nur Tabelle, 5 nur Angabe.
+  Rechenweg: Zinsen = Restschuld am Jahresanfang · p : 100 (auf Cent), Annuität = K · qⁿ · i : (qⁿ – 1) auf Cent,
+  im letzten Jahr Tilgung = Restschuld am Jahresanfang (Rate weicht dann um Cent ab). Mit dem Arbeitsblatt nachgerechnet.
+  Gespeichert: kredittab-stand, kredittab-uebung-stand {schritt, erledigt}, kredittab-endlos {auswahl, rekord}, kredittab-modus.
+-->
+<script src="../../../katalog.js"></script>
+<script src="../../../nav.js"></script>
+<script src="../../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="../../bwr.css">
+<link rel="stylesheet" href="../../../lib/aufgaben.css">
+<script src="../../../lib/aufgaben.js"></script>
+<style>
+.wrap{max-width:1000px}
+.modi{display:inline-flex;gap:4px;margin-left:auto}
+.info{border-left:4px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px}
+.konst{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:0 0 12px}
+.konst div{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px}
+.ang{background:var(--panel2);border-radius:10px;padding:8px 12px;margin:0 0 4px}
+.flhinweis{font-size:13px;color:var(--muted);margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><div class="brand">Kredit<span>tabellen</span></div>
+    <div class="modi" role="group" aria-label="Modus"><button class="btn" type="button" data-modus="lernen">Erarbeitung</button><button class="btn" type="button" data-modus="uebung">Übung</button><button class="btn" type="button" data-modus="endlos">Endlos ∞</button></div></div>
+  <div id="app"></div>
+  <div id="uebung" hidden></div>
+  <div id="endlosBox" hidden><p class="flhinweis">Flammen an- und abwählen: Aufgaben kommen gemischt aus allen leuchtenden Stufen.</p><div id="endlos"></div></div>
+</div>
+<script>
+'use strict';
+const {eur} = Aufgaben;
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const zz = n => n.toLocaleString('de-DE', {maximumFractionDigits:2});
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = l => l[Math.floor(Math.random() * l.length)];
+
+/* ================= Rechenkern ================= */
+const ARTEN = ['abzahlung', 'annuitaet', 'fest'];
+const NAME = {abzahlung:'Abzahlungsdarlehen', annuitaet:'Annuitätendarlehen', fest:'Festdarlehen'};
+// Kredittabelle: zeilen [Restschuld Anfang, Zinsen, Tilgung, Rate, Restschuld Ende] je Jahr; rate = Annuität (nur annuitaet)
+function plan(art, K, p, n){
+  const q = 1 + p / 100, zeilen = [];
+  const rate = art === 'annuitaet' ? r2(K * Math.pow(q, n) * (p / 100) / (Math.pow(q, n) - 1)) : null;
+  let ra = K;
+  for (let j = 1; j <= n; j++){
+    const z = r2(ra * p / 100), letzt = j === n;
+    const t = letzt ? ra : art === 'abzahlung' ? r2(K / n) : art === 'fest' ? 0 : r2(rate - z);
+    const re = r2(ra - t);
+    zeilen.push([ra, z, t, r2(z + t), re]); ra = re;
+  }
+  return {art, K, p, n, rate, zeilen};
+}
+const SPALTEN = ['Jahr', 'Rest\u00adschuld am Jahres\u00adanfang', 'Zinsen', 'Til\u00adgung', 'Rate', 'Rest\u00adschuld am Jahres\u00adende'];   // \u00ad: Trennstelle am Handy
+const TILG = {abzahlung:'Abzahlungsdarlehen: Tilgung = Kreditbetrag : Laufzeit – jedes Jahr gleich',
+  annuitaet:'Annuitätendarlehen: Tilgung = Rate – Zinsen; im letzten Jahr Tilgung = Restschuld am Jahresanfang',
+  fest:'Festdarlehen: Tilgung 0,00 €, im letzten Jahr der ganze Kreditbetrag'};
+// mitArt = false: Hinweise verraten die Darlehensart nicht; mitP = false: Zinssatz steht nicht in der Angabe
+function hinweise(P, mitArt, mitP){
+  return {1:'Restschuld am Jahresanfang = Restschuld am Jahresende des Vorjahres',
+    2:mitP === false ? 'Zinssatz aus dem 1. Jahr: <span class="bruch"><span>Zinsen · 100</span><span>Restschuld am Jahresanfang</span></span>; dann Zinsen = <span class="bruch"><span>Restschuld am Jahresanfang · Zinssatz</span><span>100</span></span> (auf Cent runden)'
+      : `Zinsen = <span class="bruch"><span>Restschuld am Jahresanfang · ${zz(P.p)}</span><span>100</span></span> (auf Cent runden)`,
+    3:mitArt ? TILG[P.art] : 'Tilgung: Woran erkennst du die Darlehensart? Gleiche Tilgung, gleiche Rate oder Tilgung 0,00 € in den eingetragenen Werten?',
+    4:P.art === 'annuitaet' && mitArt ? `Rate (Annuität) = ${eur(P.rate)} jedes Jahr; im letzten Jahr Rate = Zinsen + Tilgung` : 'Rate = Zinsen + Tilgung',
+    5:'Restschuld am Jahresende = Restschuld am Jahresanfang – Tilgung'};
+}
+// Tabelle zum Ausfüllen; gegeben(i, j) → true = Wert steht schon da (j = 0…4 wie in P.zeilen)
+function tab(P, gegeben, extra){
+  return Object.assign({typ:'tabelle', einheit:'€', spalten:SPALTEN, hinweise:hinweise(P, true),
+    zeilen:P.zeilen.map((r, i) => [String(i + 1), ...r.map((v, j) => gegeben(i, j) ? v : {l:v})]),
+    ok:`Richtig! Kontrolle: Summe der Tilgung = ${eur(P.K)}, Restschuld am Ende 0,00 €.`}, extra || {});
+}
+// ausgefüllte Tabelle als Material
+function tabHTML(P, titel){
+  return (titel ? `<div class="mt">${titel}</div>` : '') + '<div class="af-tabelle"><table><thead><tr>'
+    + SPALTEN.map((s, j) => `<th>${s}${j ? ' <small>(€)</small>' : ''}</th>`).join('') + '</tr></thead><tbody>'
+    + P.zeilen.map((r, i) => `<tr><td>${i + 1}</td>${r.map(v => `<td class="zahl">${v == null ? '' : zz2(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+}
+const zz2 = v => v.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2});
+const kond = P => `Kreditbetrag <b>${eur(P.K)}</b>, Zinssatz <b>${zz(P.p)} % p. a.</b>, Laufzeit <b>${P.n} Jahre</b>`;
+const angabe = (text, titel) => `<div class="mt">${titel || 'Angabe'}</div><p class="ang">${text}</p>`;
+// Woran man die Art erkennt (für MC-Begründungen)
+const MERKMAL = {abzahlung:'Beim Abzahlungsdarlehen ist die Tilgung jedes Jahr gleich hoch.',
+  annuitaet:'Beim Annuitätendarlehen ist die Rate jedes Jahr gleich hoch (bis auf Cent im letzten Jahr).',
+  fest:'Beim Festdarlehen wird bis zum letzten Jahr nichts getilgt (Tilgung 0,00 €).'};
+function artFrage(art, frage, extra){
+  const correct = [ARTEN.indexOf(art)], why = {};
+  ARTEN.forEach((x, i) => { if (x !== art) why[i] = MERKMAL[x] + ' Das passt hier nicht.'; });
+  return Object.assign({typ:'mc', frage:frage || 'Um welche Darlehensart handelt es sich?', options:ARTEN.map(x => NAME[x]), correct, mischen:false, why, after:MERKMAL[art]}, extra || {});
+}
+
+/* ================= Erarbeitung ================= */
+// Beispiele: Annuität so gewählt, dass auch die letzte Rate auf den Cent gleich ist
+const EA = {abzahlung:plan('abzahlung', 48000, 5, 4), annuitaet:plan('annuitaet', 30000, 4, 4), fest:plan('fest', 50000, 6, 3)};
+// leere Tabelle zum Markieren; m(i, j) → true (muss), 'egal' (darf) oder false
+const markTab = (P, m) => ({typ:'bereich', einheit:'€', spalten:SPALTEN,
+  zeilen:P.zeilen.map((r, i) => [String(i + 1), ...r.map((v, j) => m(i, j) ? {m:m(i, j)} : '')])});
+const ERKL = {
+  abzahlung:{gleich:'Tilgung', text:'Beim <b>Abzahlungsdarlehen</b> wird jedes Jahr <b>derselbe Betrag getilgt</b>: Kreditbetrag : Laufzeit. Die Restschuld sinkt gleichmäßig, deshalb sinken auch Zinsen und Rate.',
+    karten:['<b>gleich:</b> Tilgung = Kreditbetrag : Laufzeit', '<b>sinkt:</b> Zinsen, Rate, Restschuld', '<b>rechnen:</b> Rate = Zinsen + Tilgung'],
+    m:(i, j) => j === 2, rest:(i, j) => j === 2 || (i === 0 && j === 0)},
+  annuitaet:{gleich:'Rate', text:'Beim <b>Annuitätendarlehen</b> ist die <b>Rate</b> (Annuität) jedes Jahr gleich – die Bank nennt sie im Angebot. Weil die Zinsen sinken, steigt der Tilgungsanteil. Im letzten Jahr wird genau die Restschuld getilgt; die Rate kann dann wegen Rundungen um ein paar Cent abweichen.',
+    karten:['<b>gleich:</b> Rate (Annuität)', '<b>steigt:</b> Tilgung = Rate – Zinsen', '<b>sinkt:</b> Zinsen, Restschuld'],
+    m:(i, j) => j === 3, rest:(i, j) => j === 3 || (i === 0 && j === 0)},
+  fest:{gleich:'Restschuld am Jahresanfang und Zinsen', text:'Beim <b>Festdarlehen</b> wird während der Laufzeit <b>nichts getilgt</b>. Die Restschuld bleibt bis zum letzten Jahr gleich – und damit auch die <b>Zinsen</b>. Im letzten Jahr wird der ganze Kreditbetrag auf einmal getilgt.',
+    karten:['<b>gleich:</b> Restschuld am Jahresanfang, Zinsen', '<b>Tilgung:</b> 0,00 €, im letzten Jahr alles', '<b>Rate:</b> nur Zinsen, im letzten Jahr Zinsen + Kreditbetrag'],
+    // Pflicht: ganze Spalten Restschuld Anfang und Zinsen; Tilgung, Rate, Restschuld Ende vor dem letzten Jahr dürfen mit
+    m:(i, j) => j <= 1 ? true : i < 2 ? 'egal' : false, rest:(i, j) => j <= 1}
+};
+function eaSchritt(art){
+  const P = EA[art], E = ERKL[art];
+  return {id:art, kurz:NAME[art], titel:NAME[art], html:`<h2>${NAME[art]}</h2><div class="info"><p>${E.text}</p></div><div class="konst">${E.karten.map(k => `<div>${k}</div>`).join('')}</div>`,
+    material:angabe(`Saitgig nimmt ein ${NAME[art]} auf: ${kond(P)}.${P.rate ? ` Annuität laut Bank: <b>${eur(P.rate)}</b> pro Jahr.` : ''} Zinsen und Tilgung werden am Jahresende gezahlt.`, 'Material: Angebot der Hausbank'),
+    aufgaben:[{typ:'kombi', teile:[
+      Object.assign(markTab(P, E.m), {nr:'1', frage:`Welche Felder der Kredittabelle sind beim ${NAME[art]} in jedem Jahr gleich? Markiere sie.`,
+        h:`Tipp: Beim ${NAME[art]} ${art === 'fest' ? 'bleiben zwei Spalten' : 'bleibt eine Spalte'} gleich.`, ok:`Richtig: ${E.gleich} ${art === 'fest' ? 'bleiben' : 'bleibt'} gleich.`}),
+      tab(P, E.rest, {nr:'2', frage:'Die gleichbleibenden Werte sind eingetragen. Vervollständige die Kredittabelle.'})]}]};
+}
+const SCHRITTE = [
+  {id:'start', kurz:'Start', titel:'Kredittabellen', html:`<h2>Kredittabellen – was bleibt gleich?</h2>
+    <div class="info"><p>Eine <b>Kredittabelle</b> (Tilgungsplan) zeigt Jahr für Jahr, was Saitgig zahlt. Jede Zeile wird gleich berechnet:</p>
+    <p>① Zinsen = Restschuld am Jahresanfang · Zinssatz : 100<br>② Tilgung (hängt von der Darlehensart ab)<br>③ Rate = Zinsen + Tilgung<br>④ Restschuld am Jahresende = Restschuld am Jahresanfang – Tilgung → Restschuld am Anfang des nächsten Jahres</p>
+    <p>Jede Darlehensart hat <b>Werte, die jedes Jahr gleich bleiben</b>. Wer sie kennt, füllt die Tabelle schneller aus – und erkennt die Darlehensart sofort.</p></div>`},
+  eaSchritt('abzahlung'), eaSchritt('annuitaet'), eaSchritt('fest'),
+  {id:'ueberblick', kurz:'Überblick', titel:'Überblick', aufgaben:[{typ:'luecken', frage:'Vervollständige den Überblick.', ok:'Richtig! Weiter geht es oben unter „Übung“ und „Endlos ∞“.',
+    text:'<b>Abzahlungsdarlehen:</b> In jedem Jahr gleich ist die [[Tilgung|Rate|Zinsen]].<br>'
+      + '<b>Annuitätendarlehen:</b> In jedem Jahr gleich ist die [[Rate|Tilgung|Zinsen]].<br>'
+      + '<b>Festdarlehen:</b> In jedem Jahr gleich sind die Restschuld am Jahresanfang und die [[Zinsen|Tilgung]]; die Tilgung ist bis zum letzten Jahr [[0,00 €|gleich der Rate]].<br>'
+      + 'Steht in einer Kredittabelle zweimal dieselbe Rate, ist es ein [[Annuitätendarlehen|Abzahlungsdarlehen|Festdarlehen]].'}]}
+];
+
+/* ================= Übung (feste Aufgaben) ================= */
+const U = {a:plan('abzahlung', 36000, 4.5, 4), b:plan('annuitaet', 20000, 5, 3), c:plan('fest', 25000, 3.5, 4), d:plan('annuitaet', 60000, 5, 4), e:plan('abzahlung', 45000, 6, 3),
+  x1:plan('fest', 40000, 4, 3), x2:plan('abzahlung', 32000, 3, 4), x3:plan('annuitaet', 48000, 3, 3)};
+const nurStart = (i, j) => i === 0 && j === 0;
+const UEBUNG = [
+  {id:'u1', kurz:'1', titel:'Abzahlungsdarlehen', material:angabe(`Abzahlungsdarlehen: ${kond(U.a)}.`),
+    aufgaben:[tab(U.a, nurStart, {nr:'1', frage:'Erstelle die Kredittabelle.'})]},
+  {id:'u2', kurz:'2', titel:'Annuitätendarlehen', material:angabe(`Annuitätendarlehen: ${kond(U.b)}, Annuität ${eur(U.b.rate)}.`),
+    aufgaben:[tab(U.b, nurStart, {nr:'2', frage:'Erstelle die Kredittabelle.'})]},
+  {id:'u3', kurz:'3', titel:'Art aus der Angabe', material:angabe(`Saitgig leiht sich ${eur(U.c.K)} für einen Messestand. Zinssatz ${zz(U.c.p)} % p. a., Laufzeit ${U.c.n} Jahre. Die Bank verlangt jedes Jahr nur die Zinsen; <b>der ganze Betrag wird am Ende der Laufzeit auf einmal zurückgezahlt</b>.`),
+    aufgaben:[{typ:'kombi', nr:'3', teile:[artFrage('fest', 'Um welche Darlehensart handelt es sich?'), tab(U.c, nurStart, {frage:'Erstelle die Kredittabelle.'})]}]},
+  {id:'u4', kurz:'4', titel:'Art aus der Angabe', material:angabe(`Für eine neue Lackieranlage nimmt Saitgig ${eur(U.d.K)} auf. Zinssatz ${zz(U.d.p)} % p. a., Laufzeit ${U.d.n} Jahre. Jakob möchte jedes Jahr <b>gleich viel an die Bank überweisen</b>: ${eur(U.d.rate)}.`),
+    aufgaben:[{typ:'kombi', nr:'4', teile:[artFrage('annuitaet'), tab(U.d, nurStart, {frage:'Erstelle die Kredittabelle.'})]}]},
+  {id:'u5', kurz:'5', titel:'Art aus der Angabe', material:angabe(`Saitgig finanziert einen Lieferwagen mit ${eur(U.e.K)}. Zinssatz ${zz(U.e.p)} % p. a., Laufzeit ${U.e.n} Jahre. Die Schuld wird <b>jedes Jahr um denselben Betrag kleiner</b>.`),
+    aufgaben:[{typ:'kombi', nr:'5', teile:[artFrage('abzahlung'), tab(U.e, nurStart, {frage:'Erstelle die Kredittabelle.'})]}]},
+  {id:'u6', kurz:'6', titel:'Art aus der Tabelle', aufgaben:[{typ:'kombi', nr:'6', frage:'Bestimme jeweils die Darlehensart.', teile:[
+    artFrage('abzahlung', 'Tabelle A: Um welche Darlehensart handelt es sich?', {material:tabHTML(U.x2, 'Tabelle A')}),
+    artFrage('fest', 'Tabelle B: Um welche Darlehensart handelt es sich?', {material:tabHTML(U.x1, 'Tabelle B')}),
+    artFrage('annuitaet', 'Tabelle C: Um welche Darlehensart handelt es sich?', {material:tabHTML(U.x3, 'Tabelle C')})], ok:'Alle drei richtig erkannt!'}]}
+];
+
+/* ================= Endlos ================= */
+function zufall(art){
+  art = art || pick(ARTEN);
+  const n = ri(3, 5), p = ri(8, 32) / 4;
+  const K = art === 'abzahlung' ? n * ri(4, 40) * 500 : ri(10, 120) * 1000;
+  return plan(art, K, p, n);
+}
+// Angabe mit Art (und bei Annuität der Rate)
+const voll = P => `${NAME[P.art]}: ${kond(P)}${P.rate ? `, Annuität ${eur(P.rate)}` : ''}.`;
+// Hinweise auf die Art in der Tabelle: Fest = Tilgung 0 in Jahr 1, Abzahlung = Tilgung Jahr 1 und 2, Annuität = Rate Jahr 1 und 2
+const artZellen = P => P.art === 'fest' ? (i, j) => i === 0 && j === 2 : P.art === 'abzahlung' ? (i, j) => i <= 1 && j === 2 : (i, j) => i <= 1 && j === 3;
+const ENDLOS = [
+  {name:'Darlehensart aus der Kredittabelle bestimmen', neu(){
+    const P = zufall();
+    return artFrage(P.art, 'Um welche Darlehensart handelt es sich?', {material:tabHTML(P, 'Kredittabelle')});
+  }},
+  {name:'Angabe und Kredittabelle zum Teil ausgefüllt', neu(){
+    const P = zufall(), v = pick(['zeile', 'spalte', 'zufall']), sp = ri(1, 4), extra = new Set();
+    if (v === 'zufall') while (extra.size < 3) extra.add(ri(0, P.n - 1) + '-' + ri(0, 4));
+    const geg = (i, j) => (i === 0 && j === 0) || (v === 'zeile' ? i === 0 : v === 'spalte' ? j === sp : extra.has(i + '-' + j));
+    return tab(P, geg, {material:angabe(voll(P)), frage:'Vervollständige die Kredittabelle.'});
+  }},
+  {name:'Wenig Angabe – Darlehensart aus der Tabelle', neu(){
+    const P = zufall(), a = artZellen(P);
+    return {typ:'kombi', material:angabe(`${kond(P)}. Welche Darlehensart es ist, verraten die eingetragenen Werte.`), teile:[
+      tab(P, (i, j) => (i === 0 && j === 0) || a(i, j), {hinweise:hinweise(P, false), frage:'Vervollständige die Kredittabelle.', ok:'Richtig ausgefüllt!'}),
+      artFrage(P.art, 'Um welche Darlehensart handelt es sich?')]};
+  }},
+  {name:'Nur die Kredittabelle', neu(){
+    const P = zufall(), a = artZellen(P);
+    return {typ:'kombi', teile:[
+      tab(P, (i, j) => (i === 0 && j <= 1) || a(i, j), {hinweise:hinweise(P, false, false), frage:'Es gibt keine Angabe – nur diese Werte. Vervollständige die Kredittabelle.', ok:'Richtig ausgefüllt!'}),
+      {typ:'zahlen', frage:'Mit welchem Zinssatz wurde gerechnet?', felder:[{t:'Zinssatz', l:P.p, e:'%', tol:0.005,
+        h:`Zinssatz = <span class="bruch"><span>Zinsen · 100</span><span>Restschuld am Jahresanfang</span></span> = <span class="bruch"><span>${eur(P.zeilen[0][1])} · 100</span><span>${eur(P.K)}</span></span>`}],
+        ok:`Richtig: ${zz(P.p)} %.`},
+      artFrage(P.art, 'Um welche Darlehensart handelt es sich?')]};
+  }},
+  {name:'Nur die Angabe – leere Kredittabelle', neu(){
+    const P = zufall();
+    return tab(P, () => false, {material:angabe(voll(P)), frage:'Erstelle die Kredittabelle.'});
+  }}
+];
+
+/* ================= Modus wechseln ================= */
+const BOX = {lernen:'app', uebung:'uebung', endlos:'endlosBox'};
+let endlos = null, uebung = null, modus = 'lernen';
+try { const m = localStorage.getItem('kredittab-modus'); if (BOX[m]) modus = m; } catch (e) {}
+function setModus(m){
+  modus = m; try { localStorage.setItem('kredittab-modus', m); } catch (e) {}
+  Object.keys(BOX).forEach(k => { document.getElementById(BOX[k]).hidden = k !== m; });
+  document.querySelectorAll('[data-modus]').forEach(b => { b.classList.toggle('on', b.dataset.modus === m); b.setAttribute('aria-pressed', b.dataset.modus === m); });
+  if (m === 'uebung' && !uebung) uebung = Aufgaben.sequenz({el:'#uebung', key:'kredittab-uebung', modus:'uebungen', stufe:1, schritte:UEBUNG});
+  if (m === 'endlos' && !endlos) endlos = Aufgaben.endlos({el:'#endlos', key:'kredittab', auswahl:true, stufen:ENDLOS});
+}
+document.querySelector('.modi').addEventListener('click', e => { const b = e.target.closest('[data-modus]'); if (b) setModus(b.dataset.modus); });
+Aufgaben.sequenz({el:'#app', key:'kredittab', schritte:SCHRITTE});
+setModus(modus);
+</script>
+</body>
+</html>

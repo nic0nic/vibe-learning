@@ -149,6 +149,7 @@ window.KATALOG = {
                 {id: 'zins', datei: 'zinsrechnung.html', titel: 'Zinsrechnung', text: 'Von der Prozentrechnung zur Tageszinsformel: Jahreszinsen, Tageszinsen, Zinstage und Umstellen nach K, p und t selbstständig erarbeiten – mit Endlos-Modus (Heft Zinsrechnung).'},
                 {id: 'effzins', datei: 'effektiver-zinssatz.html', titel: 'Effektiver Zinssatz', text: 'Kreditangebote mit Disagio vergleichen: tatsächliche Kreditkosten, effektiven Zinssatz berechnen, Kreditaufnahme buchen – mit Endlos-Modus (Heft Effektiver Zinssatz).'},
                 {id: 'darlehen', datei: 'darlehensarten.html', titel: 'Darlehensarten', text: 'Abzahlungs-, Annuitäten- und Festdarlehen: Tilgungspläne als Formular ausfüllen, Zinskosten vergleichen und das passende Darlehen wählen (Heft Darlehensarten).'},
+                {id: 'kredittab', stufen: ['Übung'], datei: 'kredittabellen.html', titel: 'Kredittabellen', text: 'Was bleibt beim Abzahlungs-, Annuitäten- und Festdarlehen gleich? Konstanten in der Tabelle markieren, Kredittabellen ausfüllen und die Darlehensart erkennen – mit Übung und Endlos-Modus, in dem du die Aufgabentypen per Flamme auswählst.'},
                 {id: 'kurzkredit', datei: 'kurzfristige-kredite.html', titel: 'Kontokorrent-, Dispo- und Lieferantenkredit', text: 'Erarbeitung zu kurzfristigen Krediten (Heft Kap. 7): Lieferantenkredit auf der Zeitleiste ausprobieren, Merkmale zuordnen, Skonto berechnen und Kosten vergleichen.'}
               ]},
             {id: 'kapitalanlage', titel: 'Kapitalanlage', farbe: '#b48ead', farbeHell: '#8a5f84', text: 'Übungen zur Kapitalanlage.', tools: []},
@@ -1412,6 +1413,19 @@ button.af-vz:hover{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent
 .af-kw-listen li.akt{background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
 .af-kw-listen small{color:var(--muted)}
 .af-bfeld+.af-hinweis{margin-top:6px}
+/* bereich: Zellen markieren */
+.af-bereich{overflow-x:visible}
+.af-bereich table{table-layout:fixed;width:100%;min-width:0}   /* passt immer in die Breite: Wischen markiert, statt zu scrollen */
+.af-bereich th{hyphens:manual;overflow-wrap:break-word;vertical-align:bottom}   /* lange Köpfe: weiche Trennstellen (&shy;) im Text */
+.af-bereich td{cursor:cell;user-select:none;-webkit-user-select:none;touch-action:none;height:30px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){.af-bereich table{font-size:12px}.af-bereich th{font-size:11px}.af-bereich th,.af-bereich td{padding:3px 2px}}
+.af-bereich td.sel{background:color-mix(in srgb,var(--accent) 30%,transparent);outline:2px solid var(--accent);outline-offset:-2px}
+.af-bereich td.falsch{background:var(--af-err-bg);outline:2px solid var(--af-err);outline-offset:-2px}
+.af-bereich td.richtig{background:var(--af-ok-bg);outline:2px solid var(--af-ok);outline-offset:-2px}
+.af-bereich.fertig td{cursor:default}
+.af-bkopf{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;cursor:pointer;width:100%}
+.af-bkopf:hover:not(:disabled){color:var(--accent)}
+.af-bkopf:disabled{cursor:default}
 
 </style>
 <script>/* ../../../lib/aufgaben.js */
@@ -1500,7 +1514,13 @@ button.af-vz:hover{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent
  *                senkrecht:true (Blöcke untereinander), mono:true, h.
  *   karteikarten karten:[{v:'Vorderseite', r:'Rückseite'}] (HTML), mischen:false; umdrehen, „Gewusst“/„Nicht gewusst“ –
  *                nicht gewusste Karten kommen wieder, gelöst, wenn alle gewusst sind.
- *   Eigene Typen können klick(ctx, ziel), eingabe(ctx, feld) → true = erledigt, taste(ctx, ereignis) → true = erledigt
+ *   bereich      Zellen einer Tabelle markieren wie in Excel (z. B. „Was bleibt in der Kredittabelle gleich?“): spalten, zeilen
+ *                wie bei tabelle; Zelle {m:true} = muss markiert werden, {m:'egal'} = darf markiert werden (zählt nicht als
+ *                Fehler), dazu v (angezeigter Wert, sonst leer); Text/Zahl = darf nicht markiert werden. einheit, h.
+ *                Bedienung: über Zellen ziehen = Rechteck markieren (Start auf markierter Zelle = Rechteck aufheben),
+ *                Zelle anklicken = umschalten, Spaltenkopf = ganze Spalte. Falsch markierte Zellen werden rot.
+ *   Eigene Typen können klick(ctx, ziel), eingabe(ctx, feld) → true = erledigt, taste(ctx, ereignis) → true = erledigt,
+ *   zeiger(ctx, ereignis) (pointerdown → true = Zug beginnt, danach pointermove/-up/-cancel an denselben Typ)
  *   und legen(z, karte, zone, a) mitbringen (siehe die experimentellen Typen).
  *
  * API
@@ -1510,11 +1530,16 @@ button.af-vz:hover{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent
  *                  aufgaben:[…], nach(el) (nach dem Zeichnen, für eigene Grafiken)}
  *       Schritte mit Aufgaben melden TrainerSync.event (modus 'erarbeitung', aufgabe = schritt.id),
  *       Info-Schritte gelten beim Weitergehen als erledigt. Gespeichert: <key>-stand {schritt, erledigt}.
+ *       Zweite Sequenz auf derselben Seite als Übung: modus:'uebungen', stufe:1 (meldet dann wie eine Übungsstufe;
+ *       im Katalog stufen:['Übung'] am Tool), eigener key.
  *   Aufgaben.endlos({el, key, stufen})  Endlos-Modus wie in den Excel-Übungen: Stufen als Flammen, Serie und Rekord,
  *       „Andere Aufgabe“ (Serie auf 0), „Nächste Aufgabe“ nach richtiger Lösung.
  *       stufe = {name, neu() → Aufgabe (beliebiger Typ, frisch erzeugt; h/ok für Rechenweg nutzen)}
  *       Meldet TrainerSync.event (modus 'endlos', stufe 1…n). Gespeichert: <key>-endlos {stufe, rekord:{stufe: n}}.
  *       Rückgabe {neu() (neue Aufgabe), stufe(n) (Stufe wechseln)}. Vorbild: BWR/9II/finanzierung/zinsrechnung.html
+ *       auswahl:true → Flammen sind Schalter (mindestens eine bleibt an), jede Aufgabe kommt aus einer zufälligen
+ *       angeschalteten Stufe; Rekord je Auswahl, gespeichert {auswahl:[1, 3], rekord:{"1,3": n}}, stufe(n) schaltet um.
+ *       Vorbild: BWR/9II/finanzierung/kredittabellen.html
  *   Aufgaben.training({el, key, training, titel, fertig})  Aufgaben auf Zeit und/oder endlos (Schritt mit "training" im
  *       Aufgaben-JSON, Format im Kopf von lib/seite.js). Zahlen-Szenarien brauchen lib/formel.js (window.Formel).
  *       Feste Runde (anzahl) → Ergebnis + Bestleistung; ohne anzahl endlos: ein Fehler beendet die Serie.
@@ -1831,7 +1856,7 @@ const TYPEN = {
 };
 
 /* ---------- Neue Typen (Branch beta); experimentell sind die in EXPERIMENTELL: ihr Format kann sich noch ändern ---------- */
-const EXPERIMENTELL = ['reihenfolge', 'offen', 'markieren', 'beschriften', 'bloecke', 'karteikarten'];
+const EXPERIMENTELL = ['reihenfolge', 'offen', 'markieren', 'beschriften', 'bloecke', 'karteikarten', 'bereich'];
 // Aufgabe als gelöst melden (für Typen mit eigenem Ablauf statt „Prüfen“)
 function loese(ctx, t){
   const z = ctx.z, neu = !z.geloest;
@@ -2235,8 +2260,68 @@ Object.assign(TYPEN, {
       const falsch = Object.keys(Z).filter(k => z.ok[k] === false).length;
       return {ok:false, t:`${gut} von ${E.length} Wörtern richtig.${falsch ? ` ${falsch} ${falsch === 1 ? 'Buchstabe stimmt' : 'Buchstaben stimmen'} nicht (rot).` : ''}${leer ? ` ${leer} ${leer === 1 ? 'Feld ist' : 'Felder sind'} noch leer.` : ''}`};
     }
+  },
+  // Zellen einer Tabelle markieren: ziehen = Rechteck (wie in Excel), Klick = eine Zelle, Spaltenkopf = ganze Spalte
+  bereich:{
+    zustand:() => ({sel:new Set(), st:{}}),
+    html(a, z){
+      const fmt = v => typeof v === 'number' ? zahlText(v) : esc(v == null ? '' : v);
+      const wert = c => c && typeof c === 'object' ? (c.v == null ? '' : c.v) : c;
+      const kopf = a.spalten.map((s, j) => `<th><button type="button" class="af-bkopf" data-bs="${j}"${z.geloest ? ' disabled' : ''} title="ganze Spalte markieren">${esc(s)}${a.einheit && j ? ` <small>(${esc(a.einheit)})</small>` : ''}</button></th>`).join('');
+      const zeilen = a.zeilen.map((r, i) => '<tr>' + r.map((c, j) => {
+        const k = i + '-' + j, v = wert(c), s = z.st[k];
+        return `<td data-bz="${k}" class="${typeof v === 'number' ? 'zahl' : ''}${z.sel.has(k) ? ' sel' : ''}${s === 'falsch' ? ' falsch' : z.geloest && z.sel.has(k) ? ' richtig' : ''}">${fmt(v) || '&nbsp;'}</td>`;
+      }).join('') + '</tr>').join('');
+      return (z.geloest ? '' : '<div class="af-hinweis">Ziehe mit Maus oder Finger über die Zellen (wie in Excel), klicke einzelne Zellen oder einen Spaltenkopf an. Nochmal anklicken hebt die Markierung auf.</div>')
+        + `<div class="af-tabelle af-bereich${z.geloest ? ' fertig' : ''}"><table><thead><tr>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>`;
+    },
+    klick(ctx, t){
+      const z = ctx.z, b = t.closest('[data-bs]'); if (!b || z.geloest) return;
+      const j = +b.dataset.bs, ks = ctx.a.zeilen.map((r, i) => i + '-' + j), alle = ks.every(k => z.sel.has(k));
+      ks.forEach(k => alle ? z.sel.delete(k) : z.sel.add(k));
+      bereichFrisch(z); ctx.zeichne();
+    },
+    // Ziehen: Startzelle bestimmt, ob markiert oder aufgehoben wird; Rechteck von Start bis aktueller Zelle
+    zeiger(ctx, e){
+      const z = ctx.z; if (z.geloest) return false;
+      if (e.type === 'pointerdown'){
+        const c = e.target.closest && e.target.closest('td[data-bz]'); if (!c || e.button > 0) return false;
+        e.preventDefault();
+        bereichFrisch(z);
+        z.zug = {start:c.dataset.bz, cur:c.dataset.bz, basis:new Set(z.sel), weg:z.sel.has(c.dataset.bz)};
+        bereichZug(ctx); return true;
+      }
+      if (!z.zug) return false;
+      if (e.type === 'pointermove'){
+        const x = document.elementFromPoint(e.clientX, e.clientY), c = x && x.closest && x.closest('td[data-bz]');
+        if (c && ctx.el.contains(c) && c.dataset.bz !== z.zug.cur){ z.zug.cur = c.dataset.bz; bereichZug(ctx); }
+        e.preventDefault(); return true;
+      }
+      z.zug = null; ctx.zeichne(); return false;   // pointerup / pointercancel
+    },
+    pruefen(a, z){
+      if (!z.sel.size) return {ok:false, t:'Markiere zuerst Zellen.'};
+      const soll = [], darf = new Set();
+      a.zeilen.forEach((r, i) => r.forEach((c, j) => { if (c && typeof c === 'object' && c.m){ darf.add(i + '-' + j); if (c.m === true) soll.push(i + '-' + j); } }));
+      let falsch = 0;
+      z.st = {};
+      [...z.sel].forEach(k => { if (!darf.has(k)){ z.st[k] = 'falsch'; z.sel.delete(k); falsch++; } });
+      const fehlt = soll.filter(k => !z.sel.has(k)).length;
+      if (!falsch && !fehlt) return {ok:true, t:'✓ ' + (a.ok || 'Richtig markiert!')};
+      return {ok:false, t:(falsch ? `${falsch} ${falsch === 1 ? 'Zelle gehört' : 'Zellen gehören'} nicht dazu (rot). ` : '') + (fehlt ? `Es ${fehlt === 1 ? 'fehlt noch eine Zelle' : `fehlen noch ${fehlt} Zellen`}.` : '') + (a.h ? ' ' + a.h : '')};
+    }
   }
 });
+// Bereich: alte Rückmeldung (rote Zellen) beim nächsten Markieren entfernen
+function bereichFrisch(z){ z.st = {}; z.fb = null; }
+// Bereich: Rechteck des laufenden Zugs auf die Markierung vom Zugbeginn anwenden; nur Klassen umschalten (kein Neuzeichnen)
+function bereichZug(ctx){
+  const z = ctx.z, g = z.zug, [r1, c1] = g.start.split('-').map(Number), [r2, c2] = g.cur.split('-').map(Number);
+  z.sel = new Set(g.basis);
+  for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) g.weg ? z.sel.delete(r + '-' + c) : z.sel.add(r + '-' + c);
+  ctx.el.querySelectorAll('td[data-bz]').forEach(td => { td.classList.toggle('sel', z.sel.has(td.dataset.bz)); td.classList.remove('falsch'); });
+  const fb = ctx.el.querySelector('.af-fb'); if (fb) fb.remove();
+}
 
 /* ---------- Lern-Chat: Ablauf ---------- */
 const textVon = m => typeof m === 'string' ? m : m.bot;
@@ -2434,6 +2519,11 @@ document.addEventListener('pointerup', e => {
   g.ctx.zeichne(); setTimeout(() => { zieht = false; }, 0);
 });
 document.addEventListener('pointercancel', () => { if (zug && zug.geist){ zug.geist.remove(); zug.ctx.zeichne(); } zug = null; zieht = false; });
+// Typen mit eigenem Zeiger-Ablauf (z. B. bereich): zeiger(ctx, ereignis) bei pointerdown → true = Zug läuft, dann move/up/cancel
+let zg = null;
+document.addEventListener('pointerdown', e => { const ctx = ctxVon(e.target); if (ctx && ctx.typ.zeiger && ctx.typ.zeiger(ctx, e)) zg = ctx; });
+document.addEventListener('pointermove', e => { if (zg) zg.typ.zeiger(zg, e); }, {passive:false});
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, e => { if (zg){ const c = zg; zg = null; c.typ.zeiger(c, e); } }));
 
 /* Buchungssatz: Konto suchen – Liste unter dem Feld, gefiltert nach Nummer oder Kürzel */
 function kontoTreffer(konten, q){
@@ -2532,7 +2622,7 @@ function sequenz(cfg){
   function erledigt(s){
     const erstmals = !stand.erledigt[s.id];
     stand.erledigt[s.id] = true; speichern();
-    if (istAufgabe(s) && window.TrainerSync) TrainerSync.event({modus:'erarbeitung', stufe:0, aufgabe:s.id, titel:s.titel || s.kurz, gesamt:anzahl, erstmals});
+    if (istAufgabe(s) && window.TrainerSync) TrainerSync.event({modus:cfg.modus || 'erarbeitung', stufe:cfg.stufe || 0, aufgabe:s.id, titel:s.titel || s.kurz, gesamt:anzahl, erstmals});
     leiste();
   }
   function leiste(){
@@ -2572,35 +2662,47 @@ function sequenz(cfg){
 // Flamme einer Stufe; ein Design (lib/designs.js) kann sie über window.PF_FLAMME ersetzen ({n} = Stufe)
 const FLAMME = n => window.PF_FLAMME ? String(window.PF_FLAMME).replace(/\{n\}/g, n) : `<svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 2C18 9 27 14 27 26C27 33 22 38 16 38C10 38 5 33 5 26C5 20 9 16 11 11C12 15 13 17 15 18C16 13 17 8 16 2Z"/><text x="16" y="32" text-anchor="middle">${n}</text></svg>`;
 function endlos(cfg){
-  const root = typeof cfg.el === 'string' ? document.querySelector(cfg.el) : cfg.el, ST = cfg.stufen, KEY = cfg.key + '-endlos';
+  const root = typeof cfg.el === 'string' ? document.querySelector(cfg.el) : cfg.el, ST = cfg.stufen, KEY = cfg.key + '-endlos', AW = !!cfg.auswahl;
   let stand = {}; try { stand = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   if (!stand.rekord) stand.rekord = {};
   let stufe = Math.min(Math.max(stand.stufe || 1, 1), ST.length), serie = 0, akt = null, geloest = false;
+  // auswahl: Flammen sind Schalter, gezogen wird aus allen angeschalteten Stufen; Rekord je Auswahl (Schlüssel „1,3,5“)
+  let wahl = AW ? (Array.isArray(stand.auswahl) ? stand.auswahl.filter(n => n >= 1 && n <= ST.length) : []) : [];
+  if (AW && !wahl.length) wahl = [stufe];
+  const rk = () => AW ? wahl.slice().sort((x, y) => x - y).join(',') : stufe;
   const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch (e) {} if (window.TrainerSync) TrainerSync.changed(); };
   root.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="af-fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d9230f"/><stop offset=".55" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs></svg>'
-    + '<div class="af-kopf"><nav class="af-flammen" aria-label="Stufen"></nav><span class="af-serie"></span></div>'
+    + `<div class="af-kopf"><nav class="af-flammen" aria-label="${AW ? 'Stufen an- und abwählen' : 'Stufen'}"></nav><span class="af-serie"></span></div>`
     + '<main class="karte af-inhalt" aria-live="polite"><h2 class="af-stufe"></h2><div class="af-aufgabe"></div>'
     + '<div class="af-unten"><button class="btn" type="button" data-anders>↻ Andere Aufgabe</button><button class="btn haupt" type="button" data-naechste>Nächste Aufgabe ▶</button></div></main>';
   const $ = s => root.querySelector(s);
   function kopf(){
-    $('.af-flammen').innerHTML = ST.map((x, i) => `<button class="af-flamme${i + 1 === stufe ? ' on' : ''}" type="button" data-stufe="${i + 1}" title="Stufe ${i + 1}: ${esc(x.name)}" aria-label="Stufe ${i + 1}: ${esc(x.name)}" aria-pressed="${i + 1 === stufe}">${FLAMME(i + 1)}</button>`).join('');
-    $('.af-serie').innerHTML = `🔥 Serie: <b>${serie}</b> <span class="muted">· Rekord ${stand.rekord[stufe] || 0}</span>`;
+    const an = n => AW ? wahl.includes(n) : n === stufe;
+    $('.af-flammen').innerHTML = ST.map((x, i) => `<button class="af-flamme${an(i + 1) ? ' on' : ''}" type="button" data-stufe="${i + 1}" title="Stufe ${i + 1}: ${esc(x.name)}${AW ? ' (an/aus)' : ''}" aria-label="Stufe ${i + 1}: ${esc(x.name)}" aria-pressed="${an(i + 1)}">${FLAMME(i + 1)}</button>`).join('');
+    $('.af-serie').innerHTML = `🔥 Serie: <b>${serie}</b> <span class="muted">· Rekord ${stand.rekord[rk()] || 0}</span>`;
     $('.af-stufe').textContent = `Stufe ${stufe}: ${ST[stufe - 1].name}`;
     $('[data-naechste]').disabled = !geloest;
     $('[data-anders]').disabled = geloest;
   }
   function neu(){
+    if (AW) stufe = wahl[Math.floor(Math.random() * wahl.length)];
     geloest = false; akt = ST[stufe - 1].neu();
     baue($('.af-aufgabe'), akt, {fertig:() => {
       if (geloest) return;
       geloest = true; serie++;
-      if (serie > (stand.rekord[stufe] || 0)){ stand.rekord[stufe] = serie; speichern(); }
+      if (serie > (stand.rekord[rk()] || 0)){ stand.rekord[rk()] = serie; speichern(); }
       if (window.TrainerSync) TrainerSync.event({modus:'endlos', stufe, aufgabe:'s' + stufe, titel:ST[stufe - 1].name, gesamt:0, erstmals:true});
       kopf(); $('[data-naechste]').focus();
     }});
     kopf();
   }
-  function setze(n){ stufe = n; stand.stufe = n; serie = 0; speichern(); neu(); }
+  function setze(n){
+    if (AW){
+      if (wahl.includes(n)){ if (wahl.length === 1) return; wahl = wahl.filter(x => x !== n); } else wahl = [...wahl, n].sort((x, y) => x - y);
+      stand.auswahl = wahl;
+    } else { stufe = n; stand.stufe = n; }
+    serie = 0; speichern(); neu();
+  }
   root.addEventListener('click', e => {
     const f = e.target.closest('[data-stufe]'); if (f) return setze(+f.dataset.stufe);
     if (e.target.closest('[data-anders]')){ serie = 0; return neu(); }

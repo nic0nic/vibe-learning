@@ -1115,6 +1115,55 @@ const DATEN = {
     }
    ],
    "id": "s23"
+  },
+  {
+   "kurz": "Bereich",
+   "titel": "Bereich markieren (bereich)",
+   "html": "<h2>Bereich markieren (bereich) <small>– experimentell<\/small><\/h2><p class=\"muted\">Dieser Typ ist noch im Test: Format und Bedienung können sich ändern.<\/p><p class=\"info\">Für Tabellen: „Welche Werte bleiben gleich?“ (Kredittabelle), „Markiere den Bereich für die Funktion“ (Excel), Zeilen oder Spalten mit einer Eigenschaft.<\/p><h3>So arbeiten die Schüler<\/h3><p>Wie in Excel mit Maus oder Finger über die Zellen ziehen: Das Rechteck wird markiert (beginnt der Zug auf einer markierten Zelle, wird das Rechteck wieder aufgehoben). Eine Zelle anklicken schaltet sie um, ein Klick auf den Spaltenkopf markiert die ganze Spalte. Nach „Prüfen“ werden falsche Zellen rot.<\/p><h3>So erstellst du die Aufgabe<\/h3><p><b>Im Baukasten:<\/b> Tools → Übung erstellen, links unter „Experimentell (β)“ den Baustein <b>▣ Bereich markieren<\/b> anklicken, Spalten und Zeilen anlegen und je Zelle umschalten: <b>T<\/b> nicht markieren, <b>✓<\/b> muss markiert werden, <b>~<\/b> darf markiert werden.<\/p><p><b>Im JSON:<\/b><\/p><ul><li><code>spalten<\/code>, <code>zeilen<\/code> wie bei „Tabelle“; Text oder Zahl = darf nicht markiert werden<\/li><li><code>{\"m\": true}<\/code>: muss markiert werden, <code>{\"m\": \"egal\"}<\/code>: darf markiert werden (kein Fehler); <code>v<\/code>: Wert in der Zelle (optional)<\/li><li><code>einheit<\/code>: im Spaltenkopf, <code>h<\/code>: Hinweis bei Fehlern<\/li><\/ul><details><summary>JSON der Aufgabe unten anzeigen<\/summary><pre>{\n \"typ\": \"bereich\",\n \"frage\": \"Abzahlungsdarlehen über 30.000,00 €, 3 Jahre, 4 %: Welche Werte sind in jedem Jahr gleich? Markiere sie.\",\n \"einheit\": \"€\",\n \"spalten\": [ \"Jahr\", \"Zinsen\", \"Tilgung\", \"Rate\"\n ],\n \"zeilen\": [ [ \"1\", 1200, { \"m\": true, \"v\": 10000 }, 11200 ], [ \"2\", 800, { \"m\": true, \"v\": 10000 }, 10800 ], [ \"3\", 400, { \"m\": true, \"v\": 10000 }, 10400 ]\n ],\n \"h\": \"Gleich bleibt eine ganze Spalte.\" }<\/pre><\/details><h3>Ausprobieren<\/h3>",
+   "aufgaben": [
+    {
+     "typ": "bereich",
+     "frage": "Abzahlungsdarlehen über 30.000,00 €, 3 Jahre, 4 %: Welche Werte sind in jedem Jahr gleich? Markiere sie.",
+     "einheit": "€",
+     "spalten": [
+      "Jahr",
+      "Zinsen",
+      "Tilgung",
+      "Rate"
+     ],
+     "zeilen": [
+      [
+       "1",
+       1200,
+       {
+        "m": true,
+        "v": 10000
+       },
+       11200
+      ],
+      [
+       "2",
+       800,
+       {
+        "m": true,
+        "v": 10000
+       },
+       10800
+      ],
+      [
+       "3",
+       400,
+       {
+        "m": true,
+        "v": 10000
+       },
+       10400
+      ]
+     ],
+     "h": "Gleich bleibt eine ganze Spalte."
+    }
+   ],
+   "id": "s24"
   }
  ]
 };

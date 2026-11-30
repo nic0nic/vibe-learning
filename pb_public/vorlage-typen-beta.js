@@ -1,7 +1,7 @@
 /* vorlage-typen-beta.js – Formulare der experimentellen Aufgabentypen für den Baukasten (vorlage-editor.js)
  *
  * Wie vorlage-typen.js, für die Typen aus Aufgaben.EXPERIMENTELL (lib/aufgaben.js): reihenfolge, offen, markieren,
- * beschriften, bloecke, karteikarten. experimentell:true setzt sie in der Leiste unter
+ * beschriften, bloecke, karteikarten, bereich. experimentell:true setzt sie in der Leiste unter
  * „Experimentell“. Einbinden nach vorlage-typen.js. Format und Formulare können sich noch ändern.
  */
 (function () {
@@ -54,6 +54,41 @@
         ${H.feld('h', 'Hinweis bei Fehlern (optional)')}`;
     },
     tun: {mono: um('mono'), anzahl(a) { if (a.anzahl === false) delete a.anzahl; else a.anzahl = false; }, einheit(a, d) { if (d.m) a.einheit = 'zeile'; else delete a.einheit; }}
+  });
+
+  /* ---------- Bereich: Zellen einer Tabelle markieren ---------- */
+  const bArt = c => c && typeof c === 'object' ? (c.m === 'egal' ? 'egal' : 'muss') : 'text';
+  const B_ZEICHEN = {text: 'T', muss: '✓', egal: '~'};
+  typ('bereich', {
+    name: 'Bereich markieren', symbol: '▣',
+    neu: () => ({typ: 'bereich', frage: 'Markiere die Werte, die in jedem Jahr gleich bleiben.', spalten: ['Jahr', 'Zinsen', 'Tilgung'], zeilen: [['1', '', {m: true}], ['2', '', {m: true}]]}),
+    kurz: a => `${a.spalten.length} Spalten × ${n(a.zeilen.length, 'Zeile', 'Zeilen')}, ${n(a.zeilen.flat().filter(c => c && typeof c === 'object' && c.m === true).length, 'Zelle', 'Zellen')} zu markieren`,
+    form(a, H) {
+      const w = `grid-template-columns:repeat(${a.spalten.length},minmax(96px,1fr)) 26px`, leer = '<span class="griff" style="visibility:hidden">⠿</span>';
+      const kopf = `<div class="lz">${leer}<div class="tz kopf" style="${w}">${a.spalten.map((x, j) => `<div class="tzelle">${H.feld(`spalten.${j}`, '', {pflicht: true, ph: 'Spalte'})}${a.spalten.length > 1 ? weg('sweg', {j}) : ''}</div>`).join('')}<span></span></div></div>`;
+      const zeilen = a.zeilen.map((r, i) => H.zeile('zeilen', i, `<div class="tz" style="${w}">${r.map((c, j) => {
+        const art = bArt(c), p = art === 'text' ? `zeilen.${i}.${j}` : `zeilen.${i}.${j}.v`;
+        return `<div class="tzelle ${art === 'text' ? 'text' : 'eingabe'}">${H.feld(p, '', {ph: art === 'text' ? '' : 'Wert (optional)'})}<button type="button" class="btn klein art" data-tun="zelle" data-i="${i}" data-j="${j}" title="Umschalten: nicht markieren → muss markiert werden (✓) → darf markiert werden (~)">${B_ZEICHEN[art]}</button></div>`;
+      }).join('')}${weg('zweg', {i})}</div>`)).join('');
+      return `<label class="klein">Tabelle – je Zelle umschalten: <b>T</b> nicht markieren, <b>✓</b> muss markiert werden, <b>~</b> darf markiert werden (zählt nicht als Fehler). Der Text in der Zelle ist optional.</label>
+        <div class="tabed">${kopf}${zeilen}</div>
+        <div class="reihe">${plus('zplus', 'Zeile')}${plus('splus', 'Spalte')}</div>
+        <div class="reihe">${H.feld('einheit', 'Einheit (im Spaltenkopf)', {ph: '€'})}</div>
+        <p class="hinweis">Die Schüler ziehen mit Maus oder Finger über die Zellen (wie in Excel), klicken einzelne Zellen oder einen Spaltenkopf an.</p>
+        ${H.feld('h', 'Hinweis bei Fehlern (optional)')}`;
+    },
+    tun: {
+      zelle(a, d) {
+        const r = a.zeilen[+d.i], j = +d.j, c = r[j], art = bArt(c);
+        if (art === 'text') r[j] = c === '' || c == null ? {m: true} : {m: true, v: c};
+        else if (art === 'muss') c.m = 'egal';
+        else r[j] = c.v == null ? '' : c.v;
+      },
+      zplus(a) { const v = a.zeilen[a.zeilen.length - 1] || a.spalten.map(() => ''); a.zeilen.push(v.map(c => c && typeof c === 'object' ? {m: c.m} : '')); },
+      zweg(a, d) { a.zeilen.splice(+d.i, 1); },
+      splus(a) { a.spalten.push('Spalte ' + (a.spalten.length + 1)); a.zeilen.forEach(r => r.push('')); },
+      sweg(a, d) { const j = +d.j; a.spalten.splice(j, 1); a.zeilen.forEach(r => r.splice(j, 1)); }
+    }
   });
 
   /* ---------- Beschriften: Bild einbetten (verkleinert), Punkte durch Klick ins Bild ---------- */

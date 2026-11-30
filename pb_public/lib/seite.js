@@ -20,7 +20,7 @@
  *       "eintraege": [["house", "Haus|Gebäude"], …]}   (| = mehrere richtige Antworten)
  *   Altes Format {"typ": …, "danach": {…}} wandelt normalisiere in eine Kombi um (Seite.ohneDanach).
  *   Weitere Typen (Format in lib/aufgaben.js): verbessern, kreuzwort; experimentell (Seite.EXPERIMENTELL): reihenfolge, offen,
- *     markieren, beschriften, bloecke, karteikarten. Reiner Text (darf „<p>“ enthalten, wird nicht als HTML geprüft): Seite.ROH.
+ *     markieren, beschriften, bloecke, karteikarten, bereich. Reiner Text (darf „<p>“ enthalten, wird nicht als HTML geprüft): Seite.ROH.
  *     "bild" (beschriften) nur eingebettet als data:image/png|jpeg|gif|webp|svg+xml;base64,… (höchstens Seite.MAX_BILD Zeichen,
  *     zählt nicht zu den 150 kB).
  *
@@ -47,9 +47,9 @@
   const TYPEN = {
     mc: ['options', 'correct'], zahlen: ['felder'], luecken: ['text'], zuordnen: ['felder', 'karten'],
     freitext: ['felder', 'antworten'], chat: ['nachrichten'], buchungssatz: ['konten', 'soll', 'haben'], kombi: ['teile'], tabelle: ['spalten', 'zeilen'], wahrheit: ['spalten', 'zeilen'],
-    reihenfolge: ['karten'], offen: ['muster'], markieren: ['text'], verbessern: ['text'], beschriften: ['bild', 'punkte'], bloecke: ['bloecke'], karteikarten: ['karten'], kreuzwort: ['woerter']
+    reihenfolge: ['karten'], offen: ['muster'], markieren: ['text'], verbessern: ['text'], beschriften: ['bild', 'punkte'], bloecke: ['bloecke'], karteikarten: ['karten'], kreuzwort: ['woerter'], bereich: ['spalten', 'zeilen']
   };
-  const EXPERIMENTELL = ['reihenfolge', 'offen', 'markieren', 'beschriften', 'bloecke', 'karteikarten'];
+  const EXPERIMENTELL = ['reihenfolge', 'offen', 'markieren', 'beschriften', 'bloecke', 'karteikarten', 'bereich'];
   // Felder, die als reiner Text angezeigt werden (kein HTML): dürfen „<p>“ enthalten
   const ROH = {markieren: ['text'], verbessern: ['text'], bloecke: ['bloecke', 'loesung', 'loesungen', 'start'], beschriften: ['bild', 'punkte', 'extra', 'alt'],
     kreuzwort: [], reihenfolge: a => a.mono ? ['karten'] : []};
@@ -173,6 +173,14 @@
         r.forEach((c, j) => { if (c && typeof c === 'object') { if (typeof c.l !== 'number') f.push(`${wo}, Zeile ${i + 1}, Spalte ${j + 1}: Eingabefeld braucht „l“ (Lösung als Zahl)`); else felder++; } });
       });
       if (!felder) f.push(`${wo}: keine Eingabefelder ({"l": Lösung}) in der Tabelle`);
+    }
+    if (a.typ === 'bereich' && Array.isArray(a.spalten) && Array.isArray(a.zeilen)) {
+      let soll = 0;
+      a.zeilen.forEach((r, i) => {
+        if (!Array.isArray(r) || r.length !== a.spalten.length) return f.push(`${wo}, Zeile ${i + 1}: braucht genau ${a.spalten.length} Zellen (wie „spalten“)`);
+        r.forEach((c, j) => { if (c && typeof c === 'object') { if (c.m !== true && c.m !== 'egal') f.push(`${wo}, Zeile ${i + 1}, Spalte ${j + 1}: Zelle zum Markieren braucht „m“ (true oder "egal")`); else if (c.m === true) soll++; } });
+      });
+      if (!soll) f.push(`${wo}: keine Zelle zum Markieren ({"m": true}) in der Tabelle`);
     }
     if (a.typ === 'wahrheit' && Array.isArray(a.spalten) && Array.isArray(a.zeilen)) {
       let felder = 0;
