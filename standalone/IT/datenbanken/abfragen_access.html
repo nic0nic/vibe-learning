@@ -3739,7 +3739,7 @@ window.addEventListener('resize', () => acUpdate());
  *       stufe = {name, neu() → Aufgabe (beliebiger Typ, frisch erzeugt; h/ok für Rechenweg nutzen)}
  *       Meldet TrainerSync.event (modus 'endlos', stufe 1…n). Gespeichert: <key>-endlos {stufe, rekord:{stufe: n}}.
  *       Rückgabe {neu() (neue Aufgabe), stufe(n) (Stufe wechseln)}. Vorbild: BWR/9II/finanzierung/zinsrechnung.html
- *       auswahl:true → Flammen sind Schalter (mindestens eine bleibt an), jede Aufgabe kommt aus einer zufälligen
+ *       auswahl:true → Flammen sind Schalter (anfangs alle an, mindestens eine bleibt an), jede Aufgabe kommt aus einer zufälligen
  *       angeschalteten Stufe; Rekord je Auswahl, gespeichert {auswahl:[1, 3], rekord:{"1,3": n}}, stufe(n) schaltet um.
  *       Vorbild: BWR/9II/finanzierung/kredittabellen.html
  *   Aufgaben.training({el, key, training, titel, fertig})  Aufgaben auf Zeit und/oder endlos (Schritt mit "training" im
@@ -4870,7 +4870,7 @@ function endlos(cfg){
   let stufe = Math.min(Math.max(stand.stufe || 1, 1), ST.length), serie = 0, akt = null, geloest = false;
   // auswahl: Flammen sind Schalter, gezogen wird aus allen angeschalteten Stufen; Rekord je Auswahl (Schlüssel „1,3,5“)
   let wahl = AW ? (Array.isArray(stand.auswahl) ? stand.auswahl.filter(n => n >= 1 && n <= ST.length) : []) : [];
-  if (AW && !wahl.length) wahl = [stufe];
+  if (AW && !wahl.length) wahl = ST.map((x, i) => i + 1);   // ohne gespeicherte Auswahl: alle Stufen an
   const rk = () => AW ? wahl.slice().sort((x, y) => x - y).join(',') : stufe;
   const speichern = () => { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch (e) {} if (window.TrainerSync) TrainerSync.changed(); };
   root.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="af-fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d9230f"/><stop offset=".55" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffd23f"/></linearGradient></defs></svg>'

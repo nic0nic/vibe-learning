@@ -308,7 +308,7 @@ API
       stufe = {name, neu() → Aufgabe (beliebiger Typ, frisch erzeugt; h/ok für Rechenweg nutzen)}
       Meldet TrainerSync.event (modus 'endlos', stufe 1…n). Gespeichert: <key>-endlos {stufe, rekord:{stufe: n}}.
       Rückgabe {neu() (neue Aufgabe), stufe(n) (Stufe wechseln)}. Vorbild: BWR/9II/finanzierung/zinsrechnung.html
-      auswahl:true → Flammen sind Schalter (mindestens eine bleibt an), jede Aufgabe kommt aus einer zufälligen
+      auswahl:true → Flammen sind Schalter (anfangs alle an, mindestens eine bleibt an), jede Aufgabe kommt aus einer zufälligen
       angeschalteten Stufe; Rekord je Auswahl, gespeichert {auswahl:[1, 3], rekord:{"1,3": n}}, stufe(n) schaltet um.
       Vorbild: BWR/9II/finanzierung/kredittabellen.html
   Aufgaben.training({el, key, training, titel, fertig})  Aufgaben auf Zeit und/oder endlos (Schritt mit "training" im
