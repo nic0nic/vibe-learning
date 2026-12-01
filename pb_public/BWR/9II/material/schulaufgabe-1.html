@@ -58,9 +58,13 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
    Blatt: [Titel, Art, Angabe-Datei, Lösungs-Datei oder null] – Dateien in blaetter/ */
 const LB = [
   ['LB 1 Unternehmensführung', [
-    [1, 'Aufgaben der Unternehmensführung, Unternehmensphilosophie', [], 'Gruppentexte und Merkblatt (mit Lösung) gibt es auf Nachfrage.'],
+    [1, 'Aufgaben der Unternehmensführung, Unternehmensphilosophie', [
+      ['Aufgaben der Unternehmensführung (Gruppentexte 1–6)', 'Erarbeitung', 'uf-erarbeitung', 'uf-merkblatt-loesung'],
+      ['Merkblatt Unternehmensführung und Unternehmensphilosophie', 'Merkblatt', 'uf-merkblatt', 'uf-merkblatt-loesung']],
+      'Die Lösung zu den Gruppentexten steht auf Seite 1 der Merkblatt-Lösung.'],
     [2, 'Aufbauorganisation (Leitungssysteme)', [], 'Keine eigenen Blätter – bei Bedarf nachfragen. Das Stabliniensystem haben wir übersprungen, es kommt noch.'],
-    [3, 'Führungsstile und Führungstechniken', [], 'Arbeitsblatt Führungsstile (mit Lösung) gibt es auf Nachfrage.'],
+    [3, 'Führungsstile und Führungstechniken', [
+      ['Führungsstile', 'Arbeitsblatt', 'fuehrungsstile', 'fuehrungsstile-loesung']]],
     [4, 'Angemessener Unternehmerlohn', [], 'Keine eigenen Blätter – Hefteintrag aus dem Unterricht.'],
     [5, 'Privatentnahmen und Privateinlagen', [
       ['Übung Privatentnahmen und Privateinlagen buchen', 'Übung', 'privatkonto', 'privatkonto-loesung']]],
