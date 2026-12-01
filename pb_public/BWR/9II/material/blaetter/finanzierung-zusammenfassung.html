@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="de" data-einzeldatei="nein"><head><meta charset="utf-8"><title>Finanzierung – Zusammenfassung</title><style>@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#888;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;font-size:10.5pt;line-height:1.38;color:#000}
+.page{width:210mm;height:297mm;padding:11mm 14mm 15mm;background:#fff;margin:8mm auto;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+@media print{body{background:#fff}.page{margin:0}}
+.foot{position:absolute;left:14mm;right:14mm;bottom:7mm;border-top:.6pt solid #000;padding-top:1mm;font-size:8pt;display:flex;justify-content:space-between}
+p{margin:0 0 2mm}ul{margin:0 0 2mm;padding-left:5mm}li{margin-bottom:.6mm}
+small{font-size:8.5pt}
+.klein{font-size:9pt}
+/* Kopf und Titel */
+.kopf{display:flex;justify-content:space-between;background:#e6e6e6;padding:2mm 3mm;font-size:9.5pt;margin-bottom:5mm}
+.titel{display:flex;justify-content:space-between;align-items:center;border-bottom:3pt solid #000;padding-bottom:2mm;margin-bottom:4mm}
+.titel h1{font-size:25pt;margin:0;letter-spacing:-.3pt}.tsub{font-size:10pt;text-transform:uppercase;letter-spacing:1pt}
+.h3{font-size:12pt;margin:4mm 0 1.5mm;border-bottom:1pt solid #000}
+.szenario{border:2pt solid #000;border-radius:3mm;padding:3mm 4mm 1mm;position:relative;margin:2mm 0 2mm;background:repeating-linear-gradient(135deg,#fff 0 6px,#f3f3f3 6px 7px)}
+.szt{position:absolute;top:-3.2mm;left:4mm;background:#000;color:#fff;font-weight:bold;font-size:9pt;padding:.3mm 2.5mm;border-radius:1mm}
+table{border-collapse:collapse}
+.steck{width:100%}.steck td{border:.6pt solid #000;padding:1.2mm 2mm}.steck td:first-child{width:45mm;font-weight:bold;background:#eee}
+.plan{width:100%;font-size:10pt}.plan th,.plan td{border:.6pt solid #000;padding:1mm 2mm}.plan th{background:#000;color:#fff}.plan td:nth-child(1),.plan td:nth-child(3),.plan td:nth-child(4),.plan td:nth-child(5){text-align:center;width:16mm}.cb{font-size:13pt}
+.legende div{margin:1.3mm 0}.mini{display:inline-block;width:30mm;font-size:8pt;font-weight:bold;text-align:center;padding:.5mm 0;margin-right:3mm}
+.mi{border-left:3pt solid #000}.ma{background:#e6e6e6;border-left:3pt solid #000}.mu{border:1.5pt solid #000;border-radius:2mm}.mk{border-bottom:1.5pt solid #000}.mc{border:1.5pt dashed #000}
+/* Kapitel */
+.kap{font-size:17pt;margin:0 0 3mm;display:flex;align-items:center;gap:3mm;border-bottom:2.5pt solid #000;padding-bottom:1.5mm}
+.kn{display:inline-flex;align-items:center;justify-content:center;width:10mm;height:10mm;border-radius:50%;background:#000;color:#fff;font-size:15pt}
+.info{border-left:2.5pt solid #000;padding-left:3mm;margin:0 0 2.5mm}
+.alltag{background:#ececec;border-radius:2mm;padding:2mm 3mm 0.5mm;margin:0 0 3mm;border-left:5pt solid #000}
+.allt{font-size:8.5pt;font-weight:bold;letter-spacing:.5pt;margin-bottom:1mm}
+.fig{margin:1mm auto 3mm;text-align:center}.fig80{width:82%}
+.formel{border:1.5pt solid #000;display:inline-block;padding:2mm 5mm;margin:1mm 0 2mm;font-weight:bold;font-size:11.5pt}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 1mm}.frac span:first-child{border-bottom:1pt solid #000;padding:0 1mm}
+.autos{display:flex;gap:6mm;margin-bottom:3mm}.auto{flex:1;border:1pt solid #000;border-radius:2mm;padding:2mm 3mm}.auto p{font-size:10pt;margin:1mm 0 0}
+.balken{display:flex;justify-content:center;gap:15mm}.balken div{width:58mm}
+.drei{display:flex;gap:4mm;margin-bottom:3mm}.drei div{flex:1}
+/* Überblick */
+.ueb{border:2pt solid #000;border-radius:3mm;padding:4.5mm 4mm 1.5mm;margin:4mm 0 4mm;position:relative}
+.uebt{position:absolute;top:-3mm;left:4mm;background:#fff;padding:0 2mm;font-weight:bold;font-size:10pt}.uebt span{font-weight:normal;font-style:italic;font-size:9pt}
+.ueb p{margin:0 0 2.6mm;line-height:1.9}
+/* Material */
+.mat{border:1pt solid #000;padding:2mm 3mm;margin-bottom:3mm;background:#fafafa}.matt{font-weight:bold;font-size:10pt;margin-bottom:1.5mm}
+.bil{width:100%;font-size:9pt}.bil th,.bil td{border:.5pt solid #777;padding:.5mm 1.5mm}.bil th{background:#ddd}.bil td:nth-child(2),.bil td:nth-child(4){text-align:right;width:24mm}
+.sum td{font-weight:bold;border-top:1.5pt solid #000}
+.t{width:100%;margin:1mm 0 1mm}.t th,.t td{border:.6pt solid #000;padding:1mm 2mm;vertical-align:top}.t th{background:#e2e2e2;text-align:left}
+.ut td{padding:2mm;line-height:1.9}.ut3 td{font-size:9.5pt;height:9mm}.ut3 td:first-child{width:20mm}
+.vn td{font-size:9.3pt}
+.schema{width:110mm}.schema td:nth-child(2),.schema td:nth-child(3){text-align:right}
+.rech{width:120mm}.rech td:nth-child(2){text-align:right}
+.plaene{display:flex;flex-direction:column;gap:1.5mm}.pl{font-size:8.8pt;margin:0}.pl td,.pl th{padding:.3mm 1.5mm}.pl td:not(:first-child){text-align:right}.pl th{text-align:center}
+.opt td{font-size:9.5pt}
+/* Aufgaben */
+.ak{font-weight:bold;font-size:12pt;border-bottom:1.5pt solid #000;margin:2mm 0 2mm;padding-bottom:.5mm}
+.task{margin-bottom:3mm;break-inside:avoid}.tn{display:inline-block;min-width:8mm}
+.check{border:1.6pt dashed #000;border-radius:2mm;padding:2mm 3mm;margin-top:3mm;font-size:10pt}
+.cl{display:inline-block;background:#000;color:#fff;font-weight:bold;padding:.3mm 2mm;margin-right:2mm;border-radius:1mm}
+.notiz{margin-top:4mm}
+.mail{border:1.5pt solid #000;border-radius:2mm;padding:2mm 3mm;margin-top:2mm}.mailk{font-size:9.5pt;border-bottom:1pt solid #000;padding-bottom:1mm;margin-bottom:1mm}
+.ende{text-align:center;font-weight:bold;font-size:13pt;margin-top:6mm}
+/* Baum */
+.baum{text-align:center}.bw{border:1.5pt solid #000;padding:1.5mm;font-weight:bold;margin:0 auto 2mm;background:#fff}.bw0{width:70mm;background:#000;color:#fff}
+.br2{display:grid;grid-template-columns:2fr 1fr;gap:4mm}.br3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;margin-bottom:1.5mm}
+.bb{border:1pt solid #000;padding:2mm;font-size:9.5pt;line-height:1.9}.bb small{display:block;font-style:italic;line-height:1.3;margin:.5mm 0 1mm}
+/* Antworten */
+.a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
+.ab{position:relative;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7.5mm - .7pt),#888 calc(7.5mm - .7pt),#888 7.5mm);line-height:7.5mm;overflow:hidden}
+.karo{margin-top:1mm;background-color:#fff;background-image:linear-gradient(#bbb .5pt,transparent .5pt),linear-gradient(90deg,#bbb .5pt,transparent .5pt);background-size:5mm 5mm;line-height:5mm;padding-left:1mm;overflow:hidden}
+.at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
+.s .a,.s .at{color:transparent}
+.s .a{min-width:14mm}
+/* Lösungsblätter */
+.lsheet{padding-top:14mm}
+.lnr{position:absolute;top:7mm;right:12mm;font-size:30pt;font-weight:bold;border:3pt solid #000;padding:0 3mm;border-radius:2mm}
+.lkopf{font-size:15pt;font-weight:bold;border-bottom:2.5pt solid #000;margin-bottom:1mm;padding-right:30mm}
+.lhinw{font-size:9pt;font-style:italic;margin-bottom:4mm}
+.lsheet .ab,.lsheet .karo{height:auto!important;background:none;line-height:1.45;padding:0;margin:0}
+.lsheet .task{margin-bottom:3mm}
+.lsheet .ueb p{line-height:1.6}
+.titel h1{font-size:22pt}.kopf{margin-bottom:3mm}.legende div{margin:.6mm 0;font-size:9.5pt}.steck td{padding:.8mm 2mm}.plan td{padding:.6mm 2mm}
+.auto svg{max-height:28mm}.balken div{width:44mm}
+.lsheet{font-size:9.8pt}.lsheet .t td,.lsheet .t th{padding:.6mm 1.5mm}.lsheet .ueb p{margin-bottom:1.6mm}.lsheet .bb{line-height:1.5}
+.bil td{padding:.2mm 1.5mm;line-height:1.25}
+.pl{font-size:8.3pt}.pl td,.pl th{padding:0 1.5mm;line-height:1.3}.plan1 b{font-size:9.5pt}.plaene{gap:.5mm}
+.info{font-size:9.6pt;line-height:1.35}
+.cols{column-count:2;column-gap:6mm;column-rule:.5pt solid #bbb}.cols p,.cols li{break-inside:avoid}
+.alltag{font-size:9.6pt}
+.matrix{width:100%;border-collapse:collapse;margin:1mm 0 2mm}.matrix th,.matrix td{border:1.2pt solid #000;padding:2mm;vertical-align:top;line-height:1.7;text-align:left}
+.matrix tr:first-child th{background:#e6e6e6;width:42%}.matrix tr:first-child th:first-child{width:16%;background:#fff;border-top-color:#fff;border-left-color:#fff}
+.matrix th small,.matrix td small{display:block;font-weight:normal;font-style:italic;font-size:8.5pt;line-height:1.3}.matrix tr th:first-child{background:#e6e6e6}
+.matrix td.grau{background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 6px);text-align:center;vertical-align:middle}
+.vnt{margin:2mm 0 1mm}
+.block{border:2pt solid #000;padding:2mm 3mm;margin-bottom:2mm;font-size:10pt;background:#f0f0f0}
+.lt{margin:.5mm 0 1mm;line-height:1.4}
+.s .lt{display:none}
+.karo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M0 0.5H50M0.5 0V50' stroke='%23999' stroke-width='1' fill='none'/%3E%3C/svg%3E");background-size:5mm 5mm;background-position:0 0;border-right:.6pt solid #999;border-bottom:.6pt solid #999}
+.task{margin-bottom:2.2mm}
+.karo{background:none!important;position:relative;border:none}.karo .grid{position:absolute;left:0;top:0}.karo .at{position:relative}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
+td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}
+.t td:has(.a){height:7mm}
+.zl{min-height:12mm;line-height:6mm;font-size:9pt;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6mm - .6pt),#999 calc(6mm - .6pt),#999 6mm)}.zl .a{line-height:6mm;font-size:9pt}
+.ut3 td{height:auto}
+.zl small{display:block!important;line-height:6mm!important;margin:0!important;font-size:8.5pt}
+.fig:not(.fig80)>svg:not(.leg){width:84%!important}.fig80>svg{width:92%}.autos .auto svg{max-height:21mm}.pc{height:calc(297mm - 26mm);overflow:hidden}.pc>.kap:not(:first-child){margin-top:5mm}.pc>.ak:first-child{margin-top:0}
+.pc{height:calc(297mm - 26mm);overflow:hidden}
+.ap{display:inline-block;border:1pt solid #000;border-radius:1mm;font-size:7.6pt;font-weight:bold;padding:0 1.2mm;line-height:1.35;white-space:nowrap;vertical-align:1px}
+.apbox{border:1.4pt dashed #000;border-radius:2mm;padding:1.5mm 3mm 1mm;margin:0 0 3mm;font-size:9pt;line-height:1.35}
+.apbox .apt{font-weight:bold;font-size:8.5pt;letter-spacing:.4pt;margin-bottom:.8mm}
+.apbox ul{margin:0;padding-left:4mm}.apbox li{margin-bottom:.4mm}
+.merk{border:2pt solid #000;border-radius:3mm;padding:4mm 4mm 1.2mm;margin:3.5mm 0 3mm;position:relative;font-size:9.8pt}
+.merk>.uebt{position:absolute;top:-3mm;left:4mm;background:#fff;padding:0 2mm;font-weight:bold;font-size:10pt}
+.merk p{margin:0 0 1.6mm}
+.kap{font-size:15pt;margin:0 0 2.5mm}.kn{width:8.5mm;height:8.5mm;font-size:13pt}
+.pc>.kap:not(:first-child){margin-top:3mm}
+.t td,.t th{font-size:9.4pt}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-items:start}
+.drei svg{max-height:38mm}
+.mini3 td{text-align:right}.mini3 td:first-child{text-align:left}
+</style></head><body class="l"><style>.vl-druck{position:fixed;top:10px;right:10px;z-index:99;font:600 14px system-ui,sans-serif;background:#5e81ac;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}@media print{.vl-druck{display:none}}</style><button class="vl-druck" onclick="print()" title="Drucken oder im Druckdialog „Als PDF speichern“ wählen">Drucken / PDF</button><div class="page"><div class="pc">
+<div class="titel"><div><div class="tsub">BwR · Jahrgangsstufe 9 · Lernbereich 3 · Zusammenfassung</div><h1>Finanzierung – das Wichtigste</h1></div><svg viewBox="0 0 160 60" style="width:42mm" xmlns="http://www.w3.org/2000/svg">
+<g transform="rotate(-18 80 30)">
+<rect x="58" y="25" width="78" height="9" fill="#555" stroke="#000"></rect>
+<path d="M136,22 L156,18 L158,40 L136,37 z" fill="#000"></path>
+<g fill="#fff" stroke="#000"><circle cx="142" cy="17.0" r="2"></circle><circle cx="142" cy="41.0" r="2"></circle><circle cx="147" cy="17.4" r="2"></circle><circle cx="147" cy="40.6" r="2"></circle><circle cx="152" cy="17.8" r="2"></circle><circle cx="152" cy="40.2" r="2"></circle></g>
+<path d="M60,30 C60,10 42,8 34,14 C26,5 4,6 4,30 C4,54 26,55 34,46 C42,52 60,50 60,30 z" fill="#fff" stroke="#000" stroke-width="2.5"></path>
+<circle cx="40" cy="30" r="7" fill="#000"></circle>
+<rect x="14" y="24" width="5" height="12" fill="#000"></rect>
+<line x1="16" y1="27" x2="156" y2="27" stroke="#999" stroke-width="0.4"></line><line x1="16" y1="29" x2="156" y2="29" stroke="#999" stroke-width="0.4"></line><line x1="16" y1="31" x2="156" y2="31" stroke="#999" stroke-width="0.4"></line><line x1="16" y1="33" x2="156" y2="33" stroke="#999" stroke-width="0.4"></line>
+</g></svg></div>
+<p class="klein">Zusammenfassung der Selbstlernhefte „Möglichkeiten der Finanzierung“ (Kap. 1–6) und „Darlehensarten“. Modellunternehmen: Saitgig (Jakob Seite e. K.). <span class="ap">AP 2023 NT 3.2.1</span> = So wurde der Inhalt in der Abschlussprüfung abgefragt (Jahr, Haupt-/Nachtermin, Aufgabe).</p>
+
+<h2 class="kap"><span class="kn">1</span>Finanzierung, Investierung, Liquidität</h2>
+<div class="side"><div class="fig" style="margin:0"><svg viewBox="0 0 620 250" style="width:100%" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs>
+<marker id="g16a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"></path></marker>
+<pattern id="g16h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"></line></pattern>
+<pattern id="g16d" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"></rect><circle cx="2.5" cy="2.5" r="0.9" fill="#000"></circle></pattern>
+</defs>
+<text x="310" y="20" text-anchor="middle" font-size="17" font-weight="bold">Bilanz</text>
+<line x1="60" y1="30" x2="560" y2="30" stroke="#000" stroke-width="2"></line><line x1="310" y1="30" x2="310" y2="150" stroke="#000" stroke-width="2"></line>
+<text x="65" y="25" font-size="13" font-weight="bold">AKTIVA</text><text x="555" y="25" font-size="13" font-weight="bold" text-anchor="end">PASSIVA</text>
+<rect x="70" y="40" width="230" height="45" fill="#e6e6e6" stroke="#000"></rect><text x="185" y="68" text-anchor="middle" font-size="15" font-weight="bold">Anlagevermögen</text>
+<rect x="70" y="92" width="230" height="45" fill="#fff" stroke="#000"></rect><text x="185" y="120" text-anchor="middle" font-size="15" font-weight="bold">Umlaufvermögen</text>
+<rect x="320" y="40" width="230" height="45" fill="#ddd" stroke="#000"></rect><text x="435" y="68" text-anchor="middle" font-size="15" font-weight="bold">Eigenkapital</text>
+<rect x="320" y="92" width="230" height="45" fill="#fff" stroke="#000"></rect><text x="435" y="120" text-anchor="middle" font-size="15" font-weight="bold">Fremdkapital</text>
+<path d="M435,140 L435,175 L185,175 L185,145" fill="none" stroke="#000" stroke-width="2.5" marker-end="url(#g16a)"></path>
+<text x="310" y="168" text-anchor="middle" font-size="12" font-style="italic">das beschaffte Kapital wird im Vermögen angelegt</text>
+<rect x="20" y="190" width="285" height="55" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"></rect>
+<text x="162" y="210" text-anchor="middle" font-size="14" font-weight="bold">INVESTIERUNG = Mittelverwendung</text>
+<text x="162" y="230" text-anchor="middle" font-size="12.5">„Wofür wird das Geld verwendet?“</text>
+<rect x="315" y="190" width="285" height="55" rx="6" fill="#eee" stroke="#000" stroke-width="1.5"></rect>
+<text x="457" y="210" text-anchor="middle" font-size="14" font-weight="bold">FINANZIERUNG = Mittelherkunft</text>
+<text x="457" y="230" text-anchor="middle" font-size="12.5">„Woher kommt das Geld?“</text>
+</svg></div>
+<div class="info"><p><b>Finanzierung</b> = Beschaffung von Kapital → <b>Passivseite</b> (Mittelherkunft: Eigen- oder Fremdkapital).<br><b>Investierung</b> = Anlage des Kapitals im Vermögen → <b>Aktivseite</b> (Mittelverwendung).</p><p><b>Liquidität</b> = Fähigkeit, alle Zahlungsverpflichtungen <b>termingerecht</b> zu erfüllen; dauerhafte Zahlungsunfähigkeit → <b>Insolvenz</b>.<br>Achtung: <b>Gewinn ist nicht gleich Liquidität</b> (Geld steckt z. B. in Forderungen oder Vorräten).</p></div></div>
+
+<h2 class="kap"><span class="kn">2</span>Eigenkapitalquote</h2>
+<div class="side"><div>
+<div class="formel">Eigenkapitalquote in % = <span class="frac"><span>Eigenkapital · 100</span><span>Gesamtkapital</span></span></div>
+<p class="klein"><b>Beispiel Saitgig:</b> 312.000,00 · 100 : 1.040.000,00 = <b>30 %</b><br>Branche: 38 % → Saitgig liegt darunter (externer Vergleich).</p>
+</div><div><div class="info"><p><b>Hohe</b> Eigenkapitalquote bedeutet: <b>finanzielle Unabhängigkeit</b>, <b>Kreditwürdigkeit</b>, <b>Krisenfestigkeit</b>.</p><p>Beurteilen nur im <b>Branchenvergleich</b>. Jede Kreditaufnahme <b>senkt</b> die Quote.</p></div></div></div>
+<div class="apbox"><div class="apt">SO FRAGT DIE ABSCHLUSSPRÜFUNG</div><ul><li>„Berechnen Sie die Eigenkapitalquote.“ – „Führen Sie einen externen Vergleich durch.“ – „Nennen Sie einen Vorteil einer hohen Eigenkapitalquote.“ <span class="ap">AP 2023 NT 7.2.3</span> <span class="ap">AP 2025 NT 7.3.3–7.3.5</span></li><li>Richtig/falsch: „Durch die Darlehensaufnahme erhöht sich die Eigenkapitalquote.“ → <b>falsch</b> <span class="ap">AP 2023 NT 3.1</span></li></ul></div>
+
+<h2 class="kap"><span class="kn">3</span>Goldene Finanzierungsregel</h2>
+<div class="side"><div class="fig" style="margin:0"><svg viewBox="0 0 620 270" style="width:100%" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs>
+<marker id="g19a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"></path></marker>
+<pattern id="g19h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"></line></pattern>
+<pattern id="g19d" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"></rect><circle cx="2.5" cy="2.5" r="0.9" fill="#000"></circle></pattern>
+</defs>
+<text x="210" y="18" text-anchor="middle" font-size="13" font-weight="bold">AKTIVA (Vermögen)</text>
+<text x="410" y="18" text-anchor="middle" font-size="13" font-weight="bold">PASSIVA (Kapital)</text>
+<rect x="140" y="28" width="140" height="140" fill="url(#g19h)" stroke="#000" stroke-width="2"></rect>
+<rect x="140" y="168" width="140" height="80" fill="#fff" stroke="#000" stroke-width="2"></rect>
+<rect x="340" y="28" width="140" height="70" fill="url(#g19h)" stroke="#000" stroke-width="2"></rect>
+<rect x="340" y="98" width="140" height="90" fill="url(#g19h)" stroke="#000" stroke-width="2"></rect>
+<rect x="340" y="188" width="140" height="60" fill="#fff" stroke="#000" stroke-width="2"></rect>
+<g font-weight="bold" font-size="14" text-anchor="middle">
+<rect x="150" y="86" width="120" height="24" fill="#fff"></rect><text x="210" y="103">Anlagevermögen</text>
+<text x="210" y="213">Umlaufvermögen</text>
+<rect x="350" y="52" width="120" height="22" fill="#fff"></rect><text x="410" y="68">Eigenkapital</text>
+<rect x="345" y="130" width="130" height="38" fill="#fff"></rect><text x="410" y="146">langfristiges</text><text x="410" y="163">Fremdkapital</text>
+<text x="410" y="215">kurzfristiges</text><text x="410" y="232">Fremdkapital</text></g>
+<path d="M130,30 L118,30 L118,166 L130,166" fill="none" stroke="#000" stroke-width="2"></path>
+<text x="110" y="92" text-anchor="end" font-size="12.5">lange gebunden</text><text x="110" y="108" text-anchor="end" font-size="12.5">(Gebäude,</text><text x="110" y="123" text-anchor="end" font-size="12.5">Maschinen)</text>
+<path d="M130,170 L118,170 L118,246 L130,246" fill="none" stroke="#000" stroke-width="2"></path>
+<text x="110" y="205" text-anchor="end" font-size="12.5">kurz gebunden</text><text x="110" y="221" text-anchor="end" font-size="12.5">(Vorräte, Bank)</text>
+<path d="M490,30 L502,30 L502,186 L490,186" fill="none" stroke="#000" stroke-width="2"></path>
+<text x="510" y="102" font-size="12.5">steht lange</text><text x="510" y="118" font-size="12.5">zur Verfügung</text>
+<path d="M490,190 L502,190 L502,246 L490,246" fill="none" stroke="#000" stroke-width="2"></path>
+<text x="510" y="215" font-size="12.5">muss bald</text><text x="510" y="231" font-size="12.5">zurück</text>
+<line x1="282" y1="100" x2="338" y2="100" stroke="#000" stroke-width="2.5" marker-start="url(#g19a)" marker-end="url(#g19a)"></line>
+<line x1="282" y1="225" x2="338" y2="225" stroke="#000" stroke-width="2.5" marker-start="url(#g19a)" marker-end="url(#g19a)"></line>
+<text x="310" y="264" text-anchor="middle" font-size="11.5" font-style="italic">schraffiert = langfristig</text>
+</svg></div><div>
+<div class="info"><p><b>Fristengleichheit:</b> Kapital muss mindestens so lange zur Verfügung stehen, wie es im Vermögen gebunden ist.</p></div>
+<p style="font-weight:bold;font-size:10pt;margin:1mm 0 1mm">Anlagevermögen ≤ EK + langfristiges FK<br>Umlaufvermögen ≥ kurzfristiges FK</p>
+<div class="info"><p>Verstoß → <b>Liquiditätsschwierigkeiten</b>.<br><b>langfristig</b> (über 1 Jahr): 4250 LBKV<br><b>kurzfristig</b> (bis 1 Jahr): 4200 KBKV, 4400 VE</p></div>
+</div></div>
+<div class="apbox"><div class="apt">SO FRAGT DIE ABSCHLUSSPRÜFUNG</div><ul><li>„Erläutern Sie am Beispiel der CNC-Fräsmaschine die Bedeutung der goldenen Finanzierungsregel.“ → Nutzungsdauer 7 Jahre ⇒ Kredit mit 7 Jahren Laufzeit <span class="ap">AP 2023 NT 3.2.2</span></li></ul></div>
+</div><div class="foot"><span>Möglichkeiten der Finanzierung · Zusammenfassung</span><span>Seite 1 von 4</span></div></div><div class="page"><div class="pc">
+<h2 class="kap"><span class="kn">4</span>Eigenfinanzierung und Fremdfinanzierung</h2>
+<table class="t"><tr><th style="width:24%">Merkmal</th><th>Eigenfinanzierung</th><th>Fremdfinanzierung (Kreditfinanzierung)</th></tr>
+<tr><td><b>Kapitalgeber</b></td><td>Eigentümer</td><td>Gläubiger (Bank, Lieferer)</td></tr>
+<tr><td><b>Bilanz</b></td><td>Eigenkapital steigt</td><td>Fremdkapital steigt</td></tr>
+<tr><td><b>Verfügbarkeit</b></td><td>unbefristet</td><td>befristet</td></tr>
+<tr><td><b>Kosten</b></td><td>keine Zinsen, keine Tilgung – aber Gewinnbeteiligung</td><td>Zinsen und Tilgung (Schuldendienst)</td></tr>
+<tr><td><b>Mitsprache</b></td><td>ja (Eigentümer)</td><td>nein</td></tr></table>
+
+<table class="t" style="margin-top:2mm"><tr><th style="width:24%"></th><th>Eigenfinanzierung</th><th>Fremdfinanzierung</th></tr>
+<tr><td><b>Innenfinanzierung</b><br><small>Geld aus dem Unternehmen</small></td><td><b>Selbstfinanzierung</b>: Gewinn wird einbehalten (<b>Thesaurierung</b>)</td><td style="background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 6px)"></td></tr>
+<tr><td><b>Außenfinanzierung</b><br><small>Geld fließt von außen zu</small></td><td><b>Einlagenfinanzierung</b>: Inhaber legt privates Geld ein (<b>Privateinlage</b>)<br><b>Beteiligungsfinanzierung</b>: neuer Gesellschafter, z. B. <b>stiller Gesellschafter</b> (Einzelunternehmen) oder <b>junge Aktien</b> (AG, Kapitalerhöhung)</td><td><b>Kreditfinanzierung</b>: Bankkredit, Lieferantenkredit</td></tr></table>
+
+<table class="t vn" style="margin-top:2mm"><tr><th style="width:20%">Form</th><th>Vorteile</th><th>Nachteile</th></tr>
+<tr><td><b>Selbstfinanzierung</b></td><td>keine Zinsen/Tilgung; EK-Quote und Kreditwürdigkeit steigen</td><td>nur bei Gewinn möglich; Inhaber verzichtet auf Gewinnentnahme</td></tr>
+<tr><td><b>stiller Gesellschafter</b></td><td>EK steigt; Rechtsform bleibt; Inhaber bleibt alleiniger Chef</td><td>Gewinn wird geteilt; Einlage bei Kündigung zurückzuzahlen</td></tr>
+<tr><td><b>junge Aktien</b></td><td>sehr hohe Beträge; unbefristet; keine Zinsen</td><td>nur bei guten Aussichten; Mehrheitsverhältnisse können sich ändern</td></tr></table>
+<div class="apbox"><div class="apt">SO FRAGT DIE ABSCHLUSSPRÜFUNG</div><ul><li>„Nennen Sie einen Grund, der für die Eigenfinanzierung spricht.“ → z. B. keine Zinsbelastung <span class="ap">AP 2023 HT 4.2</span></li><li>„Geben Sie eine Form der Eigenfinanzierung an.“ → z. B. Privateinlage <span class="ap">AP 2024 HT 4.2</span></li><li>Zuordnen: geerbtes Vermögen einbringen → <b>Privateinlage</b>; auf Gewinnentnahme verzichten → <b>Thesaurierung</b> <span class="ap">AP 2025 NT 4.1</span></li><li>Richtig/falsch: „Von Einlagenfinanzierung spricht man, wenn ein Gesellschafter aufgenommen wird.“ → <b>falsch</b> (das ist Beteiligungsfinanzierung) <span class="ap">AP 2023 NT 3.1</span></li></ul></div>
+
+<h2 class="kap"><span class="kn">5</span>Kredite bei der Bank</h2>
+<div class="side"><div><div class="info"><p><b>Kredit</b> = zeitweilige Überlassung von Geld gegen Zinsen. Langfristige Kredite mit hohen Beträgen heißen <b>Darlehen</b>.</p><p><b>Kreditfähigkeit</b> = rechtliche Fähigkeit, einen Kreditvertrag abzuschließen.<br><b>Kreditwürdigkeit</b> = wirtschaftliche Fähigkeit, Zinsen und Tilgung zu zahlen.</p><p><b>Sicherheiten:</b> Bürgschaft, Sicherungsübereignung, Grundschuld, Zession.<br><b>Schuldendienst</b> = Zinsen + Tilgung.</p></div></div><div>
+<div class="info"><p><b>Disagio</b> = Abzug vom Kreditbetrag bei der Auszahlung („vorausbezahlter Zins“). Verzinst und getilgt wird der <b>volle Kreditbetrag</b>.</p></div>
+<table class="t schema" style="width:100%"><tr><td>Kreditbetrag</td><td>50.000,00 €</td><td>100 %</td></tr><tr><td>– Disagio</td><td>1.000,00 €</td><td>2 %</td></tr><tr class="sum"><td>= Auszahlungsbetrag</td><td>49.000,00 €</td><td>98 %</td></tr></table>
+</div></div>
+</div><div class="foot"><span>Möglichkeiten der Finanzierung · Zusammenfassung</span><span>Seite 2 von 4</span></div></div><div class="page"><div class="pc">
+<h2 class="kap"><span class="kn">6</span>Darlehensarten</h2>
+<div class="info"><p>Zinsen werden immer von der <b>Restschuld</b> berechnet: <b>Zinsen = Restschuld · Zinssatz : 100</b>. <b>Rate = Zinsen + Tilgung</b>. Je schneller getilgt wird, desto weniger Zinsen fallen insgesamt an.</p></div>
+<div class="fig" style="margin:0 auto"><svg class="leg" viewBox="0 0 330 22" style="width:85mm" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs>
+<marker id="g21a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"></path></marker>
+<pattern id="g21h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"></line></pattern>
+<pattern id="g21d" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"></rect><circle cx="2.5" cy="2.5" r="0.9" fill="#000"></circle></pattern>
+</defs>
+<rect x="2" y="4" width="16" height="13" fill="#999" stroke="#000"></rect><text x="24" y="15" font-size="12">Tilgung</text>
+<rect x="100" y="4" width="16" height="13" fill="url(#g21h)" stroke="#000"></rect><text x="122" y="15" font-size="12">Zinsen</text>
+<text x="190" y="15" font-size="11" font-style="italic">Säule = Rate eines Jahres</text></svg></div>
+<div class="drei"><div><svg viewBox="0 0 200 175" style="width:100%" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs>
+<marker id="g22a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"></path></marker>
+<pattern id="g22h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"></line></pattern>
+<pattern id="g22d" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"></rect><circle cx="2.5" cy="2.5" r="0.9" fill="#000"></circle></pattern>
+</defs>
+<line x1="22" y1="10" x2="22" y2="135" stroke="#000" marker-start="url(#g22a)"></line><line x1="22" y1="135" x2="195" y2="135" stroke="#000"></line>
+<text x="4" y="12" font-size="10">€</text><text x="199" y="149" font-size="10" text-anchor="end">Jahr</text>
+<rect x="28" y="60.0" width="30" height="75.0" fill="#999" stroke="#000"></rect><rect x="28" y="36.0" width="30" height="24.0" fill="url(#g22h)" stroke="#000"></rect><text x="43" y="149" text-anchor="middle" font-size="11">1</text><rect x="66" y="60.0" width="30" height="75.0" fill="#999" stroke="#000"></rect><rect x="66" y="42.0" width="30" height="18.0" fill="url(#g22h)" stroke="#000"></rect><text x="81" y="149" text-anchor="middle" font-size="11">2</text><rect x="104" y="60.0" width="30" height="75.0" fill="#999" stroke="#000"></rect><rect x="104" y="48.0" width="30" height="12.0" fill="url(#g22h)" stroke="#000"></rect><text x="119" y="149" text-anchor="middle" font-size="11">3</text><rect x="142" y="60.0" width="30" height="75.0" fill="#999" stroke="#000"></rect><rect x="142" y="54.0" width="30" height="6.0" fill="url(#g22h)" stroke="#000"></rect><text x="157" y="149" text-anchor="middle" font-size="11">4</text>
+<text x="100" y="168" text-anchor="middle" font-size="12.5" font-weight="bold">Abzahlungsdarlehen</text>
+</svg></div><div><svg viewBox="0 0 200 175" style="width:100%" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs>
+<marker id="g23a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"></path></marker>
+<pattern id="g23h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"></line></pattern>
+<pattern id="g23d" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"></rect><circle cx="2.5" cy="2.5" r="0.9" fill="#000"></circle></pattern>
+</defs>
+<line x1="22" y1="10" x2="22" y2="135" stroke="#000" marker-start="url(#g23a)"></line><line x1="22" y1="135" x2="195" y2="135" stroke="#000"></line>
+<text x="4" y="12" font-size="10">€</text><text x="199" y="149" font-size="10" text-anchor="end">Jahr</text>
+<rect x="28" y="68.4" width="30" height="66.6" fill="#999" stroke="#000"></rect><rect x="28" y="44.4" width="30" height="24.0" fill="url(#g23h)" stroke="#000"></rect><text x="43" y="149" text-anchor="middle" font-size="11">1</text><rect x="66" y="63.1" width="30" height="71.9" fill="#999" stroke="#000"></rect><rect x="66" y="44.4" width="30" height="18.7" fill="url(#g23h)" stroke="#000"></rect><text x="81" y="149" text-anchor="middle" font-size="11">2</text><rect x="104" y="57.3" width="30" height="77.7" fill="#999" stroke="#000"></rect><rect x="104" y="44.4" width="30" height="12.9" fill="url(#g23h)" stroke="#000"></rect><text x="119" y="149" text-anchor="middle" font-size="11">3</text><rect x="142" y="51.1" width="30" height="83.9" fill="#999" stroke="#000"></rect><rect x="142" y="44.4" width="30" height="6.7" fill="url(#g23h)" stroke="#000"></rect><text x="157" y="149" text-anchor="middle" font-size="11">4</text>
+<text x="100" y="168" text-anchor="middle" font-size="12.5" font-weight="bold">Annuitätendarlehen</text>
+</svg></div><div><svg viewBox="0 0 200 175" style="width:100%" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs>
+<marker id="g24a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"></path></marker>
+<pattern id="g24h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"></line></pattern>
+<pattern id="g24d" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"></rect><circle cx="2.5" cy="2.5" r="0.9" fill="#000"></circle></pattern>
+</defs>
+<line x1="22" y1="10" x2="22" y2="135" stroke="#000" marker-start="url(#g24a)"></line><line x1="22" y1="135" x2="195" y2="135" stroke="#000"></line>
+<text x="4" y="12" font-size="10">€</text><text x="199" y="149" font-size="10" text-anchor="end">Jahr</text>
+<rect x="28" y="111.0" width="30" height="24.0" fill="url(#g24h)" stroke="#000"></rect><text x="43" y="149" text-anchor="middle" font-size="11">1</text><rect x="66" y="111.0" width="30" height="24.0" fill="url(#g24h)" stroke="#000"></rect><text x="81" y="149" text-anchor="middle" font-size="11">2</text><rect x="104" y="111.0" width="30" height="24.0" fill="url(#g24h)" stroke="#000"></rect><text x="119" y="149" text-anchor="middle" font-size="11">3</text><rect x="142" y="30" width="30" height="105" fill="#999" stroke="#000"></rect><rect x="142" y="6.0" width="30" height="24.0" fill="url(#g24h)" stroke="#000"></rect><path d="M139,75 l12,-6 l12,6 l12,-6" stroke="#fff" stroke-width="5" fill="none"></path><path d="M139,75 l12,-6 l12,6 l12,-6" stroke="#000" fill="none"></path><text x="157" y="149" text-anchor="middle" font-size="11">4</text>
+<text x="100" y="168" text-anchor="middle" font-size="12.5" font-weight="bold">Festdarlehen</text>
+</svg></div></div>
+<table class="t"><tr><th style="width:17%"></th><th>Abzahlungsdarlehen</th><th>Annuitätendarlehen</th><th>Festdarlehen (Fälligkeitsdarlehen)</th></tr>
+<tr><td><b>Tilgung</b></td><td>jedes Jahr gleich<br><small>Kreditbetrag : Laufzeit</small></td><td>steigend<br><small>Tilgung = Rate – Zinsen</small></td><td>einmalig am Ende in einer Summe</td></tr>
+<tr><td><b>Zinsen</b></td><td>sinkend</td><td>sinkend</td><td>jedes Jahr gleich</td></tr>
+<tr><td><b>Rate</b></td><td>sinkend</td><td>gleich (Annuität)</td><td>nur Zinsen, im letzten Jahr sehr hoch</td></tr>
+<tr><td><b>Vorteil</b></td><td>geringste Zinskosten</td><td>gut planbar</td><td>schont die Liquidität während der Laufzeit</td></tr>
+<tr><td><b>Nachteil</b></td><td>hohe Belastung am Anfang</td><td>mehr Zinsen als Abzahlungsdarlehen</td><td>höchste Zinskosten; große Summe am Ende</td></tr></table>
+
+<div class="mat" style="margin-top:2mm"><div class="matt">Beispiel Saitgig: 40.000,00 €, 4 Jahre, 5 % p. a. (in €)</div>
+<table class="t mini3"><tr><th></th><th>Abzahlungsdarlehen</th><th>Annuitätendarlehen</th><th>Festdarlehen</th></tr>
+<tr><td>Rate im 1. Jahr</td><td>12.000,00</td><td>11.280,47</td><td>2.000,00</td></tr>
+<tr><td>Rate im 4. Jahr</td><td>10.500,00</td><td>11.280,49</td><td>42.000,00</td></tr>
+<tr><td><b>Zinskosten insgesamt</b></td><td><b>5.000,00</b></td><td><b>5.121,90</b></td><td><b>8.000,00</b></td></tr></table>
+<p class="klein" style="margin:1mm 0 0">Welche Art passt? Gleiche Belastung jedes Jahr → <b>Annuitätendarlehen</b> · möglichst wenig Zinsen → <b>Abzahlungsdarlehen</b> · Geld wird erst später frei → <b>Festdarlehen</b>.</p></div>
+<div class="apbox"><div class="apt">SO FRAGT DIE ABSCHLUSSPRÜFUNG</div><ul><li>„Grenzen Sie die Darlehensarten voneinander ab.“ → Festdarlehen: Tilgung am Ende in einer Summe; Abzahlungsdarlehen: jedes Jahr gleicher Tilgungsbetrag <span class="ap">AP 2023 NT 3.2.1</span></li><li>„Beschreiben Sie die Art der Tilgung beim Festdarlehen.“ <span class="ap">AP 2025 NT 4.3.3</span></li><li>„Kredit mit gleichbleibender Gesamtzahlung pro Jahr … Planungssicherheit“ → <b>Annuitätendarlehen</b> <span class="ap">AP 2025 NT 4.1</span></li></ul></div>
+
+<div class="block" style="font-size:9.3pt"><b>Kommt noch im Unterricht – ebenfalls AP-relevant:</b><br>
+Kreditvergleich mit dem <b>effektiven Zinssatz</b> <span class="ap">AP 2023 NT 3.2.3</span> <span class="ap">AP 2024 HT 4.3.1</span> <span class="ap">AP 2025 NT 4.3.1</span> ·
+Buchung der <b>Kreditaufnahme</b> (2800 BK, 4250 LBKV, Disagio) <span class="ap">AP 2023 NT 3.2.4</span> <span class="ap">AP 2025 NT 4.3.2</span> ·
+<b>Kontokorrentkredit</b> und Skontoausnutzung <span class="ap">AP 2024 NT 1.5</span> ·
+<b>Leasing</b> <span class="ap">AP 2025 NT 4.4</span> · <b>öffentliche Förderprogramme</b> <span class="ap">AP 2024 HT 4.4</span></div>
+</div><div class="foot"><span>Möglichkeiten der Finanzierung · Zusammenfassung</span><span>Seite 3 von 4</span></div></div><div class="page"><div class="pc">
+<h2 class="kap"><span class="kn">7</span>Zinsrechnung im Kreditbereich</h2>
+<div class="side"><div>
+<div class="info"><p>Zinsrechnung ist Prozentrechnung mit der <b>Zeit</b> als zusätzlicher Größe. Zinsen sind der <b>Preis für geliehenes Geld</b>: Wer einen Kredit nimmt, zahlt Zinsen; wer Geld anlegt, bekommt Zinsen.</p></div>
+<table class="t"><tr><th>Prozentrechnung</th><th>Zinsrechnung</th><th>Beispiel</th></tr>
+<tr><td>Grundwert G</td><td><b>Kapital K</b></td><td>2.500,00 €</td></tr>
+<tr><td>Prozentsatz p</td><td><b>Zinssatz p</b> <small>(pro Jahr)</small></td><td>5,35 % p. a.</td></tr>
+<tr><td>Prozentwert P</td><td><b>Zinsen Z</b></td><td>48,30 €</td></tr>
+<tr><td style="background:#e6e6e6">–</td><td style="background:#e6e6e6"><b>Zinstage t</b></td><td style="background:#e6e6e6">130 Tage</td></tr></table>
+</div><div>
+<table class="t"><tr><td style="width:30%"><b>p. a.</b></td><td>pro anno = pro Jahr; ein Zinssatz gilt <b>immer für ein ganzes Jahr</b></td></tr>
+<tr><td><b>kaufm. Jahr</b></td><td>1 Jahr = <b>360 Tage</b>, 1 Monat = <b>30 Tage</b> (deutsche Zinsmethode)</td></tr>
+<tr><td><b>t</b></td><td>Zinstage = Tage, für die Zinsen anfallen</td></tr>
+<tr><td><b>Rückzahlung</b></td><td>Kreditbetrag + Zinsen</td></tr></table>
+</div></div>
+
+<div style="text-align:center"><div class="formel" style="font-size:13pt">Tageszinsformel: &nbsp;Z = <span class="frac"><span>K · p</span><span>100</span></span> · <span class="frac"><span>t</span><span>360</span></span> = <span class="frac"><span>K · p · t</span><span>100 · 360</span></span></div></div>
+<div class="alltag"><div class="allt">BEISPIEL · Jonas leiht sich 2.500,00 € zu 5,35 % p. a. für 130 Tage</div>
+<p>Z = <span class="frac"><span>2.500,00 · 5,35 · 130</span><span>100 · 360</span></span> = <b>48,30 €</b> &nbsp;·&nbsp; Rückzahlungsbetrag: 2.500,00 + 48,30 = <b>2.548,30 €</b></p></div>
+
+<h3 class="h3" style="margin-top:2mm">Zinstage aus einem Zeitraum</h3>
+<div class="side"><div>
+<table class="t"><tr><td style="width:42%"><b>Startmonat</b></td><td>30 – Starttag (Starttag zählt <b>nicht</b> mit)</td></tr>
+<tr><td><b>volle Monate</b></td><td>je 30 Tage</td></tr>
+<tr><td><b>Endmonat</b></td><td>Endtag zählt <b>mit</b></td></tr>
+<tr><td><b>Datum am 31.</b></td><td>zählt wie der 30.</td></tr></table>
+</div><div>
+<div class="alltag" style="margin-top:0"><div class="allt">BEISPIEL · 01.06. bis 01.10.</div><p>29 + 30 + 30 + 30 + 1 = <b>120 Tage</b></p></div>
+</div></div>
+<div class="fig" style="margin:0 auto 1mm;width:88%"><svg viewBox="0 0 600 70" style="width:100%" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs><pattern id="zh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"/></pattern></defs><text x="56.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Juni</text><rect x="4" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="8" y="20" width="100" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="43.0" y="25" width="30" height="16" fill="#fff"/><text x="58.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">29</text><text x="160.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Juli</text><rect x="108" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="108" y="20" width="104" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="145.0" y="25" width="30" height="16" fill="#fff"/><text x="160.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">30</text><text x="264.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Aug.</text><rect x="212" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="212" y="20" width="104" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="249.0" y="25" width="30" height="16" fill="#fff"/><text x="264.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">30</text><text x="368.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Sept.</text><rect x="316" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="316" y="20" width="104" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="353.0" y="25" width="30" height="16" fill="#fff"/><text x="368.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">30</text><text x="472.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Okt.</text><rect x="420" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="420" y="20" width="24" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="417.0" y="25" width="30" height="16" fill="#fff"/><text x="432.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">1</text><text x="6" y="64" font-size="11">01.06.: Starttag zählt nicht</text><text x="530" y="64" font-size="11" text-anchor="end">01.10.: Endtag zählt mit</text><text x="530" y="38" font-size="13" font-weight="bold">= 120 Tage</text></svg></div>
+
+<h3 class="h3" style="margin-top:2mm">Formel umstellen: K, p und t</h3>
+<div class="info"><p>Sind drei Größen bekannt, berechnest du die vierte. <b>Merkhilfe:</b> Oben steht immer <b>Z · 100 · 360</b>, unten die <b>beiden anderen bekannten Größen</b>.</p></div>
+<table class="t" style="text-align:center"><tr><th style="text-align:center">Kapital gesucht</th><th style="text-align:center">Zinssatz gesucht</th><th style="text-align:center">Zinstage gesucht</th></tr>
+<tr><td style="padding:2mm">K = <span class="frac"><span>Z · 100 · 360</span><span>p · t</span></span></td><td style="padding:2mm;border:1.8pt solid #000"><b>p = <span class="frac"><span>Z · 100 · 360</span><span>K · t</span></span></b></td><td style="padding:2mm">t = <span class="frac"><span>Z · 100 · 360</span><span>K · p</span></span></td></tr></table>
+<div class="alltag" style="margin-top:2mm"><div class="allt">AUS DEM ALLTAG · Jonas’ Dispo</div>
+<p>Jonas überzieht sein Girokonto 60 Tage um 1.200,00 € und zahlt 23,00 € Zinsen: p = <span class="frac"><span>23,00 · 100 · 360</span><span>1.200,00 · 60</span></span> = <b>11,50 %</b> → mehr als doppelt so teuer wie der Kredit (5,35 %).</p></div>
+<div class="apbox"><div class="apt">SO FRAGT DIE ABSCHLUSSPRÜFUNG</div><ul><li>Skonto mit dem Kontokorrentkredit nutzen? Sollzinsen = <span class="frac"><span>Überweisungsbetrag · p · t</span><span>100 · 360</span></span> – lohnt sich, wenn Nettoskonto &gt; Zinsaufwand <span class="ap">AP 2024 NT 1.5.2</span></li><li>Effektivzins berechnen, Kredite vergleichen <span class="ap">AP 2023 NT 3.2.3</span> <span class="ap">AP 2024 HT 4.3.1</span> <span class="ap">AP 2025 NT 4.3.1</span></li></ul></div>
+</div><div class="foot"><span>Möglichkeiten der Finanzierung · Zusammenfassung</span><span>Seite 4 von 4</span></div></div></body></html>

@@ -1,0 +1,211 @@
+<!doctype html><html lang="de" data-einzeldatei="nein"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kredite buchen üben</title><style>@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#888;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;font-size:10.5pt;line-height:1.38;color:#000}
+.page{width:210mm;height:297mm;padding:11mm 14mm 15mm;background:#fff;margin:8mm auto;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+@media print{body{background:#fff}.page{margin:0}}
+.foot{position:absolute;left:14mm;right:14mm;bottom:7mm;border-top:.6pt solid #000;padding-top:1mm;font-size:8pt;display:flex;justify-content:space-between}
+p{margin:0 0 2mm}ul{margin:0 0 2mm;padding-left:5mm}li{margin-bottom:.6mm}
+small{font-size:8.5pt}
+.klein{font-size:9pt}
+/* Kopf und Titel */
+.kopf{display:flex;justify-content:space-between;background:#e6e6e6;padding:2mm 3mm;font-size:9.5pt;margin-bottom:5mm}
+.titel{display:flex;justify-content:space-between;align-items:center;border-bottom:3pt solid #000;padding-bottom:2mm;margin-bottom:4mm}
+.titel h1{font-size:25pt;margin:0;letter-spacing:-.3pt}.tsub{font-size:10pt;text-transform:uppercase;letter-spacing:1pt}
+.h3{font-size:12pt;margin:4mm 0 1.5mm;border-bottom:1pt solid #000}
+.szenario{border:2pt solid #000;border-radius:3mm;padding:3mm 4mm 1mm;position:relative;margin:2mm 0 2mm;background:repeating-linear-gradient(135deg,#fff 0 6px,#f3f3f3 6px 7px)}
+.szt{position:absolute;top:-3.2mm;left:4mm;background:#000;color:#fff;font-weight:bold;font-size:9pt;padding:.3mm 2.5mm;border-radius:1mm}
+table{border-collapse:collapse}
+.steck{width:100%}.steck td{border:.6pt solid #000;padding:1.2mm 2mm}.steck td:first-child{width:45mm;font-weight:bold;background:#eee}
+.plan{width:100%;font-size:10pt}.plan th,.plan td{border:.6pt solid #000;padding:1mm 2mm}.plan th{background:#000;color:#fff}.plan td:nth-child(1),.plan td:nth-child(3),.plan td:nth-child(4),.plan td:nth-child(5){text-align:center;width:16mm}.cb{font-size:13pt}
+.legende div{margin:1.3mm 0}.mini{display:inline-block;width:30mm;font-size:8pt;font-weight:bold;text-align:center;padding:.5mm 0;margin-right:3mm}
+.mi{border-left:3pt solid #000}.ma{background:#e6e6e6;border-left:3pt solid #000}.mu{border:1.5pt solid #000;border-radius:2mm}.mk{border-bottom:1.5pt solid #000}.mc{border:1.5pt dashed #000}
+/* Kapitel */
+.kap{font-size:17pt;margin:0 0 3mm;display:flex;align-items:center;gap:3mm;border-bottom:2.5pt solid #000;padding-bottom:1.5mm}
+.kn{display:inline-flex;align-items:center;justify-content:center;width:10mm;height:10mm;border-radius:50%;background:#000;color:#fff;font-size:15pt}
+.info{border-left:2.5pt solid #000;padding-left:3mm;margin:0 0 2.5mm}
+.alltag{background:#ececec;border-radius:2mm;padding:2mm 3mm 0.5mm;margin:0 0 3mm;border-left:5pt solid #000}
+.allt{font-size:8.5pt;font-weight:bold;letter-spacing:.5pt;margin-bottom:1mm}
+.fig{margin:1mm auto 3mm;text-align:center}.fig80{width:82%}
+.formel{border:1.5pt solid #000;display:inline-block;padding:2mm 5mm;margin:1mm 0 2mm;font-weight:bold;font-size:11.5pt}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 1mm}.frac span:first-child{border-bottom:1pt solid #000;padding:0 1mm}
+.autos{display:flex;gap:6mm;margin-bottom:3mm}.auto{flex:1;border:1pt solid #000;border-radius:2mm;padding:2mm 3mm}.auto p{font-size:10pt;margin:1mm 0 0}
+.balken{display:flex;justify-content:center;gap:15mm}.balken div{width:58mm}
+.drei{display:flex;gap:4mm;margin-bottom:3mm}.drei div{flex:1}
+/* Überblick */
+.ueb{border:2pt solid #000;border-radius:3mm;padding:4.5mm 4mm 1.5mm;margin:4mm 0 4mm;position:relative}
+.uebt{position:absolute;top:-3mm;left:4mm;background:#fff;padding:0 2mm;font-weight:bold;font-size:10pt}.uebt span{font-weight:normal;font-style:italic;font-size:9pt}
+.ueb p{margin:0 0 2.6mm;line-height:1.9}
+/* Material */
+.mat{border:1pt solid #000;padding:2mm 3mm;margin-bottom:3mm;background:#fafafa}.matt{font-weight:bold;font-size:10pt;margin-bottom:1.5mm}
+.bil{width:100%;font-size:9pt}.bil th,.bil td{border:.5pt solid #777;padding:.5mm 1.5mm}.bil th{background:#ddd}.bil td:nth-child(2),.bil td:nth-child(4){text-align:right;width:24mm}
+.sum td{font-weight:bold;border-top:1.5pt solid #000}
+.t{width:100%;margin:1mm 0 1mm}.t th,.t td{border:.6pt solid #000;padding:1mm 2mm;vertical-align:top}.t th{background:#e2e2e2;text-align:left}
+.ut td{padding:2mm;line-height:1.9}.ut3 td{font-size:9.5pt;height:9mm}.ut3 td:first-child{width:20mm}
+.vn td{font-size:9.3pt}
+.schema{width:110mm}.schema td:nth-child(2),.schema td:nth-child(3){text-align:right}
+.rech{width:120mm}.rech td:nth-child(2){text-align:right}
+.plaene{display:flex;flex-direction:column;gap:1.5mm}.pl{font-size:8.8pt;margin:0}.pl td,.pl th{padding:.3mm 1.5mm}.pl td:not(:first-child){text-align:right}.pl th{text-align:center}
+.opt td{font-size:9.5pt}
+/* Aufgaben */
+.ak{font-weight:bold;font-size:12pt;border-bottom:1.5pt solid #000;margin:2mm 0 2mm;padding-bottom:.5mm}
+.task{margin-bottom:3mm;break-inside:avoid}.tn{display:inline-block;min-width:8mm}
+.check{border:1.6pt dashed #000;border-radius:2mm;padding:2mm 3mm;margin-top:3mm;font-size:10pt}
+.cl{display:inline-block;background:#000;color:#fff;font-weight:bold;padding:.3mm 2mm;margin-right:2mm;border-radius:1mm}
+.notiz{margin-top:4mm}
+.mail{border:1.5pt solid #000;border-radius:2mm;padding:2mm 3mm;margin-top:2mm}.mailk{font-size:9.5pt;border-bottom:1pt solid #000;padding-bottom:1mm;margin-bottom:1mm}
+.ende{text-align:center;font-weight:bold;font-size:13pt;margin-top:6mm}
+/* Baum */
+.baum{text-align:center}.bw{border:1.5pt solid #000;padding:1.5mm;font-weight:bold;margin:0 auto 2mm;background:#fff}.bw0{width:70mm;background:#000;color:#fff}
+.br2{display:grid;grid-template-columns:2fr 1fr;gap:4mm}.br3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;margin-bottom:1.5mm}
+.bb{border:1pt solid #000;padding:2mm;font-size:9.5pt;line-height:1.9}.bb small{display:block;font-style:italic;line-height:1.3;margin:.5mm 0 1mm}
+/* Antworten */
+.a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
+.ab{position:relative;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7.5mm - .7pt),#888 calc(7.5mm - .7pt),#888 7.5mm);line-height:7.5mm;overflow:hidden}
+.karo{margin-top:1mm;background-color:#fff;background-image:linear-gradient(#bbb .5pt,transparent .5pt),linear-gradient(90deg,#bbb .5pt,transparent .5pt);background-size:5mm 5mm;line-height:5mm;padding-left:1mm;overflow:hidden}
+.at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
+.s .a,.s .at{color:transparent}
+.s .a{min-width:14mm}
+/* Lösungsblätter */
+.lsheet{padding-top:14mm}
+.lnr{position:absolute;top:7mm;right:12mm;font-size:30pt;font-weight:bold;border:3pt solid #000;padding:0 3mm;border-radius:2mm}
+.lkopf{font-size:15pt;font-weight:bold;border-bottom:2.5pt solid #000;margin-bottom:1mm;padding-right:30mm}
+.lhinw{font-size:9pt;font-style:italic;margin-bottom:4mm}
+.lsheet .ab,.lsheet .karo{height:auto!important;background:none;line-height:1.45;padding:0;margin:0}
+.lsheet .task{margin-bottom:3mm}
+.lsheet .ueb p{line-height:1.6}
+.titel h1{font-size:22pt}.kopf{margin-bottom:3mm}.legende div{margin:.6mm 0;font-size:9.5pt}.steck td{padding:.8mm 2mm}.plan td{padding:.6mm 2mm}
+.auto svg{max-height:28mm}.balken div{width:44mm}
+.lsheet{font-size:9.8pt}.lsheet .t td,.lsheet .t th{padding:.6mm 1.5mm}.lsheet .ueb p{margin-bottom:1.6mm}.lsheet .bb{line-height:1.5}
+.bil td{padding:.2mm 1.5mm;line-height:1.25}
+.pl{font-size:8.3pt}.pl td,.pl th{padding:0 1.5mm;line-height:1.3}.plan1 b{font-size:9.5pt}.plaene{gap:.5mm}
+.info{font-size:9.6pt;line-height:1.35}
+.cols{column-count:2;column-gap:6mm;column-rule:.5pt solid #bbb}.cols p,.cols li{break-inside:avoid}
+.alltag{font-size:9.6pt}
+.matrix{width:100%;border-collapse:collapse;margin:1mm 0 2mm}.matrix th,.matrix td{border:1.2pt solid #000;padding:2mm;vertical-align:top;line-height:1.7;text-align:left}
+.matrix tr:first-child th{background:#e6e6e6;width:42%}.matrix tr:first-child th:first-child{width:16%;background:#fff;border-top-color:#fff;border-left-color:#fff}
+.matrix th small,.matrix td small{display:block;font-weight:normal;font-style:italic;font-size:8.5pt;line-height:1.3}.matrix tr th:first-child{background:#e6e6e6}
+.matrix td.grau{background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 6px);text-align:center;vertical-align:middle}
+.vnt{margin:2mm 0 1mm}
+.block{border:2pt solid #000;padding:2mm 3mm;margin-bottom:2mm;font-size:10pt;background:#f0f0f0}
+.lt{margin:.5mm 0 1mm;line-height:1.4}
+.s .lt{display:none}
+.karo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M0 0.5H50M0.5 0V50' stroke='%23999' stroke-width='1' fill='none'/%3E%3C/svg%3E");background-size:5mm 5mm;background-position:0 0;border-right:.6pt solid #999;border-bottom:.6pt solid #999}
+.task{margin-bottom:2.2mm}
+.karo{background:none!important;position:relative;border:none}.karo .grid{position:absolute;left:0;top:0}.karo .at{position:relative}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
+td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}
+.t td:has(.a){height:7mm}
+.zl{min-height:12mm;line-height:6mm;font-size:9pt;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6mm - .6pt),#999 calc(6mm - .6pt),#999 6mm)}.zl .a{line-height:6mm;font-size:9pt}
+.ut3 td{height:auto}
+.zl small{display:block!important;line-height:6mm!important;margin:0!important;font-size:8.5pt}
+.lsheet .grid{display:none}
+
+.ws-titel{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3pt solid #000;padding-bottom:1.5mm;margin-bottom:3mm}
+.ws-titel h1{font-size:20pt;margin:0}.ws-titel .tsub{font-size:9pt}
+.kh{font-size:12.5pt;font-weight:bold;margin:2.5mm 0 1mm;display:flex;align-items:center;gap:2mm}
+.kh .kn{width:7mm;height:7mm;font-size:11pt}
+.kt{width:100%;border-collapse:collapse;font-size:9.6pt;margin:0 0 2mm}
+.kt th,.kt td{border:.7pt solid #000;padding:0 1.6mm;height:7mm}
+.kt th{background:#e2e2e2;font-size:8.6pt;font-weight:bold;line-height:1.15;text-align:center;height:auto;padding:.8mm 1mm}
+.kt td{text-align:right;white-space:nowrap}.kt td:first-child{text-align:center;width:10mm}
+.kt .head td{text-align:left;background:#f4f4f4;font-weight:bold;font-size:9.2pt;height:6mm}
+.kt .sum td{border-top:1.6pt solid #000;font-weight:bold}.kt td.x{background:repeating-linear-gradient(135deg,#fff 0 4px,#ccc 4px 5px)}
+.kt td.vg{font-style:italic}
+.kt .a{font-size:9.4pt}
+.ueb .st{width:100%;border-collapse:collapse;font-size:9.8pt}.ueb .st td{border-bottom:.5pt solid #bbb;padding:.9mm 1.5mm;vertical-align:middle;line-height:1.5}
+.ueb .st td:first-child{width:7mm;font-weight:bold;text-align:center}.ueb .st td:nth-child(2){width:38mm;font-weight:bold}
+.ueb .st tr:last-child td{border-bottom:none}
+.vgl{width:100%;border-collapse:collapse;font-size:9.4pt}.vgl th,.vgl td{border:.7pt solid #000;padding:.8mm 1.5mm;vertical-align:middle}
+.vgl th{background:#e2e2e2}.vgl td:first-child{font-weight:bold;width:26mm;background:#f4f4f4}.vgl td{height:7mm}
+.vgl td.sk{height:23mm;padding:.5mm;text-align:center}.vgl td.sk svg{height:21.5mm;width:auto}
+.hinweis{font-size:9pt;border:1pt solid #000;padding:1.2mm 2.5mm;margin:1mm 0 2mm;background:#f4f4f4}
+.l .aufgaben .lt .at{font-size:8.6pt}.l .aufgaben .lt{line-height:1.3}
+.ueb{margin:3.5mm 0 2.5mm}
+.mini-kopf{display:flex;justify-content:space-between;background:#e6e6e6;padding:1.5mm 2.5mm;font-size:8.8pt;margin-bottom:2.5mm}
+
+@page{size:A5;margin:0}
+.page{width:148mm;height:210mm;padding:7mm 9mm 10mm}
+.foot{left:9mm;right:9mm;bottom:4mm;font-size:7pt}
+.ws-titel h1{font-size:15pt}.ws-titel{margin-bottom:2mm}
+.kt{font-size:8.8pt}.kt th{font-size:7.6pt}.kt td{height:7.6mm;padding:0 1.2mm}.kt td:first-child{width:8mm}.kt .a{font-size:8.6pt}
+.kh{font-size:11pt;margin:2.5mm 0 1mm}
+.hinweis{font-size:8.2pt}
+body{font-size:9.5pt}
+
+.rs{border-collapse:collapse;font-size:9.2pt;margin:1mm 0 1.5mm}
+.rs td{padding:.4mm 2mm;height:6.6mm;border-bottom:.5pt solid #bbb}
+.rs td:nth-child(2){text-align:right;width:30mm;border-bottom:.7pt solid #000}
+.rs td:nth-child(3){font-size:8.4pt;padding-left:3mm}
+.rs tr.sum td{border-top:1.4pt solid #000;font-weight:bold}
+.vg{width:100%;border-collapse:collapse;font-size:8.8pt;margin:1mm 0 1.5mm}
+.vg th,.vg td{border:.7pt solid #000;padding:0 1.5mm;height:6.6mm}.vg th{background:#e2e2e2;font-size:8.4pt}
+.vg td:not(:first-child){text-align:right}.vg td:first-child{width:32mm}.vg tr.sum td{border-top:1.4pt solid #000;font-weight:bold}
+.lt .at{font-size:8.4pt}.fk{border:1.5pt solid #000;border-radius:2mm;padding:1.5mm 3mm;font-size:8.8pt;margin:0 0 2mm;background:#f4f4f4}
+.fk .frac{font-size:8.6pt}
+.tx{font-size:9.2pt;margin:0 0 1mm}
+.ab{line-height:6.5mm}.ab{background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6.5mm - .7pt),#888 calc(6.5mm - .7pt),#888 6.5mm)}
+.ab .at{font-size:8.4pt}
+.bs{font-size:9.2pt;border-collapse:collapse;width:100%}.bs td{border-bottom:.7pt solid #000;height:7mm;padding:0 1.5mm}
+.bs td.an{width:9mm;text-align:center;border-bottom:none}
+
+.bs{font-size:10pt;border-collapse:collapse;margin:1mm 0 2mm}.bs td{border-bottom:.7pt solid #000;height:6.6mm;padding:0 1.5mm;white-space:nowrap}
+.bs td.b{text-align:right}.bs td.an{width:9mm;text-align:center;border-bottom:none;font-weight:bold}.bs td.leer{border-bottom:none}
+.bs .a{font-size:9.6pt}
+.bs td.lb{border-bottom:none;width:6mm;font-weight:bold;padding:0}
+.bs.gv{width:auto!important;margin-left:4mm}.bs.gv td{border-bottom:none;height:5mm}
+.gf{font-size:9.6pt;margin:1mm 0 0;line-height:1.35!important}
+.ueb .st td:nth-child(2){width:44mm}
+.kz{width:100%;border-collapse:collapse;font-size:9.4pt;margin:1mm 0 2mm}.kz th,.kz td{border:.7pt solid #000;padding:.6mm 1.6mm;height:6.8mm}
+.kz th{background:#e2e2e2;font-size:8.6pt}.kz td.r{text-align:right}
+.ka{border:1.2pt solid #000;font-size:8.8pt;margin:1mm 0 2mm;background:#fff}
+.ka .kk{display:flex;justify-content:space-between;background:#e6e6e6;padding:1mm 2mm;font-weight:bold;border-bottom:1pt solid #000}
+.ka table{width:100%;border-collapse:collapse}.ka td{padding:.5mm 2mm;border-bottom:.4pt solid #bbb}.ka td.r{text-align:right;white-space:nowrap}
+.ka tr:last-child td{border-bottom:none}.ka .ks{display:flex;justify-content:space-between;border-top:1pt solid #000;padding:.8mm 2mm;font-weight:bold}
+.zwei2{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.beleg{border:1.2pt solid #000;padding:2mm 3mm;font-size:9pt;background:#fff;margin:1mm 0 2mm}
+.beleg .bk{display:flex;justify-content:space-between;border-bottom:1pt solid #000;margin-bottom:1.2mm;padding-bottom:.8mm}
+.beleg table{border-collapse:collapse}.beleg td{padding:.2mm 2mm .2mm 0}.beleg td.r{text-align:right;padding-left:6mm}
+</style></head><body class="s"><style>.vl-druck{position:fixed;top:10px;right:10px;z-index:99;font:600 14px system-ui,sans-serif;background:#5e81ac;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}@media print{.vl-druck{display:none}}</style><button class="vl-druck" onclick="print()" title="Drucken oder im Druckdialog „Als PDF speichern“ wählen">Drucken / PDF</button><div class="page"><div class="ws-titel"><div><div class="tsub">BwR 9 · Übung · Kredite buchen</div><h1>Kredite buchen üben</h1></div></div>
+<div class="fk">Bearbeite alle Aufgaben <b>in deinem Heft</b>. Schreibe Buchungssätze mit Kontonummer, Kurzbezeichnung und Betrag.</div>
+<div class="kh"><span class="kn">1</span><span>Kontoauszug</span></div>
+<div class="ka"><div class="kk"><span>Kontoauszug Saitgig, Stadtbank</span><span>S = Belastung, H = Gutschrift</span></div>
+<table>
+<tr><td style="width:12mm">02.04.</td><td>a) Gutschrift Kredit Nr. 512, Laufzeit 6 Monate</td><td class="r">15.000,00 H</td></tr>
+<tr><td style="width:12mm">02.05.</td><td>b) Gutschrift Darlehen Nr. 7340 über 40.000,00 €, Laufzeit 5 Jahre, abzüglich 2 % Disagio</td><td class="r">39.200,00 H</td></tr>
+<tr><td style="width:12mm">30.06.</td><td>c) Zinsen Festdarlehen Nr. 2209</td><td class="r">1.240,00 S</td></tr>
+<tr><td style="width:12mm">30.06.</td><td>d) Rate Darlehen Nr. 3008 (Laufzeit 5 Jahre)<br><small>davon Zinsen 650,00 € und Tilgung 5.500,00 €</small></td><td class="r">6.150,00 S</td></tr>
+<tr><td style="width:12mm">30.06.</td><td>e) Zinsgutschrift für das Guthaben im 1. Halbjahr</td><td class="r">85,40 H</td></tr>
+<tr><td style="width:12mm">02.10.</td><td>f) Rückzahlung Kredit Nr. 512</td><td class="r">15.000,00 S</td></tr>
+</table></div>
+<p class="tx"><b>1.1</b> Bilde die Buchungssätze zu den Positionen a) bis f).</p>
+<p class="tx"><b>1.2</b> Gib in einer Tabelle an, wie sich die Positionen a) bis f) auf das Bankguthaben, die Schulden und den Gewinn auswirken (steigt, sinkt, bleibt gleich).</p>
+<div class="kh"><span class="kn">2</span><span>Buchen mit der Kredittabelle</span></div>
+<p class="tx">Saitgig finanziert einen Transporter mit einem Annuitätendarlehen: 30.000,00 €, 5 % p. a., 3 Jahre. Die Annuität beträgt 11.016,26 €.</p>
+<table class="kz" style="font-size:8.4pt"><tr><th>Jahr</th><th>Restschuld Anfang</th><th>Zinsen</th><th>Tilgung</th><th>Annuität</th><th>Restschuld Ende</th></tr><tr><td style="text-align:center">1</td><td class="r">30.000,00</td><td class="r">1.500,00</td><td class="r">9.516,26</td><td class="r">11.016,26</td><td class="r">20.483,74</td></tr><tr><td style="text-align:center">2</td><td class="r">20.483,74</td><td class="r">1.024,19</td><td class="r">9.992,07</td><td class="r">11.016,26</td><td class="r">10.491,67</td></tr><tr><td style="text-align:center">3</td><td class="r">10.491,67</td><td class="r">524,58</td><td class="r">10.491,67</td><td class="r">11.016,25</td><td class="r">0,00</td></tr></table>
+<p class="tx"><b>2.1</b> Bilde den Buchungssatz für die Annuität am Ende von Jahr 1.</p>
+<p class="tx"><b>2.2</b> Bilde den Buchungssatz für die letzte Annuität am Ende von Jahr 3.</p>
+<p class="tx"><b>2.3</b> Ermittle, um wie viel Euro das Darlehen den Gewinn in den drei Jahren insgesamt mindert.</p>
+<div class="foot"><span>Kredite buchen üben · Saitgig</span><span>Seite 1 von 2</span></div></div><div class="page"><div class="kh" style="margin-top:0"><span class="kn">3</span><span>Festdarlehen</span></div>
+<p class="tx">Saitgig nimmt am 02.01. ein Festdarlehen über 50.000,00 € auf: 6 % p. a., Laufzeit 3 Jahre, Auszahlung zu 100 %. Die Zinsen werden jeweils am 31.12. abgebucht.</p>
+<p class="tx"><b>3.1</b> Bilde den Buchungssatz für die Auszahlung.</p>
+<p class="tx"><b>3.2</b> Bilde den Buchungssatz für die Belastung am 31.12. des ersten Jahres.</p>
+<p class="tx"><b>3.3</b> Bilde den Buchungssatz für die Belastung am Ende der Laufzeit.</p>
+<div class="kh"><span class="kn">4</span><span>Kurzfristiger Kredit</span></div>
+<p class="tx">Für einen Holzeinkauf nimmt Saitgig am 01.03. einen Kredit über 12.000,00 € auf: 7,5 % p. a., Laufzeit 6 Monate. Kredit und Zinsen werden am Ende der Laufzeit in einer Summe zurückgezahlt.</p>
+<p class="tx"><b>4.1</b> Bilde den Buchungssatz für die Auszahlung.</p>
+<p class="tx"><b>4.2</b> Berechne die Zinsen und bilde den Buchungssatz für die Rückzahlung.</p>
+<div class="kh"><span class="kn">5</span><span>Fehler finden</span></div>
+<p class="tx"><b>5.1</b> Lena bucht die Rate aus Aufgabe 1 d) so:</p>
+<table class="bs gv"><tr><td>7510 ZAW</td><td class="b">6.150,00 €</td><td class="an">an</td><td>2800 BK</td><td class="b">6.150,00 €</td></tr></table>
+<p class="tx">Erkläre den Fehler und seine Folge für den Gewinn. Gib den richtigen Buchungssatz an.</p>
+<p class="tx"><b>5.2</b> Tom bucht die Gutschrift eines Darlehens über 25.000,00 € mit 5 Jahren Laufzeit so:</p>
+<table class="bs gv"><tr><td>2800 BK</td><td class="b">25.000,00 €</td><td class="an">an</td><td>4200 KBKV</td><td class="b">25.000,00 €</td></tr></table>
+<p class="tx">Erkläre den Fehler.</p>
+<div class="kh"><span class="kn">6</span><span>Vom Buchungssatz zum Geschäftsfall</span></div>
+<p class="tx">Beschreibe jeweils den Geschäftsfall, der zu dem Buchungssatz gehört.</p>
+<table class="bs gv"><tr><td class="lb">a)</td><td>4250 LBKV</td><td class="b">12.000,00 €</td><td class="an">an</td><td>2800 BK</td><td class="b">12.000,00 €</td></tr></table>
+<table class="bs gv"><tr><td class="lb">b)</td><td>2800 BK</td><td class="b">24.250,00 €</td><td class="an"></td><td class="leer"></td><td class="leer"></td></tr><tr><td class="lb"></td><td>7510 ZAW</td><td class="b">750,00 €</td><td class="an">an</td><td>4200 KBKV</td><td class="b">25.000,00 €</td></tr></table>
+<table class="bs gv"><tr><td class="lb">c)</td><td>2800 BK</td><td class="b">62,30 €</td><td class="an">an</td><td>5710 ZE</td><td class="b">62,30 €</td></tr></table>
+<table class="bs gv"><tr><td class="lb">d)</td><td>4250 LBKV</td><td class="b">8.000,00 €</td><td class="an"></td><td class="leer"></td><td class="leer"></td></tr><tr><td class="lb"></td><td>7510 ZAW</td><td class="b">1.920,00 €</td><td class="an">an</td><td>2800 BK</td><td class="b">9.920,00 €</td></tr></table>
+<div class="foot"><span>Kredite buchen üben · Saitgig</span><span>Seite 2 von 2</span></div></div></body></html>

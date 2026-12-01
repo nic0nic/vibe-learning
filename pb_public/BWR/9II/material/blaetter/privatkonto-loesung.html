@@ -1,0 +1,81 @@
+<!doctype html><html lang="de" data-einzeldatei="nein"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lösung: Privatentnahmen und Privateinlagen buchen</title><style>
+@page{size:A4;margin:16mm 16mm 18mm}
+body{font:11pt/1.45 "Liberation Serif",Georgia,serif;color:#000;background:#fff;max-width:178mm;margin:0 auto;padding:12px}
+h1{font-size:17pt;border-bottom:2px solid #000;padding-bottom:4px} h2{font-size:13.5pt;margin-top:1.3em}
+table{border-collapse:collapse;margin:.5em 0} th,td{border:1px solid #888;padding:3px 7px} th{background:#eee}
+pre{font:10pt/1.35 "Liberation Mono",Consolas,monospace;background:#f6f6f6;border:1px solid #ddd;padding:6px 8px;white-space:pre-wrap}
+code{font-family:"Liberation Mono",Consolas,monospace}
+@media print{body{padding:0;max-width:none}}
+</style></head><body><style>.vl-druck{position:fixed;top:10px;right:10px;z-index:99;font:600 14px system-ui,sans-serif;background:#5e81ac;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}@media print{.vl-druck{display:none}}</style><button class="vl-druck" onclick="print()" title="Drucken oder im Druckdialog „Als PDF speichern“ wählen">Drucken / PDF</button><h1 id="lösung-privatentnahmen-und-privateinlagen-buchen">Lösung:
+Privatentnahmen und Privateinlagen buchen</h1>
+<h2 id="aufgabe-1">Aufgabe 1</h2>
+<p><strong>1.1</strong> Privatentnahme (bar)</p>
+<pre><code>3001 P        300,00 €   an   2880 KA       300,00 €   (2)</code></pre>
+<p><strong>1.2</strong> Privateinlage (Sacheinlage)</p>
+<pre><code>0860 BM     1.200,00 €   an   3001 P      1.200,00 €   (2)</code></pre>
+<p><strong>1.3</strong> Privatentnahme (Spende)</p>
+<p>Nebenrechnung: 25 · 10,00 € = 250,00 € (1)</p>
+<pre><code>3001 P        250,00 €   an   2880 KA       250,00 €   (2)</code></pre>
+<p><strong>1.4</strong> Kein Privatvorgang: Geld wird nur innerhalb des
+Unternehmens umgeschichtet.</p>
+<pre><code>2800 BK     3.000,00 €   an   2880 KA     3.000,00 €   (2)</code></pre>
+<p><strong>1.5</strong> Privateinlage (Sacheinlage)</p>
+<pre><code>0500 GR    85.000,00 €   an   3001 P     85.000,00 €   (2)</code></pre>
+<p><strong>1.6</strong> Kein Privatvorgang: betrieblicher Einkauf von
+Verbrauchsmaterial, Vorsteuer wird verrechnet.</p>
+<p>Nebenrechnung: 8 · 5,00 € = 40,00 € netto (1); 40,00 € · 0,19 = 7,60
+€ USt; Bruttobetrag 47,60 €</p>
+<pre><code>6800 BMK       40,00 €
+2600 VORST      7,60 €   an   2880 KA        47,60 €   (3)</code></pre>
+<p><strong>Summe Aufgabe 1: 15 P</strong></p>
+<h2 id="aufgabe-2">Aufgabe 2</h2>
+<ul>
+<li>1.1: Das Eigenkapital <strong>sinkt</strong> um 300,00 €
+(Privatentnahme). (1)</li>
+<li>1.5: Das Eigenkapital <strong>steigt</strong> um 85.000,00 €
+(Privateinlage). (1)</li>
+<li>Der Gewinn bleibt in beiden Fällen <strong>unverändert</strong>,
+(1)</li>
+<li>da Privatentnahmen und -einlagen erfolgsneutral sind, also weder
+Aufwand noch Ertrag. (1)</li>
+</ul>
+<p><strong>Summe Aufgabe 2: 4 P</strong></p>
+<h2 id="aufgabe-3">Aufgabe 3</h2>
+<p><strong>(1)</strong> Einkommensteuer der Inhaberin = private Steuer →
+Privatentnahme</p>
+<pre><code>3001 P      1.450,00 €   an   2800 BK     1.450,00 €   (2)</code></pre>
+<p><strong>(2)</strong> Private Möbelrechnung → Privatentnahme,
+Bruttobetrag ohne Vorsteuer</p>
+<pre><code>3001 P      1.190,00 €   an   2800 BK     1.190,00 €   (2)</code></pre>
+<p><strong>(3)</strong> Geld vom privaten Sparkonto → Privateinlage</p>
+<pre><code>2800 BK     5.000,00 €   an   3001 P      5.000,00 €   (2)</code></pre>
+<p><strong>(4)</strong> Lottogewinn wird auf das Geschäftsbankkonto
+ausgezahlt → Privateinlage</p>
+<pre><code>2800 BK     2.500,00 €   an   3001 P      2.500,00 €   (2)</code></pre>
+<p><strong>(5)</strong> Kunde begleicht eine Ausgangsrechnung → kein
+Privatvorgang</p>
+<pre><code>2800 BK     2.380,00 €   an   2400 FO     2.380,00 €   (2)</code></pre>
+<p><strong>Summe Aufgabe 3: 10 P</strong></p>
+<h2 id="aufgabe-4">Aufgabe 4</h2>
+<ul>
+<li>Die Möbel sind für das private Kinderzimmer bestimmt; Andrea Kästner
+handelt hier als Privatperson. (1)</li>
+<li>Vorsteuer darf nur für Leistungen verrechnet werden, die für das
+Unternehmen bezogen werden. Daher wird der Bruttobetrag als
+Privatentnahme gebucht. (1)</li>
+</ul>
+<p><strong>Summe Aufgabe 4: 2 P</strong></p>
+<hr />
+<p><strong>Gesamt: 31 P</strong></p>
+<h2 id="hinweise-zur-korrektur">Hinweise zur Korrektur</h2>
+<ul>
+<li>1.4 und 1.6 sowie Buchung (5) sind bewusst betriebliche Vorgänge.
+Wer sie über 3001 P bucht, erfasst den Geschäftsfall nicht: „NE“, 0
+P.</li>
+<li>Buchung (2) mit 2600 VORST: das Vorsteuerkonto ist nicht gefordert,
+daher – 1 P. 3001 P bekommt den Punkt nur mit dem Bruttobetrag 1.190,00
+€.</li>
+<li>1.6: Fehlt die Nebenrechnung, steht aber 40,00 € im Buchungssatz,
+entfällt nur der Punkt für die Nebenrechnung.</li>
+</ul>
+</body></html>

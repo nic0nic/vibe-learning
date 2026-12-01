@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de" data-trainer="sa1-blaetter" data-einzeldatei="nein">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schulaufgabe 1: Blätter und Lösungen – vibe learning</title>
+<!--
+  Übersicht der eigenen Blätter zur Schulaufgabe 1 (BwR 9 II, LB 1 Unternehmensführung, LB 3 Finanzierung),
+  gegliedert nach den 15 Themen des Lernplans. Je Blatt Knöpfe „Angabe“ und „Lösung“ (öffnen blaetter/*.html im neuen Tab;
+  dort „Drucken / PDF“). Die Blätter erzeugt ~/austausch/Schulaufgabe 1 Übersicht/_build/blaetter_vibe.py – nicht von Hand ändern.
+  Keine Aufgaben, nichts gespeichert; keine Einzeldatei/ByCS (data-einzeldatei="nein"), weil die Blätter eigene Dateien sind.
+-->
+<script src="../../../katalog.js"></script>
+<script src="../../../nav.js"></script>
+<script src="../../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="../../bwr.css">
+<style>
+.wrap{max-width:920px}
+.hinweis{background:var(--panel);border:1px dashed var(--border);border-radius:12px;padding:10px 16px;margin-bottom:14px;font-size:14px;color:var(--muted)}
+.hinweis p{margin:4px 0}
+.oben{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.lb{font:800 15px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:22px 0 8px}
+.themen{display:grid;gap:10px}
+.karte h2{display:flex;gap:10px;align-items:baseline}
+.karte h2 .n{font:800 14px var(--mono);background:var(--accent);color:#fff;border-radius:50%;min-width:26px;height:26px;display:inline-grid;place-items:center;flex:none}
+[data-theme=dark] .karte h2 .n{color:#2e3440}
+.blatt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:7px 0;border-top:1px solid var(--border)}
+.blatt:first-of-type{border-top:0}
+.blatt .titel{flex:1 1 260px}
+.blatt .art{font-size:12px;color:var(--muted);margin-left:6px}
+.blatt a.btn{text-decoration:none}
+.leer,.verweis{font-size:14px;color:var(--muted);margin:2px 0}
+.verweis a{color:inherit}
+.online{font-size:13px;margin-top:6px} .online a{color:var(--accent-text,var(--accent))}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><div class="brand">Schulaufgabe 1<span> · Blätter und Lösungen</span></div></div>
+  <div class="hinweis">
+    <p>Hier findest du die Arbeitsblätter, Übungen und Selbstlernhefte aus dem Unterricht – jeweils mit Lösung. Ein Klick öffnet das Blatt; mit <b>Drucken / PDF</b> kannst du es ausdrucken oder als PDF speichern.</p>
+    <p>Die Zuordnung der Aufgaben zu den Themengebieten ist mit KI generiert. Falls ihr Fehler findet, gebt bitte Bescheid.</p>
+    <p>Blätter von anderen Lehrkräften stehen hier nicht. Falls ihr ein Arbeits- bzw. Übungsblatt nicht habt, aber haben wollt: Es kann sein, dass wir diese Übung nie gemacht haben. Dann einfach nachfragen – ich kann es euch schicken oder ausdrucken.</p>
+  </div>
+  <div class="oben">
+    <a class="btn haupt" href="blaetter/lernplan.html" target="_blank" rel="noopener">Lernplan mit Checkliste</a>
+    <a class="btn" href="blaetter/finanzierung-zusammenfassung.html" target="_blank" rel="noopener">Zusammenfassung Finanzierung</a>
+  </div>
+  <div id="liste"></div>
+</div>
+<script>
+'use strict';
+/* Thema: [Nr, Titel, Blätter, Verweis/Hinweis, Online-Übungen]
+   Blatt: [Titel, Art, Angabe-Datei, Lösungs-Datei oder null] – Dateien in blaetter/ */
+const LB = [
+  ['LB 1 Unternehmensführung', [
+    [1, 'Aufgaben der Unternehmensführung, Unternehmensphilosophie', [], 'Gruppentexte und Merkblatt (mit Lösung) gibt es auf Nachfrage.'],
+    [2, 'Aufbauorganisation (Leitungssysteme)', [], 'Keine eigenen Blätter – bei Bedarf nachfragen. Das Stabliniensystem haben wir übersprungen, es kommt noch.'],
+    [3, 'Führungsstile und Führungstechniken', [], 'Arbeitsblatt Führungsstile (mit Lösung) gibt es auf Nachfrage.'],
+    [4, 'Angemessener Unternehmerlohn', [], 'Keine eigenen Blätter – Hefteintrag aus dem Unterricht.'],
+    [5, 'Privatentnahmen und Privateinlagen', [
+      ['Übung Privatentnahmen und Privateinlagen buchen', 'Übung', 'privatkonto', 'privatkonto-loesung']]],
+    [6, 'Abschluss des Privatkontos', [
+      ['Übung Abschluss Privatkonto', 'Übung', 'privatkonto-abschluss', 'privatkonto-abschluss-loesung']]],
+    [7, 'Erfolgsermittlung durch Eigenkapitalvergleich', [
+      ['Übung Erfolgsermittlung durch Eigenkapitalvergleich', 'Übung', 'ek-vergleich', 'ek-vergleich-loesung']]]
+  ]],
+  ['LB 3 Finanzierung', [
+    [8, 'Finanzierung, Investierung, Finanzierungsformen', [
+      ['Finanzierung 101 – Heft Kap. 1–6', 'Selbstlernheft', 'finanzierung-101', 'finanzierung-101-loesung']],
+      'Das Heft gilt auch für die Themen 9 bis 11 und 14.', ['bilanz.html', 'Bilanz-Modell']],
+    [9, 'Eigenkapitalquote', [], 'Heft Finanzierung 101, Kap. 2 (siehe Thema 8).'],
+    [10, 'Goldene Finanzierungsregel', [], 'Heft Finanzierung 101, Kap. 3 (siehe Thema 8).', ['bilanz.html', 'Bilanz-Modell (Stufe Goldene Regel)']],
+    [11, 'Kreditaufnahme und Schuldendienst', [], 'Heft Finanzierung 101, Kap. 5 (siehe Thema 8).', ['kredite-bank.html', 'Kredite bei der Bank']],
+    [12, 'Zinsrechnung', [
+      ['Heft Zinsrechnung', 'Selbstlernheft', 'zinsrechnung-heft', 'zinsrechnung-heft-loesung'],
+      ['Merkblatt Zinsrechnung', 'Merkblatt', 'zinsrechnung-merkblatt', null]], null, ['zinsrechnung.html', 'Zinsrechnung']],
+    [13, 'Disagio und effektiver Zinssatz', [
+      ['Merkblatt Effektiver Zinssatz', 'Merkblatt', 'peff-merkblatt', 'peff-merkblatt-loesung'],
+      ['Begleitblatt Effektiver Zinssatz', 'Arbeitsblatt', 'peff-begleitblatt', 'peff-begleitblatt-loesung'],
+      ['Heft Effektiver Zinssatz', 'Selbstlernheft', 'peff-heft', 'peff-heft-loesung'],
+      ['Expertenblatt Effektiver Zinssatz', 'Arbeitsblatt', 'peff-expertenblatt', 'peff-expertenblatt-loesung'],
+      ['Übung Effektiver Zinssatz', 'Übung', 'peff-uebung', 'peff-uebung-loesung'],
+      ['Kombi-Übung Kredittabellen und effektiver Zinssatz', 'Übung', 'kombi-uebung', 'kombi-uebung-loesung']],
+      null, ['effektiver-zinssatz.html', 'Effektiver Zinssatz']],
+    [14, 'Darlehensarten und Kredittabellen', [
+      ['Heft Darlehensarten', 'Selbstlernheft', 'darlehensarten-heft', 'darlehensarten-heft-loesung'],
+      ['Arbeitsblatt Kredittabellen', 'Arbeitsblatt', 'kredittabellen-ab', 'kredittabellen-ab-loesung'],
+      ['Übung Kredittabellen', 'Übung', 'kredittabellen-uebung', 'kredittabellen-uebung-loesung']],
+      'Außerdem Heft Finanzierung 101, Kap. 6 (siehe Thema 8). Die Kombi-Übung steht bei Thema 13.',
+      ['darlehensarten.html', 'Darlehensarten'], ['kredittabellen.html', 'Kredittabellen']],
+    [15, 'Kredite buchen', [
+      ['Überblick Kredite buchen', 'Merkblatt', 'kredite-buchen-ueberblick', 'kredite-buchen-ueberblick-loesung'],
+      ['Übung Kredite buchen', 'Übung', 'kredite-buchen-uebung', 'kredite-buchen-uebung-loesung']]]
+  ]]
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const link = (datei, text, klasse) => `<a class="btn klein${klasse || ''}" href="blaetter/${datei}.html" target="_blank" rel="noopener">${text}</a>`;
+
+document.getElementById('liste').innerHTML = LB.map(([lb, themen]) =>
+  `<div class="lb">${esc(lb)}</div><div class="themen">` + themen.map(([n, titel, blaetter, hinweis, ...online]) =>
+    `<section class="karte" id="thema-${n}"><h2><span class="n">${n}</span>${esc(titel)}</h2>` +
+    blaetter.map(([t, art, a, l]) => `<div class="blatt"><span class="titel">${esc(t)}<span class="art">${esc(art)}</span></span>` +
+      link(a, 'Angabe', ' haupt') + (l ? link(l, 'Lösung') : '<span class="leer">ohne Lösung</span>') + '</div>').join('') +
+    (hinweis ? `<p class="${blaetter.length ? 'verweis' : 'leer'}">${esc(hinweis).replace(/siehe Thema (\d+)/, '<a href="#thema-$1">siehe Thema $1</a>')}</p>` : '') +
+    (online.filter(Boolean).length ? `<div class="online">Online üben: ${online.filter(Boolean).map(([d, t]) =>
+      `<a href="../finanzierung/${d}">${esc(t)}</a>`).join(' · ')}</div>` : '') +
+    '</section>').join('') + '</div>').join('');
+</script>
+</body>
+</html>

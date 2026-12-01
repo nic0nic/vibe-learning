@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="de" data-einzeldatei="nein"><head><meta charset="utf-8"><title>Merkblatt Zinsrechnung (A5)</title><style>@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#888;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;font-size:10.5pt;line-height:1.38;color:#000}
+.page{width:210mm;height:297mm;padding:11mm 14mm 15mm;background:#fff;margin:8mm auto;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+@media print{body{background:#fff}.page{margin:0}}
+.foot{position:absolute;left:14mm;right:14mm;bottom:7mm;border-top:.6pt solid #000;padding-top:1mm;font-size:8pt;display:flex;justify-content:space-between}
+p{margin:0 0 2mm}ul{margin:0 0 2mm;padding-left:5mm}li{margin-bottom:.6mm}
+small{font-size:8.5pt}
+.klein{font-size:9pt}
+/* Kopf und Titel */
+.kopf{display:flex;justify-content:space-between;background:#e6e6e6;padding:2mm 3mm;font-size:9.5pt;margin-bottom:5mm}
+.titel{display:flex;justify-content:space-between;align-items:center;border-bottom:3pt solid #000;padding-bottom:2mm;margin-bottom:4mm}
+.titel h1{font-size:25pt;margin:0;letter-spacing:-.3pt}.tsub{font-size:10pt;text-transform:uppercase;letter-spacing:1pt}
+.h3{font-size:12pt;margin:4mm 0 1.5mm;border-bottom:1pt solid #000}
+.szenario{border:2pt solid #000;border-radius:3mm;padding:3mm 4mm 1mm;position:relative;margin:2mm 0 2mm;background:repeating-linear-gradient(135deg,#fff 0 6px,#f3f3f3 6px 7px)}
+.szt{position:absolute;top:-3.2mm;left:4mm;background:#000;color:#fff;font-weight:bold;font-size:9pt;padding:.3mm 2.5mm;border-radius:1mm}
+table{border-collapse:collapse}
+.steck{width:100%}.steck td{border:.6pt solid #000;padding:1.2mm 2mm}.steck td:first-child{width:45mm;font-weight:bold;background:#eee}
+.plan{width:100%;font-size:10pt}.plan th,.plan td{border:.6pt solid #000;padding:1mm 2mm}.plan th{background:#000;color:#fff}.plan td:nth-child(1),.plan td:nth-child(3),.plan td:nth-child(4),.plan td:nth-child(5){text-align:center;width:16mm}.cb{font-size:13pt}
+.legende div{margin:1.3mm 0}.mini{display:inline-block;width:30mm;font-size:8pt;font-weight:bold;text-align:center;padding:.5mm 0;margin-right:3mm}
+.mi{border-left:3pt solid #000}.ma{background:#e6e6e6;border-left:3pt solid #000}.mu{border:1.5pt solid #000;border-radius:2mm}.mk{border-bottom:1.5pt solid #000}.mc{border:1.5pt dashed #000}
+/* Kapitel */
+.kap{font-size:17pt;margin:0 0 3mm;display:flex;align-items:center;gap:3mm;border-bottom:2.5pt solid #000;padding-bottom:1.5mm}
+.kn{display:inline-flex;align-items:center;justify-content:center;width:10mm;height:10mm;border-radius:50%;background:#000;color:#fff;font-size:15pt}
+.info{border-left:2.5pt solid #000;padding-left:3mm;margin:0 0 2.5mm}
+.alltag{background:#ececec;border-radius:2mm;padding:2mm 3mm 0.5mm;margin:0 0 3mm;border-left:5pt solid #000}
+.allt{font-size:8.5pt;font-weight:bold;letter-spacing:.5pt;margin-bottom:1mm}
+.fig{margin:1mm auto 3mm;text-align:center}.fig80{width:82%}
+.formel{border:1.5pt solid #000;display:inline-block;padding:2mm 5mm;margin:1mm 0 2mm;font-weight:bold;font-size:11.5pt}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 1mm}.frac span:first-child{border-bottom:1pt solid #000;padding:0 1mm}
+.autos{display:flex;gap:6mm;margin-bottom:3mm}.auto{flex:1;border:1pt solid #000;border-radius:2mm;padding:2mm 3mm}.auto p{font-size:10pt;margin:1mm 0 0}
+.balken{display:flex;justify-content:center;gap:15mm}.balken div{width:58mm}
+.drei{display:flex;gap:4mm;margin-bottom:3mm}.drei div{flex:1}
+/* Überblick */
+.ueb{border:2pt solid #000;border-radius:3mm;padding:4.5mm 4mm 1.5mm;margin:4mm 0 4mm;position:relative}
+.uebt{position:absolute;top:-3mm;left:4mm;background:#fff;padding:0 2mm;font-weight:bold;font-size:10pt}.uebt span{font-weight:normal;font-style:italic;font-size:9pt}
+.ueb p{margin:0 0 2.6mm;line-height:1.9}
+/* Material */
+.mat{border:1pt solid #000;padding:2mm 3mm;margin-bottom:3mm;background:#fafafa}.matt{font-weight:bold;font-size:10pt;margin-bottom:1.5mm}
+.bil{width:100%;font-size:9pt}.bil th,.bil td{border:.5pt solid #777;padding:.5mm 1.5mm}.bil th{background:#ddd}.bil td:nth-child(2),.bil td:nth-child(4){text-align:right;width:24mm}
+.sum td{font-weight:bold;border-top:1.5pt solid #000}
+.t{width:100%;margin:1mm 0 1mm}.t th,.t td{border:.6pt solid #000;padding:1mm 2mm;vertical-align:top}.t th{background:#e2e2e2;text-align:left}
+.ut td{padding:2mm;line-height:1.9}.ut3 td{font-size:9.5pt;height:9mm}.ut3 td:first-child{width:20mm}
+.vn td{font-size:9.3pt}
+.schema{width:110mm}.schema td:nth-child(2),.schema td:nth-child(3){text-align:right}
+.rech{width:120mm}.rech td:nth-child(2){text-align:right}
+.plaene{display:flex;flex-direction:column;gap:1.5mm}.pl{font-size:8.8pt;margin:0}.pl td,.pl th{padding:.3mm 1.5mm}.pl td:not(:first-child){text-align:right}.pl th{text-align:center}
+.opt td{font-size:9.5pt}
+/* Aufgaben */
+.ak{font-weight:bold;font-size:12pt;border-bottom:1.5pt solid #000;margin:2mm 0 2mm;padding-bottom:.5mm}
+.task{margin-bottom:3mm;break-inside:avoid}.tn{display:inline-block;min-width:8mm}
+.check{border:1.6pt dashed #000;border-radius:2mm;padding:2mm 3mm;margin-top:3mm;font-size:10pt}
+.cl{display:inline-block;background:#000;color:#fff;font-weight:bold;padding:.3mm 2mm;margin-right:2mm;border-radius:1mm}
+.notiz{margin-top:4mm}
+.mail{border:1.5pt solid #000;border-radius:2mm;padding:2mm 3mm;margin-top:2mm}.mailk{font-size:9.5pt;border-bottom:1pt solid #000;padding-bottom:1mm;margin-bottom:1mm}
+.ende{text-align:center;font-weight:bold;font-size:13pt;margin-top:6mm}
+/* Baum */
+.baum{text-align:center}.bw{border:1.5pt solid #000;padding:1.5mm;font-weight:bold;margin:0 auto 2mm;background:#fff}.bw0{width:70mm;background:#000;color:#fff}
+.br2{display:grid;grid-template-columns:2fr 1fr;gap:4mm}.br3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;margin-bottom:1.5mm}
+.bb{border:1pt solid #000;padding:2mm;font-size:9.5pt;line-height:1.9}.bb small{display:block;font-style:italic;line-height:1.3;margin:.5mm 0 1mm}
+/* Antworten */
+.a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
+.ab{position:relative;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7.5mm - .7pt),#888 calc(7.5mm - .7pt),#888 7.5mm);line-height:7.5mm;overflow:hidden}
+.karo{margin-top:1mm;background-color:#fff;background-image:linear-gradient(#bbb .5pt,transparent .5pt),linear-gradient(90deg,#bbb .5pt,transparent .5pt);background-size:5mm 5mm;line-height:5mm;padding-left:1mm;overflow:hidden}
+.at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
+.s .a,.s .at{color:transparent}
+.s .a{min-width:14mm}
+/* Lösungsblätter */
+.lsheet{padding-top:14mm}
+.lnr{position:absolute;top:7mm;right:12mm;font-size:30pt;font-weight:bold;border:3pt solid #000;padding:0 3mm;border-radius:2mm}
+.lkopf{font-size:15pt;font-weight:bold;border-bottom:2.5pt solid #000;margin-bottom:1mm;padding-right:30mm}
+.lhinw{font-size:9pt;font-style:italic;margin-bottom:4mm}
+.lsheet .ab,.lsheet .karo{height:auto!important;background:none;line-height:1.45;padding:0;margin:0}
+.lsheet .task{margin-bottom:3mm}
+.lsheet .ueb p{line-height:1.6}
+.titel h1{font-size:22pt}.kopf{margin-bottom:3mm}.legende div{margin:.6mm 0;font-size:9.5pt}.steck td{padding:.8mm 2mm}.plan td{padding:.6mm 2mm}
+.auto svg{max-height:28mm}.balken div{width:44mm}
+.lsheet{font-size:9.8pt}.lsheet .t td,.lsheet .t th{padding:.6mm 1.5mm}.lsheet .ueb p{margin-bottom:1.6mm}.lsheet .bb{line-height:1.5}
+.bil td{padding:.2mm 1.5mm;line-height:1.25}
+.pl{font-size:8.3pt}.pl td,.pl th{padding:0 1.5mm;line-height:1.3}.plan1 b{font-size:9.5pt}.plaene{gap:.5mm}
+.info{font-size:9.6pt;line-height:1.35}
+.cols{column-count:2;column-gap:6mm;column-rule:.5pt solid #bbb}.cols p,.cols li{break-inside:avoid}
+.alltag{font-size:9.6pt}
+.matrix{width:100%;border-collapse:collapse;margin:1mm 0 2mm}.matrix th,.matrix td{border:1.2pt solid #000;padding:2mm;vertical-align:top;line-height:1.7;text-align:left}
+.matrix tr:first-child th{background:#e6e6e6;width:42%}.matrix tr:first-child th:first-child{width:16%;background:#fff;border-top-color:#fff;border-left-color:#fff}
+.matrix th small,.matrix td small{display:block;font-weight:normal;font-style:italic;font-size:8.5pt;line-height:1.3}.matrix tr th:first-child{background:#e6e6e6}
+.matrix td.grau{background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 6px);text-align:center;vertical-align:middle}
+.vnt{margin:2mm 0 1mm}
+.block{border:2pt solid #000;padding:2mm 3mm;margin-bottom:2mm;font-size:10pt;background:#f0f0f0}
+.lt{margin:.5mm 0 1mm;line-height:1.4}
+.s .lt{display:none}
+.karo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M0 0.5H50M0.5 0V50' stroke='%23999' stroke-width='1' fill='none'/%3E%3C/svg%3E");background-size:5mm 5mm;background-position:0 0;border-right:.6pt solid #999;border-bottom:.6pt solid #999}
+.task{margin-bottom:2.2mm}
+.karo{background:none!important;position:relative;border:none}.karo .grid{position:absolute;left:0;top:0}.karo .at{position:relative}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
+td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}
+.t td:has(.a){height:7mm}
+.zl{min-height:12mm;line-height:6mm;font-size:9pt;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6mm - .6pt),#999 calc(6mm - .6pt),#999 6mm)}.zl .a{line-height:6mm;font-size:9pt}
+.ut3 td{height:auto}
+.zl small{display:block!important;line-height:6mm!important;margin:0!important;font-size:8.5pt}
+.lsheet .grid{display:none}
+
+@page{size:A5;margin:0}
+body{font-size:9pt;line-height:1.3}
+.page{width:148mm;height:210mm;padding:7mm 8mm 9mm;margin:6mm auto}
+.foot{left:8mm;right:8mm;bottom:4mm;font-size:7pt}
+.kopf{font-size:8pt;padding:1.2mm 2mm;margin-bottom:2.5mm}
+.tsub{font-size:7.5pt}
+.kap{font-size:11.5pt;margin:2.5mm 0 1.5mm;padding-bottom:.8mm;border-bottom-width:1.8pt}
+.kn{width:6.5mm;height:6.5mm;font-size:9.5pt}
+.info{font-size:8.8pt;line-height:1.3;margin-bottom:1.5mm}
+.alltag{font-size:8.6pt;padding:1.3mm 2.5mm .3mm;margin-bottom:2mm;border-left-width:3.5pt}
+.allt{font-size:7.5pt;margin-bottom:.5mm}
+.formel{font-size:10.5pt;padding:1.3mm 3.5mm;margin:.5mm 0 1.5mm}
+.t th,.t td{padding:.6mm 1.6mm;font-size:8.6pt}
+.ueb{padding:3.2mm 3mm 1mm;margin:2.5mm 0 2mm}
+.uebt{font-size:8.5pt;top:-2.5mm}
+.ueb p{line-height:1.45;margin-bottom:1.2mm}
+.zwei{gap:4mm}.zwei>div+div{padding-left:4mm}
+.hl{background:#e6e6e6}
+.pc{height:calc(210mm - 16mm)!important;overflow:hidden}
+.pfeil{font-size:8pt;font-style:italic}
+.sheet2{display:flex;width:297mm;height:210mm;break-after:page;page-break-after:always;margin:6mm auto;background:#fff}
+.sheet2 .page{margin:0;border-right:.3pt dashed #999}
+@media print{.sheet2{margin:0}.page{margin:0}}
+</style></head><body class="l"><style>.vl-druck{position:fixed;top:10px;right:10px;z-index:99;font:600 14px system-ui,sans-serif;background:#5e81ac;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}@media print{.vl-druck{display:none}}</style><button class="vl-druck" onclick="print()" title="Drucken oder im Druckdialog „Als PDF speichern“ wählen">Drucken / PDF</button><div class="page"><div class="pc">
+<div class="kopf"><span>Name: ____________________</span><span>Klasse: _____</span><span>Datum: __________</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5pt solid #000;padding-bottom:1mm;margin-bottom:2mm">
+<div><div class="tsub">BwR · Jahrgangsstufe 9 · Merkblatt</div><div style="font-size:16pt;font-weight:bold">Zinsrechnung</div></div><svg viewBox="0 0 160 80" style="width:19mm" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs>
+<pattern id="mh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"/></pattern></defs>
+<rect x="20" y="30" width="120" height="44" rx="6" fill="#fff" stroke="#000" stroke-width="2.5"/>
+<circle cx="80" cy="52" r="15" fill="url(#mh)" stroke="#000" stroke-width="2"/><rect x="66" y="45" width="28" height="14" fill="#fff"/>
+<text x="80" y="57" text-anchor="middle" font-size="14" font-weight="bold">%</text>
+<text x="34" y="22" font-size="13" font-weight="bold">Z = K · p · t</text></svg></div>
+
+<h2 class="kap"><span class="kn">1</span>Von der Prozent- zur Zinsrechnung</h2>
+<div class="info"><p>Zinsrechnung ist Prozentrechnung mit anderen Namen – und mit der <b>Zeit</b> als zusätzlicher Größe. Zinsen sind der <b>Preis für geliehenes Geld</b>: Wer einen Kredit nimmt, zahlt Zinsen; wer Geld anlegt, bekommt Zinsen.</p></div>
+<table class="t"><tbody>
+<tr><th style="width:30%">Prozentrechnung</th><th style="width:30%">Zinsrechnung</th><th>Beispiel Jonas</th></tr>
+<tr><td>Grundwert G <small>(100 %)</small></td><td><b>Kapital K</b> <small>(Kredit, Guthaben)</small></td><td>2.500,00 €</td></tr>
+<tr><td>Prozentsatz p</td><td><b>Zinssatz p</b> <small>(immer pro Jahr)</small></td><td>5,35 % p. a.</td></tr>
+<tr><td>Prozentwert P</td><td><b>Zinsen Z</b> <small>(in €)</small></td><td>133,75 €</td></tr>
+<tr><td class="hl">–</td><td class="hl"><b>Zinstage t</b></td><td class="hl">z. B. 130 Tage</td></tr>
+<tr><td>P = <span class="frac"><span>G · p</span><span>100</span></span></td><td>Z = <span class="frac"><span>K · p</span><span>100</span></span> <small>(1 Jahr)</small></td><td><span class="frac"><span>2.500,00 · 5,35</span><span>100</span></span> = 133,75 €</td></tr>
+</tbody></table>
+
+<h2 class="kap"><span class="kn">2</span>Abkürzungen und Regeln</h2>
+<table class="t"><tbody>
+<tr><td style="width:24%"><b>p. a.</b></td><td>pro anno = pro Jahr. Ein Zinssatz gilt <b>immer für ein ganzes Jahr</b>.</td></tr>
+<tr><td><b>kaufm. Jahr</b></td><td>1 Jahr = <b>360 Tage</b> · 1 Monat = <b>30 Tage</b> (deutsche Zinsmethode)</td></tr>
+<tr><td><b>t</b></td><td>Zinstage = Anzahl der Tage, für die Zinsen anfallen</td></tr>
+<tr><td><b>Rückzahlung</b></td><td>Rückzahlungsbetrag = Kreditbetrag + Zinsen</td></tr>
+</tbody></table>
+
+<h2 class="kap"><span class="kn">3</span>Die Tageszinsformel</h2>
+<div class="info"><p>Für einen Teil des Jahres: Jahreszinsen · <span class="frac"><span>t</span><span>360</span></span> (t = Zinstage).</p></div>
+<div style="text-align:center"><div class="formel">Z = <span class="frac"><span>K · p</span><span>100</span></span> · <span class="frac"><span>t</span><span>360</span></span> = <span class="frac"><span>K · p · t</span><span>100 · 360</span></span></div></div>
+<div class="alltag"><div class="allt">BEISPIEL · Jonas leiht sich 2.500,00 € zu 5,35 % p. a. für 130 Tage</div>
+<p>Z = <span class="frac"><span>2.500,00 · 5,35 · 130</span><span>100 · 360</span></span> = <b>48,30 €</b> &nbsp;·&nbsp; Rückzahlungsbetrag: 2.500,00 + 48,30 = <b>2.548,30 €</b></p></div>
+</div><div class="foot"><span>Merkblatt Zinsrechnung · BwR 9</span><span>Seite 1 von 2</span></div></div><div class="page"><div class="pc">
+<h2 class="kap" style="margin-top:0"><span class="kn">4</span>Zinstage aus einem Zeitraum</h2>
+<table class="t"><tbody>
+<tr><td style="width:30%"><b>Startmonat</b></td><td>30 – Starttag (Starttag zählt <b>nicht</b> mit)</td></tr>
+<tr><td><b>volle Monate dazwischen</b></td><td>je 30 Tage</td></tr>
+<tr><td><b>Endmonat</b></td><td>Endtag zählt <b>mit</b></td></tr>
+<tr><td><b>Datum am 31.</b></td><td>zählt wie der 30.</td></tr>
+</tbody></table>
+<div class="fig" style="margin:1.5mm 0 1mm"><svg viewBox="0 0 600 70" style="width:100%" xmlns="http://www.w3.org/2000/svg" font-family="Arial,Helvetica,sans-serif"><defs><pattern id="zh" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"/></pattern></defs><text x="56.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Juni</text><rect x="4" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="8" y="20" width="100" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="43.0" y="25" width="30" height="16" fill="#fff"/><text x="58.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">29</text><text x="160.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Juli</text><rect x="108" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="108" y="20" width="104" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="145.0" y="25" width="30" height="16" fill="#fff"/><text x="160.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">30</text><text x="264.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Aug.</text><rect x="212" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="212" y="20" width="104" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="249.0" y="25" width="30" height="16" fill="#fff"/><text x="264.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">30</text><text x="368.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Sept.</text><rect x="316" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="316" y="20" width="104" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="353.0" y="25" width="30" height="16" fill="#fff"/><text x="368.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">30</text><text x="472.0" y="14" text-anchor="middle" font-size="13" font-weight="bold">Okt.</text><rect x="420" y="20" width="104" height="26" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="420" y="20" width="24" height="26" fill="url(#zh)" stroke="#000" stroke-width="1.5"/><rect x="417.0" y="25" width="30" height="16" fill="#fff"/><text x="432.0" y="38" text-anchor="middle" font-size="13" font-weight="bold">1</text><text x="6" y="64" font-size="11">01.06.: Starttag zählt nicht</text><text x="530" y="64" font-size="11" text-anchor="end">01.10.: Endtag zählt mit</text><text x="530" y="38" font-size="13" font-weight="bold">= 120 Tage</text></svg></div>
+<div class="alltag"><div class="allt">BEISPIEL · 01.06. bis 01.10.</div><p>29 + 30 + 30 + 30 + 1 = <b>120 Tage</b></p></div>
+
+<h2 class="kap"><span class="kn">5</span>Formel umstellen: K, p und t</h2>
+<div class="info"><p>Sind drei Größen bekannt, berechnest du die vierte. <b>Merkhilfe:</b> Oben steht immer <b>Z · 100 · 360</b>, unten die <b>beiden anderen bekannten Größen</b>.</p></div>
+<table class="t" style="text-align:center"><tbody>
+<tr><th style="text-align:center">Kapital gesucht</th><th style="text-align:center" class="hl">Zinssatz gesucht</th><th style="text-align:center">Zinstage gesucht</th></tr>
+<tr><td style="padding:2mm">K = <span class="frac"><span>Z · 100 · 360</span><span>p · t</span></span></td><td style="padding:2mm;border:1.8pt solid #000"><b>p = <span class="frac"><span>Z · 100 · 360</span><span>K · t</span></span></b></td><td style="padding:2mm">t = <span class="frac"><span>Z · 100 · 360</span><span>K · p</span></span></td></tr>
+</tbody></table>
+<div class="alltag"><div class="allt">AUS DEM ALLTAG · Jonas’ Dispo</div>
+<p>Jonas überzieht sein Girokonto 60 Tage um 1.200,00 € und zahlt 23,00 € Zinsen.<br>
+p = <span class="frac"><span>23,00 · 100 · 360</span><span>1.200,00 · 60</span></span> = <b>11,5 %</b> &nbsp;→ mehr als doppelt so teuer wie der Kredit (5,35 %).</p></div>
+
+<div class="ueb"><div class="uebt">ÜBERBLICK · Das Wichtigste</div>
+<p>Z = <span class="frac"><span>K · p · t</span><span>100 · 360</span></span> &nbsp;·&nbsp; 1 Jahr = 360 Tage, 1 Monat = 30 Tage &nbsp;·&nbsp; p gilt immer <b>pro Jahr</b>.</p>
+<p>Zinssätze vergleicht man nur, wenn sie sich auf <b>dieselbe Zeit</b> beziehen – deshalb rechnet man Zinsen für wenige Tage immer auf <b>ein Jahr</b> hoch.</p></div>
+</div><div class="foot"><span>Merkblatt Zinsrechnung · BwR 9</span><span>Seite 2 von 2</span></div></div></body></html>

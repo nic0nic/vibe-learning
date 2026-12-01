@@ -1,0 +1,103 @@
+<!doctype html><html lang="de" data-einzeldatei="nein"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Effektiver_Zinssatz – Lösungsblätter</title><style>@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#888;font-family:Arial,Helvetica,"Liberation Sans",sans-serif;font-size:10.5pt;line-height:1.38;color:#000}
+.page{width:210mm;height:297mm;padding:11mm 14mm 15mm;background:#fff;margin:8mm auto;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+@media print{body{background:#fff}.page{margin:0}}
+.foot{position:absolute;left:14mm;right:14mm;bottom:7mm;border-top:.6pt solid #000;padding-top:1mm;font-size:8pt;display:flex;justify-content:space-between}
+p{margin:0 0 2mm}ul{margin:0 0 2mm;padding-left:5mm}li{margin-bottom:.6mm}
+small{font-size:8.5pt}
+.klein{font-size:9pt}
+/* Kopf und Titel */
+.kopf{display:flex;justify-content:space-between;background:#e6e6e6;padding:2mm 3mm;font-size:9.5pt;margin-bottom:5mm}
+.titel{display:flex;justify-content:space-between;align-items:center;border-bottom:3pt solid #000;padding-bottom:2mm;margin-bottom:4mm}
+.titel h1{font-size:25pt;margin:0;letter-spacing:-.3pt}.tsub{font-size:10pt;text-transform:uppercase;letter-spacing:1pt}
+.h3{font-size:12pt;margin:4mm 0 1.5mm;border-bottom:1pt solid #000}
+.szenario{border:2pt solid #000;border-radius:3mm;padding:3mm 4mm 1mm;position:relative;margin:2mm 0 2mm;background:repeating-linear-gradient(135deg,#fff 0 6px,#f3f3f3 6px 7px)}
+.szt{position:absolute;top:-3.2mm;left:4mm;background:#000;color:#fff;font-weight:bold;font-size:9pt;padding:.3mm 2.5mm;border-radius:1mm}
+table{border-collapse:collapse}
+.steck{width:100%}.steck td{border:.6pt solid #000;padding:1.2mm 2mm}.steck td:first-child{width:45mm;font-weight:bold;background:#eee}
+.plan{width:100%;font-size:10pt}.plan th,.plan td{border:.6pt solid #000;padding:1mm 2mm}.plan th{background:#000;color:#fff}.plan td:nth-child(1),.plan td:nth-child(3),.plan td:nth-child(4),.plan td:nth-child(5){text-align:center;width:16mm}.cb{font-size:13pt}
+.legende div{margin:1.3mm 0}.mini{display:inline-block;width:30mm;font-size:8pt;font-weight:bold;text-align:center;padding:.5mm 0;margin-right:3mm}
+.mi{border-left:3pt solid #000}.ma{background:#e6e6e6;border-left:3pt solid #000}.mu{border:1.5pt solid #000;border-radius:2mm}.mk{border-bottom:1.5pt solid #000}.mc{border:1.5pt dashed #000}
+/* Kapitel */
+.kap{font-size:17pt;margin:0 0 3mm;display:flex;align-items:center;gap:3mm;border-bottom:2.5pt solid #000;padding-bottom:1.5mm}
+.kn{display:inline-flex;align-items:center;justify-content:center;width:10mm;height:10mm;border-radius:50%;background:#000;color:#fff;font-size:15pt}
+.info{border-left:2.5pt solid #000;padding-left:3mm;margin:0 0 2.5mm}
+.alltag{background:#ececec;border-radius:2mm;padding:2mm 3mm 0.5mm;margin:0 0 3mm;border-left:5pt solid #000}
+.allt{font-size:8.5pt;font-weight:bold;letter-spacing:.5pt;margin-bottom:1mm}
+.fig{margin:1mm auto 3mm;text-align:center}.fig80{width:82%}
+.formel{border:1.5pt solid #000;display:inline-block;padding:2mm 5mm;margin:1mm 0 2mm;font-weight:bold;font-size:11.5pt}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 1mm}.frac span:first-child{border-bottom:1pt solid #000;padding:0 1mm}
+.autos{display:flex;gap:6mm;margin-bottom:3mm}.auto{flex:1;border:1pt solid #000;border-radius:2mm;padding:2mm 3mm}.auto p{font-size:10pt;margin:1mm 0 0}
+.balken{display:flex;justify-content:center;gap:15mm}.balken div{width:58mm}
+.drei{display:flex;gap:4mm;margin-bottom:3mm}.drei div{flex:1}
+/* Überblick */
+.ueb{border:2pt solid #000;border-radius:3mm;padding:4.5mm 4mm 1.5mm;margin:4mm 0 4mm;position:relative}
+.uebt{position:absolute;top:-3mm;left:4mm;background:#fff;padding:0 2mm;font-weight:bold;font-size:10pt}.uebt span{font-weight:normal;font-style:italic;font-size:9pt}
+.ueb p{margin:0 0 2.6mm;line-height:1.9}
+/* Material */
+.mat{border:1pt solid #000;padding:2mm 3mm;margin-bottom:3mm;background:#fafafa}.matt{font-weight:bold;font-size:10pt;margin-bottom:1.5mm}
+.bil{width:100%;font-size:9pt}.bil th,.bil td{border:.5pt solid #777;padding:.5mm 1.5mm}.bil th{background:#ddd}.bil td:nth-child(2),.bil td:nth-child(4){text-align:right;width:24mm}
+.sum td{font-weight:bold;border-top:1.5pt solid #000}
+.t{width:100%;margin:1mm 0 1mm}.t th,.t td{border:.6pt solid #000;padding:1mm 2mm;vertical-align:top}.t th{background:#e2e2e2;text-align:left}
+.ut td{padding:2mm;line-height:1.9}.ut3 td{font-size:9.5pt;height:9mm}.ut3 td:first-child{width:20mm}
+.vn td{font-size:9.3pt}
+.schema{width:110mm}.schema td:nth-child(2),.schema td:nth-child(3){text-align:right}
+.rech{width:120mm}.rech td:nth-child(2){text-align:right}
+.plaene{display:flex;flex-direction:column;gap:1.5mm}.pl{font-size:8.8pt;margin:0}.pl td,.pl th{padding:.3mm 1.5mm}.pl td:not(:first-child){text-align:right}.pl th{text-align:center}
+.opt td{font-size:9.5pt}
+/* Aufgaben */
+.ak{font-weight:bold;font-size:12pt;border-bottom:1.5pt solid #000;margin:2mm 0 2mm;padding-bottom:.5mm}
+.task{margin-bottom:3mm;break-inside:avoid}.tn{display:inline-block;min-width:8mm}
+.check{border:1.6pt dashed #000;border-radius:2mm;padding:2mm 3mm;margin-top:3mm;font-size:10pt}
+.cl{display:inline-block;background:#000;color:#fff;font-weight:bold;padding:.3mm 2mm;margin-right:2mm;border-radius:1mm}
+.notiz{margin-top:4mm}
+.mail{border:1.5pt solid #000;border-radius:2mm;padding:2mm 3mm;margin-top:2mm}.mailk{font-size:9.5pt;border-bottom:1pt solid #000;padding-bottom:1mm;margin-bottom:1mm}
+.ende{text-align:center;font-weight:bold;font-size:13pt;margin-top:6mm}
+/* Baum */
+.baum{text-align:center}.bw{border:1.5pt solid #000;padding:1.5mm;font-weight:bold;margin:0 auto 2mm;background:#fff}.bw0{width:70mm;background:#000;color:#fff}
+.br2{display:grid;grid-template-columns:2fr 1fr;gap:4mm}.br3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;margin-bottom:1.5mm}
+.bb{border:1pt solid #000;padding:2mm;font-size:9.5pt;line-height:1.9}.bb small{display:block;font-style:italic;line-height:1.3;margin:.5mm 0 1mm}
+/* Antworten */
+.a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
+.ab{position:relative;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7.5mm - .7pt),#888 calc(7.5mm - .7pt),#888 7.5mm);line-height:7.5mm;overflow:hidden}
+.karo{margin-top:1mm;background-color:#fff;background-image:linear-gradient(#bbb .5pt,transparent .5pt),linear-gradient(90deg,#bbb .5pt,transparent .5pt);background-size:5mm 5mm;line-height:5mm;padding-left:1mm;overflow:hidden}
+.at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
+.s .a,.s .at{color:transparent}
+.s .a{min-width:14mm}
+/* Lösungsblätter */
+.lsheet{padding-top:14mm}
+.lnr{position:absolute;top:7mm;right:12mm;font-size:30pt;font-weight:bold;border:3pt solid #000;padding:0 3mm;border-radius:2mm}
+.lkopf{font-size:15pt;font-weight:bold;border-bottom:2.5pt solid #000;margin-bottom:1mm;padding-right:30mm}
+.lhinw{font-size:9pt;font-style:italic;margin-bottom:4mm}
+.lsheet .ab,.lsheet .karo{height:auto!important;background:none;line-height:1.45;padding:0;margin:0}
+.lsheet .task{margin-bottom:3mm}
+.lsheet .ueb p{line-height:1.6}
+.titel h1{font-size:22pt}.kopf{margin-bottom:3mm}.legende div{margin:.6mm 0;font-size:9.5pt}.steck td{padding:.8mm 2mm}.plan td{padding:.6mm 2mm}
+.auto svg{max-height:28mm}.balken div{width:44mm}
+.lsheet{font-size:9.8pt}.lsheet .t td,.lsheet .t th{padding:.6mm 1.5mm}.lsheet .ueb p{margin-bottom:1.6mm}.lsheet .bb{line-height:1.5}
+.bil td{padding:.2mm 1.5mm;line-height:1.25}
+.pl{font-size:8.3pt}.pl td,.pl th{padding:0 1.5mm;line-height:1.3}.plan1 b{font-size:9.5pt}.plaene{gap:.5mm}
+.info{font-size:9.6pt;line-height:1.35}
+.cols{column-count:2;column-gap:6mm;column-rule:.5pt solid #bbb}.cols p,.cols li{break-inside:avoid}
+.alltag{font-size:9.6pt}
+.matrix{width:100%;border-collapse:collapse;margin:1mm 0 2mm}.matrix th,.matrix td{border:1.2pt solid #000;padding:2mm;vertical-align:top;line-height:1.7;text-align:left}
+.matrix tr:first-child th{background:#e6e6e6;width:42%}.matrix tr:first-child th:first-child{width:16%;background:#fff;border-top-color:#fff;border-left-color:#fff}
+.matrix th small,.matrix td small{display:block;font-weight:normal;font-style:italic;font-size:8.5pt;line-height:1.3}.matrix tr th:first-child{background:#e6e6e6}
+.matrix td.grau{background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 6px);text-align:center;vertical-align:middle}
+.vnt{margin:2mm 0 1mm}
+.block{border:2pt solid #000;padding:2mm 3mm;margin-bottom:2mm;font-size:10pt;background:#f0f0f0}
+.lt{margin:.5mm 0 1mm;line-height:1.4}
+.s .lt{display:none}
+.karo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M0 0.5H50M0.5 0V50' stroke='%23999' stroke-width='1' fill='none'/%3E%3C/svg%3E");background-size:5mm 5mm;background-position:0 0;border-right:.6pt solid #999;border-bottom:.6pt solid #999}
+.task{margin-bottom:2.2mm}
+.karo{background:none!important;position:relative;border:none}.karo .grid{position:absolute;left:0;top:0}.karo .at{position:relative}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
+td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}
+.t td:has(.a){height:7mm}
+.zl{min-height:12mm;line-height:6mm;font-size:9pt;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6mm - .6pt),#999 calc(6mm - .6pt),#999 6mm)}.zl .a{line-height:6mm;font-size:9pt}
+.ut3 td{height:auto}
+.zl small{display:block!important;line-height:6mm!important;margin:0!important;font-size:8.5pt}
+.lsheet .grid{display:none}
+</style></head><body class="l"><style>.vl-druck{position:fixed;top:10px;right:10px;z-index:99;font:600 14px system-ui,sans-serif;background:#5e81ac;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}@media print{.vl-druck{display:none}}</style><button class="vl-druck" onclick="print()" title="Drucken oder im Druckdialog „Als PDF speichern“ wählen">Drucken / PDF</button><div class="page lsheet"><div class="lnr">L1</div><div class="lkopf">Lösungsblatt 1 · Disagio wiederholen</div><div class="lhinw">Nicht hineinschreiben – bitte zurücklegen!</div><div class="ueb"><div class="uebt">ÜBERBLICK · Disagio wiederholen <span>– ergänze die Lücken</span></div><p>Disagio = Kreditbetrag · <span class="a" style="min-width:22mm">Disagiosatz</span> : 100 &nbsp;·&nbsp; Auszahlungsbetrag = Kreditbetrag – <span class="a" style="min-width:18mm">Disagio</span><br>Zinsen und Tilgung vom <span class="a" style="min-width:36mm">vollen Kreditbetrag</span> &nbsp;·&nbsp; Disagio = <span class="a" style="min-width:36mm">vorausbezahlter Zins</span></p></div><div class="aufgaben"><div class="ak">✎ Aufgaben</div><div class="task"><b class="tn">1.1</b> Berechne für jedes Angebot das Disagio und den Auszahlungsbetrag. Trage die Ergebnisse direkt im Heft ein.<table class="t"><tr><th>Bank</th><th>Kreditbetrag</th><th>Disagio</th><th>Auszahlungsbetrag</th></tr><tr><td>Stadtbank</td><td>30.000,00 €</td><td><span class="a">300,00 €</span></td><td><span class="a">29.700,00 €</span></td></tr><tr><td>Klickbank</td><td>30.000,00 €</td><td><span class="a">600,00 €</span></td><td><span class="a">29.400,00 €</span></td></tr><tr><td>Bürgerbank</td><td>30.000,00 €</td><td><span class="a">0,00 €</span></td><td><span class="a">30.000,00 €</span></td></tr></table></div><div class="task"><b class="tn">1.2</b> Erkläre, warum ein Kredit mit Disagio teurer ist, als der Zinssatz vermuten lässt.<div class="lt"><span class="at">Saitgig bekommt weniger Geld ausgezahlt, muss aber Zinsen vom vollen Kreditbetrag zahlen und den vollen Betrag tilgen. Das Disagio sind zusätzliche Kosten.</span></div></div></div></div><div class="page lsheet"><div class="lnr">L2</div><div class="lkopf">Lösungsblatt 2 · Tatsächliche Kreditkosten</div><div class="lhinw">Nicht hineinschreiben – bitte zurücklegen!</div><div class="ueb"><div class="uebt">ÜBERBLICK · Tatsächliche Kreditkosten <span>– ergänze die Lücken</span></div><p>Tatsächliche Kreditkosten = <span class="a" style="min-width:22mm">Zinsen</span> + <span class="a" style="min-width:22mm">Disagio</span> &nbsp;·&nbsp; Die Zinsen werden vom <span class="a" style="min-width:40mm">vollen Kreditbetrag</span> berechnet.</p></div><div class="aufgaben"><div class="ak">✎ Aufgaben</div><div class="task"><b class="tn">2.1</b> Berechne die Zinsen und die tatsächlichen Kreditkosten der Klickbank und der Bürgerbank.<div class="lt"><span class="at">Klickbank: Zinsen = 30.000,00 · 3,6 · 240 : (100 · 360) = 720,00 €; Kreditkosten = 720,00 + 600,00 = 1.320,00 €<br>Bürgerbank: Zinsen = 30.000,00 · 5,1 · 240 : (100 · 360) = 1.020,00 €; Kreditkosten = 1.020,00 € (kein Disagio)</span></div></div><div class="task"><b class="tn">2.2</b> Vergleiche die Kreditkosten der drei Angebote. Nenne das Angebot mit den geringsten Kosten in Euro.<div class="lt"><span class="at">Stadtbank 1.200,00 €, Klickbank 1.320,00 €, Bürgerbank 1.020,00 € → die Bürgerbank ist am günstigsten, die Klickbank trotz des niedrigsten Zinssatzes am teuersten.</span></div></div></div></div><div class="page lsheet"><div class="lnr">L3</div><div class="lkopf">Lösungsblatt 3 · Effektiven Zinssatz berechnen</div><div class="lhinw">Nicht hineinschreiben – bitte zurücklegen!</div><div class="ueb"><div class="uebt">ÜBERBLICK · Effektiven Zinssatz berechnen <span>– ergänze die Lücken</span></div><p>Effektiver Zinssatz = <span class="a" style="min-width:52mm">tatsächliche Kreditkosten</span> · 100 · 360 : (<span class="a" style="min-width:38mm">Auszahlungsbetrag</span> · Tage)</p><p>Ohne Disagio ist der effektive Zinssatz <span class="a" style="min-width:40mm">gleich dem Zinssatz</span>.<br>Laufzeit in Jahren: Tage = Jahre · <span class="a" style="min-width:12mm">360</span></p></div><div class="aufgaben"><div class="ak">✎ Aufgaben</div><div class="task"><b class="tn">3.1</b> Berechne den effektiven Zinssatz der Klickbank und der Bürgerbank. Nutze deine Ergebnisse aus Kapitel 1 und 2.<div class="lt"><span class="at">Klickbank: p<sub>eff</sub> = 1.320,00 · 100 · 360 : (29.400,00 · 240) = 6,73 %<br>Bürgerbank: p<sub>eff</sub> = 1.020,00 · 100 · 360 : (30.000,00 · 240) = 5,10 %</span></div></div><div class="task"><b class="tn">3.2</b> Saitgig benötigt ein Darlehen für einen Transporter: 50.000,00 €, Zinssatz 4 % p. a., Disagio 3 %, Laufzeit 2 Jahre, Tilgung in einer Summe am Ende. Ermittle den effektiven Zinssatz.<div class="lt"><span class="at">Zinsen: 50.000,00 · 4 · 720 : (100 · 360) = 4.000,00 €<br>Disagio: 50.000,00 · 3 : 100 = 1.500,00 €; Auszahlungsbetrag: 48.500,00 €<br>Kreditkosten: 4.000,00 + 1.500,00 = 5.500,00 €<br>p<sub>eff</sub> = 5.500,00 · 100 · 360 : (48.500,00 · 720) = 5,67 %</span></div></div></div></div><div class="page lsheet"><div class="lnr">L4</div><div class="lkopf">Lösungsblatt 4 · Angebote vergleichen</div><div class="lhinw">Nicht hineinschreiben – bitte zurücklegen!</div><div class="ueb"><div class="uebt">ÜBERBLICK · Angebote vergleichen <span>– ergänze die Lücken</span></div><table class="t"><tr><th>Bank</th><th style='width:30mm'>Zinssatz</th><th style='width:30mm'>Disagio</th><th style='width:40mm'>effektiver Zinssatz</th></tr><tr><td>Stadtbank</td><td>4,5 %</td><td>1 %</td><td><span class="a">6,06 %</span></td></tr><tr><td>Klickbank</td><td>3,6 %</td><td>2 %</td><td><span class="a">6,73 %</span></td></tr><tr><td>Bürgerbank</td><td>5,1 %</td><td>–</td><td><span class="a">5,10 %</span></td></tr></table><p>Das günstigste Angebot hat den <span class="a" style="min-width:26mm">niedrigsten</span> effektiven Zinssatz. Nicht enthalten sind <span class="a lang" style="min-width:70mm">Nebenkosten (z. B. Kontoführungsgebühren)</span>.</p></div><div class="aufgaben"><div class="ak">✎ Aufgaben</div><div class="task"><b class="tn">4.1</b> Entscheide, welches Angebot Jakob wählen sollte, und begründe deine Entscheidung.<div class="lt"><span class="at">Jakob sollte das Angebot der Bürgerbank wählen: Es hat mit 5,10 % den niedrigsten effektiven Zinssatz und mit 1.020,00 € die geringsten Kreditkosten.</span></div></div><div class="task"><b class="tn">4.2</b> Erkläre, warum die Klickbank trotz des niedrigsten Zinssatzes am teuersten ist.<div class="lt"><span class="at">Das hohe Disagio (2 %) erhöht die Kreditkosten und verringert gleichzeitig den Auszahlungsbetrag. Dadurch steigt der effektive Zinssatz auf 6,73 %.</span></div></div><div class="task"><b class="tn">4.3</b> Ordne zu: Fließt der Betrag in die Berechnung des effektiven Zinssatzes ein? Kreuze direkt im Heft an.<table class="t"><tr><th>Betrag</th><th style='width:30mm'>fließt ein</th><th style='width:34mm'>fließt nicht ein</th></tr><tr><td>Zinsen</td><td><span class="a">✗</span></td><td></td></tr><tr><td>Disagio</td><td><span class="a">✗</span></td><td></td></tr><tr><td>Kontoführungsgebühren</td><td></td><td><span class="a">✗</span></td></tr><tr><td>Kreditversicherung</td><td></td><td><span class="a">✗</span></td></tr><tr><td>Bereitstellungszinsen</td><td></td><td><span class="a">✗</span></td></tr></table></div></div></div><div class="page lsheet"><div class="lnr">L5</div><div class="lkopf">Lösungsblatt 5 · Kreditaufnahme mit Disagio buchen</div><div class="lhinw">Nicht hineinschreiben – bitte zurücklegen!</div><div class="ueb"><div class="uebt">ÜBERBLICK · Kreditaufnahme mit Disagio buchen <span>– ergänze die Lücken</span></div><p>Soll: <span class="a" style="min-width:22mm">2800 BK</span> (Auszahlungsbetrag) und <span class="a" style="min-width:22mm">7510 ZAW</span> (Disagio) &nbsp; an &nbsp; Haben: <span class="a" style="min-width:22mm">4200 KBKV</span> bzw. <span class="a" style="min-width:22mm">4250 LBKV</span> (voller Kreditbetrag)</p></div><div class="aufgaben"><div class="ak">✎ Aufgaben</div><div class="task"><b class="tn">5.1</b> Saitgig nimmt den Kredit der Stadtbank auf (30.000,00 €, 240 Tage, 1 % Disagio). Die Bank schreibt den Auszahlungsbetrag gut. Bilde den Buchungssatz.<div class="lt"><span class="at">NR: Disagio 30.000,00 · 1 : 100 = 300,00 €; Auszahlungsbetrag 29.700,00 €<br>2800 BK 29.700,00 €<br>7510 ZAW 300,00 € an 4200 KBKV 30.000,00 €</span></div></div><div class="task"><b class="tn">5.2</b> Saitgig nimmt das Darlehen für den Transporter auf (50.000,00 €, 2 Jahre, 3 % Disagio). Bilde den Buchungssatz für die Gutschrift auf dem Bankkonto.<div class="lt"><span class="at">NR: Disagio 50.000,00 · 3 : 100 = 1.500,00 €; Auszahlungsbetrag 48.500,00 €<br>2800 BK 48.500,00 €<br>7510 ZAW 1.500,00 € an 4250 LBKV 50.000,00 €</span></div></div><div class="task"><b class="tn">5.3</b> Schreibe Jakob eine kurze Nachricht (3–4 Sätze), welches Angebot er nehmen soll und worauf er bei Krediten mit Disagio achten muss.<div class="lt"><span class="at">Nimm das Angebot der Bürgerbank: Es hat den niedrigsten effektiven Zinssatz (5,10 %). Lass dich nicht vom niedrigen Zinssatz der Klickbank täuschen – das Disagio macht den Kredit effektiv am teuersten (6,73 %). Vergleiche Angebote immer über den effektiven Zinssatz und prüfe zusätzlich Nebenkosten.</span></div></div></div></div></body></html>

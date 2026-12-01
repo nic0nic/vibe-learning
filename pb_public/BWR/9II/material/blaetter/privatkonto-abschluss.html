@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de" data-einzeldatei="nein"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übung Privatkonto</title><style>
+@page { size: A4 landscape; margin: 7mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; }
+body { font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 9.6pt; }
+.blatt { width: 283mm; height: 194mm; border: 1px solid #a6a6a6; padding: 0 3mm; position: relative; margin: 0 auto; }
+.namebar { background: #d9d9d9; margin: 0 -3mm; padding: 1.6mm 3mm; display: flex; justify-content: space-between; font-size: 10pt; }
+h1 { color: #0070c0; text-align: center; font-size: 22pt; margin: 2.2mm 0 2mm; }
+.grau { background: #e0e0e0; border: 1px solid #555; box-shadow: 1.5mm 1.5mm 0 #bfbfbf; }
+.auftrag { padding: 1.6mm 3mm; margin: 0 1.5mm 3.2mm 0; }
+.auftrag b.t { color: #0070c0; }
+.auftrag ol { margin: 0.6mm 0 0 0; padding-left: 5mm; columns: 2; column-gap: 8mm; }
+.auftrag li { margin: 0.4mm 0; break-inside: avoid; }
+.spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+.fall { position: relative; }
+.kopfbox { display: flex; align-items: baseline; justify-content: space-between; padding: 1.2mm 3mm; margin-right: 1.5mm; }
+.fallname { font-size: 14pt; font-weight: bold; font-style: italic; color: #0070c0; text-shadow: 0.4mm 0.4mm 0 #9dc3e6; }
+.fallsub { font-weight: bold; color: #444; }
+ol.gf { list-style: none; padding: 0; margin: 2.4mm 0 1.5mm; }
+ol.gf li { padding-left: 5mm; text-indent: -5mm; margin-bottom: 0.7mm; line-height: 1.22; }
+.gfnr { font-weight: bold; display: inline-block; width: 5mm; text-indent: 0; }
+.ktitel { text-align: center; color: #0070c0; font-weight: bold; font-size: 11pt; margin-top: 1mm; }
+table.tk { width: 100%; border-collapse: collapse; font-size: 10pt; }
+table.tk tr.kopf td { font-weight: bold; font-size: 11pt; border-bottom: 1mm solid #000; padding: 0 1mm 0.3mm; height: auto; }
+table.tk td { height: 6.9mm; border-bottom: 1px solid #c8c8c8; padding: 0 1mm; color: #0070c0; font-weight: bold; white-space: nowrap; }
+table.tk td.nr { width: 6%; border-right: 1px solid #c8c8c8; text-align: center; }
+table.tk td.kt { width: 12%; border-right: 1px solid #c8c8c8; }
+table.tk td.bt { width: 32%; text-align: right; }
+table.tk td.mitte { border-right: 1mm solid #000; }
+table.tk td.sw { color: #000; font-weight: normal; }
+table.tk td.ss { border-top: 2px solid #0070c0; }
+.dop { text-decoration: underline double; }
+table.tk td.nase { position: relative; padding: 0; }
+table.tk td.nase svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+table.tk td.nase polyline { fill: none; stroke: #0070c0; stroke-width: 2; vector-effect: non-scaling-stroke; }
+table.tk.ek td.kt { width: 14%; } table.tk.ek td.bt { width: 36%; }
+table.tk.ek tr.kopf td { border-bottom-width: 0.8mm; }
+.kz { display: flex; justify-content: space-between; color: #000; }
+.label { margin: 2mm 0 1mm; font-weight: bold; }
+.bsbox { border: 2px solid #000; height: 8.5mm; display: grid; grid-template-columns: 1.2fr 0.5fr 1.2fr 1.8fr; align-items: center; padding: 0 3mm; font-size: 11pt; }
+.bsbox.loes { color: #0070c0; font-weight: bold; }
+.r { text-align: right; }
+.unten { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4mm; align-items: end; margin-top: 0.5mm; }
+.ekwrap { padding-bottom: 1mm; }
+.eksatz { margin: 0; line-height: 2.2; }
+.luecke { display: inline-block; width: 24mm; border-bottom: 1px solid #000; }
+.luecke.kurz { width: 30mm; }
+.blau { color: #0070c0; }
+.pkt { color: #e00000; font-weight: bold; font-size: 8.5pt; margin-left: 1mm; }
+.pktzeile { font-size: 8.5pt; color: #e00000; text-align: right; margin-top: 0.4mm; }
+.psumme { text-align: right; margin-top: 1mm; color: #e00000; font-weight: bold; }
+.fuss { position: absolute; left: 0; right: 0; bottom: 1.2mm; display: flex; justify-content: space-between; font-size: 8pt; padding: 0 3mm; }
+.loesstempel { color: #e00000; font-weight: bold; }
+@media screen { body { padding: 10mm 0 14mm; background: #f0f0f0; } .blatt { background: #fff; } }
+</style></head>
+<body><style>.vl-druck{position:fixed;top:10px;right:10px;z-index:99;font:600 14px system-ui,sans-serif;background:#5e81ac;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}@media print{.vl-druck{display:none}}</style><button class="vl-druck" onclick="print()" title="Drucken oder im Druckdialog „Als PDF speichern“ wählen">Drucken / PDF</button><div class="blatt">
+<div class="namebar"><span>Name: ____________________________________________________</span><span>Klasse: ________ &nbsp; Datum: ________________________</span></div>
+<h1>Übung: Abschluss des Privatkontos</h1>
+
+<div class="grau auftrag"><b class="t">Arbeitsaufträge (für Fall A und Fall B):</b>
+<ol>
+<li>Buche die Geschäftsfälle im Konto <b>3001&nbsp;P</b> (Nummer, Gegenkonto, Betrag).</li>
+<li>Schließe das Konto <b>3001&nbsp;P</b> ab.</li>
+<li>Bilde den Buchungssatz für den Abschluss des Kontos <b>3001&nbsp;P</b>.</li>
+<li>Buche den Saldo im Konto <b>3000&nbsp;EK</b> und gib an, wie sich das Eigenkapital durch die privaten Vorgänge verändert.</li>
+</ol></div>
+<div class="spalten">
+<section class="fall">
+  <div class="grau kopfbox"><span class="fallname">Fall A</span><span class="fallsub">Bearbeitung im Unterricht</span></div>
+  <ol class="gf"><li><span class="gfnr">1:</span> Andrea Kästner überweist die Miete für ihre Privatwohnung in Höhe von 1.150,00&nbsp;€ vom Geschäftsbankkonto.</li><li><span class="gfnr">2:</span> Den Erlös aus dem Verkauf ihres privaten Motorrads in Höhe von 600,00&nbsp;€ zahlt sie in die Geschäftskasse ein.</li><li><span class="gfnr">3:</span> Für ihr Wohnzimmer kauft sie einen Fernseher. Den Rechnungsbetrag von 1.428,00&nbsp;€ (einschließlich 19&nbsp;% USt) überweist sie vom Geschäftsbankkonto.</li><li><span class="gfnr">4:</span> Barentnahme von 800,00&nbsp;€ für private Einkäufe</li><li><span class="gfnr">5:</span> Überweisung der Kfz-Steuer für ihren privaten Pkw in Höhe von 240,00&nbsp;€ vom Geschäftsbankkonto</li></ol>
+  <div style="height:1.5mm"></div>
+  <table class="tk"><tr class="kopf"><td colspan="6"><div class="kz"><span>S</span><span class="blau">3001&nbsp;P</span><span>H</span></div></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr></table>
+  <div class="label">Abschluss des Kontos 3001&nbsp;P (vorbereitende Abschlussbuchung zum 31.12.):</div>
+  <div class="bsbox"></div>
+  <div class="unten">
+    <div><table class="tk ek"><tr class="kopf"><td colspan="4"><div class="kz"><span>S</span><span class="blau">3000&nbsp;EK</span><span>H</span></div></td></tr><tr><td class="kt"></td><td class="bt mitte"></td><td class="kt sw">AB</td><td class="bt sw">645.200,00&nbsp;€</td></tr><tr><td class="kt"></td><td class="bt mitte"></td><td class="kt"></td><td class="bt"></td></tr></table></div>
+    <div class="ekwrap"><p class="eksatz">Das Eigenkapital <span class="luecke"></span> sich um <span class="luecke kurz"></span>.</p></div>
+  </div>
+  
+</section>
+<section class="fall">
+  <div class="grau kopfbox"><span class="fallname">Fall B</span><span class="fallsub">Hausaufgabe</span></div>
+  <ol class="gf"><li><span class="gfnr">1:</span> Frau Kästner überweist 2.350,00&nbsp;€ von ihrem privaten Girokonto auf das Geschäftsbankkonto.</li><li><span class="gfnr">2:</span> Barentnahme von 450,00&nbsp;€ zur Bestreitung des Lebensunterhalts</li><li><span class="gfnr">3:</span> Ihr privates Lastenrad im Wert von 1.200,00&nbsp;€ bringt sie als Auslieferungsfahrzeug in das Anlagevermögen von AK-Bikes ein.</li><li><span class="gfnr">4:</span> Der Monatsbeitrag ihres Fitnessstudios in Höhe von 89,90&nbsp;€ wird vom Geschäftsbankkonto abgebucht.</li><li><span class="gfnr">5:</span> Barspende von 150,00&nbsp;€ an die örtliche Tafel</li></ol>
+  <div style="height:1.5mm"></div>
+  <table class="tk"><tr class="kopf"><td colspan="6"><div class="kz"><span>S</span><span class="blau">3001&nbsp;P</span><span>H</span></div></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr><tr><td class="nr"></td><td class="kt"></td><td class="bt mitte"></td><td class="nr"></td><td class="kt"></td><td class="bt"></td></tr></table>
+  <div class="label">Abschluss des Kontos 3001&nbsp;P (vorbereitende Abschlussbuchung zum 31.12.):</div>
+  <div class="bsbox"></div>
+  <div class="unten">
+    <div><table class="tk ek"><tr class="kopf"><td colspan="4"><div class="kz"><span>S</span><span class="blau">3000&nbsp;EK</span><span>H</span></div></td></tr><tr><td class="kt"></td><td class="bt mitte"></td><td class="kt sw">AB</td><td class="bt sw">662.800,00&nbsp;€</td></tr><tr><td class="kt"></td><td class="bt mitte"></td><td class="kt"></td><td class="bt"></td></tr></table></div>
+    <div class="ekwrap"><p class="eksatz">Das Eigenkapital <span class="luecke"></span> sich um <span class="luecke kurz"></span>.</p></div>
+  </div>
+  
+</section></div>
+<div class="fuss"><span>AK-Bikes · Andrea Kästner</span><span>AK&nbsp;9</span><span>LB1 – Übung (Rückseite)</span></div>
+</div></body></html>
