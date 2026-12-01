@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="de" data-trainer="wennv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WENN verschachtelt – vibe learning</title>
+<!--
+  Verschachtelte WENN-Funktion mit Struktogrammen. Jede Verzweigung im Struktogramm hat eine Farbe (--w1 … --w5),
+  die zugehörige WENN-Funktion in Blöcken, Formeln und Live-Vorschau dieselbe.
+  Eigener Aufgabentyp „wennbaum“ (nur diese Seite, in Aufgaben.TYPEN eingetragen), modus:
+    gross  = ganze WENN-Blöcke (Prüfung und Werte fest) ineinander schieben
+    mittel = WENN-Hüllen, Prüfungen und Werte einzeln (Hüllen färben sich nach ihrer Stelle im Struktogramm)
+    klein  = wie mittel, Prüfung aus Zelle, Vergleichszeichen und Wert
+    text   = Formel eintippen; hilfe:true → Struktogramm, Live-Farben je WENN, Cursor-Hinweis, Fehler mit Fall;
+             hilfe:false (+ strukto:false) → nur Aufgabentext, Rückmeldung nur richtig/falsch
+    strukto = leeres Struktogramm mit Prüfungen und Ergebnissen füllen
+  Geprüft wird immer das Ergebnis (gleichwertige Formeln zählen) an Testwerten rund um alle Grenzen.
+  Modi: Erarbeitung (key wennv), Übung (key wennv-uebung, Stufe „Übung“), zwei Endlos-Modi mit je 5 Stufen
+  (key wennv-einfach: 2 WENN; wennv-mehrfach: 3–4 WENN, auch in beiden Zweigen).
+  Gespeichert: wennv-stand, wennv-uebung-stand, wennv-einfach-endlos, wennv-mehrfach-endlos, wennv-modus.
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="../../lib/basis.css">
+<link rel="stylesheet" href="../../lib/aufgaben.css">
+<script src="../../lib/aufgaben.js"></script>
+<style>
+:root{--w1:#4c6f99;--w2:#b85a2e;--w3:#8a5f84;--w4:#2f7f8c;--w5:#8a6d1f}
+[data-theme=dark]{--w1:#81a1c1;--w2:#d08770;--w3:#b48ead;--w4:#88c0d0;--w5:#ebcb8b}
+.wrap{max-width:1000px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.modi{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.info{border-left:4px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px}
+.merk{border:2px solid var(--accent);border-radius:12px;padding:8px 14px;margin:10px 0;background:var(--panel)}
+.merk .mt{font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text,var(--accent));margin-bottom:2px}
+.merk p,.merk ol,.merk ul{margin:4px 0}
+.flhinweis{font-size:13px;color:var(--muted);margin:0 0 6px}
+code,.mono{font-family:var(--mono)}
+.wb-t{font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:12px 0 4px}
+.wb-hilfe{font-size:13px;color:var(--muted);margin:4px 0 0}
+/* Regeltabelle und Excel-Ausschnitt */
+.wb-regel{border-collapse:collapse;margin:6px 0 2px;font-size:14px}
+.wb-regel th,.wb-regel td{border:1px solid var(--border);padding:4px 10px;text-align:left}
+.wb-regel th{background:var(--panel)}
+.wb-grid{border-collapse:collapse;font-size:14px;margin:2px 0}
+.wb-grid th{background:var(--panel2);color:var(--muted);font-weight:600;padding:2px 8px;border:1px solid var(--border);min-width:26px}
+.wb-grid td{border:1px solid var(--border);padding:3px 10px;background:var(--panel);min-width:80px}
+.wb-grid tr.k td{font-weight:700}
+.wb-grid td.fx{background:color-mix(in srgb,var(--accent) 14%,var(--panel));font-weight:700}
+.wb-tabw{overflow-x:auto}
+/* Struktogramm */
+.sg-rahmen{overflow-x:auto;margin:4px 0 6px;padding:2px}
+.sg{border:2px solid var(--text);background:var(--panel);font-size:14px;width:max-content;min-width:min(100%,560px)}
+.sg-v{display:flex;flex-direction:column;flex:1}
+.sg-kopf{position:relative;min-height:64px;padding:6px 8px 24px;background:color-mix(in srgb,var(--wc) 15%,var(--panel));border-bottom:1.5px solid var(--text)}
+.sg-kopf svg{position:absolute;inset:0;width:100%;height:100%}
+.sg-kopf polyline{fill:none;stroke:var(--wc);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.sg-b{position:relative;text-align:center}
+.sg-b>span.sg-bt{font:700 14px var(--mono);color:var(--wc);background:color-mix(in srgb,var(--wc) 15%,var(--panel));padding:1px 5px;border-radius:5px;white-space:nowrap}
+.sg-w,.sg-f{position:absolute;bottom:3px;font-size:12px;color:var(--muted);font-weight:700;padding:0 4px;border-radius:6px}
+.sg-w{left:4px}.sg-f{right:4px}
+.sg-w.an,.sg-f.an{color:var(--text);background:color-mix(in srgb,var(--ok) 35%,transparent)}
+.sg-zw{display:grid;flex:1}
+.sg-zw>div{display:flex;flex-direction:column;min-width:0}
+.sg-zw>div+div{border-left:1.5px solid var(--text)}
+.sg-a{flex:1;padding:8px 6px;min-height:42px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;text-align:center;font:14px var(--mono);min-width:112px}
+.sg-a.an{background:color-mix(in srgb,var(--ok) 28%,var(--panel));font-weight:700}
+/* Formel farbig */
+.wb-fcol{font:600 16px var(--mono);overflow-wrap:anywhere;line-height:1.7}
+.fw{color:var(--wc);font-weight:800}
+.ft-p{color:var(--wc)}
+.wb-fcol .aus{opacity:.28}
+/* Blöcke */
+.wb-formel{display:flex;align-items:flex-start;gap:6px;padding:10px;background:var(--panel2);border:1px solid var(--border);border-radius:12px;overflow-x:auto}
+.wb-formel>.gl{font:800 22px var(--mono);padding-top:4px}
+.wb-bank{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:58px;padding:10px;border:2px dashed var(--border);border-radius:12px;background:var(--panel)}
+.wb-bank.ziel{border-color:var(--accent)}
+.wb-bank .leer{color:var(--muted);font-size:13px;align-self:center}
+.wb-blk{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;font:600 15px var(--mono);border-radius:8px;padding:5px 10px;background:var(--panel2);border:2px solid var(--border);color:var(--text)}
+.wb-blk.wenn,.wb-blk.ganz{--wc:var(--muted);border-color:var(--wc);background:color-mix(in srgb,var(--wc) 13%,var(--panel));padding:6px 8px;border-radius:10px}
+.wb-blk.cond{border-radius:16px;border-color:var(--muted)}
+.wb-blk.val{border-radius:999px}
+.wb-blk.op{min-width:34px;justify-content:center}
+.wb-blk.zelle{border-style:solid;border-color:var(--accent)}
+.wb-blk.gewaehlt{outline:3px solid var(--accent);outline-offset:2px}
+.wb-blk.quelle{opacity:.35}
+.wb-p{color:var(--wc)}
+.wb-v{font-weight:600}
+.wb-pk{display:inline-flex;gap:3px;align-items:center}
+.wb-slot{display:inline-flex;align-items:center;min-width:64px;min-height:34px;border:2px dashed var(--border);border-radius:8px;padding:2px;background:var(--panel2);vertical-align:middle}
+.wb-slot.voll{border-color:transparent;background:transparent;padding:0;min-width:0}
+.wb-slot .ph{font:500 12px system-ui,sans-serif;color:var(--muted);padding:0 6px}
+.wb-slot.ziel{border-color:var(--accent);border-style:dashed;background:color-mix(in srgb,var(--accent) 20%,var(--panel2))}
+.sg .wb-slot{min-width:90px}
+.wb-geist{position:fixed;pointer-events:none;z-index:1000;opacity:.92;box-shadow:0 6px 18px rgba(0,0,0,.3);margin:0}
+.wb-fertig .wb-blk{cursor:default}
+/* Freitext */
+.wb-text{width:100%;font:17px var(--mono);padding:8px 10px}
+.wb-live{font:600 16px var(--mono);padding:6px 10px;background:var(--panel2);border-radius:8px;margin-top:6px;overflow-wrap:anywhere;min-height:2em;white-space:pre-wrap}
+.lw{color:var(--wc,var(--muted));font-weight:800}
+.lzu{color:var(--err);font-weight:800;text-decoration:underline wavy}
+.wb-ort{font-size:13px;color:var(--muted);margin-top:4px;min-height:1.3em}
+.wb-chip{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--wc);vertical-align:-1px}
+.cases{margin:8px 0 0}
+.cases summary{cursor:pointer;color:var(--muted);font-size:13px}
+.cases table{border-collapse:collapse;font-size:13px;margin-top:4px}
+.cases td,.cases th{border:1px solid var(--border);padding:2px 8px}
+/* Probier's aus */
+.demo{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--panel2)}
+.demo .ein{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:600}
+.demo .ein input{width:110px}
+.demo .erg{font-weight:700;margin:6px 0 0}
+@media (max-width:600px){.modi{margin-left:0}.sg-a{min-width:92px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><div class="brand">WENN <span>verschachtelt</span></div>
+    <div class="modi" role="group" aria-label="Modus"><button class="btn" type="button" data-modus="lernen">Erarbeitung</button><button class="btn" type="button" data-modus="uebung">Übung</button><button class="btn" type="button" data-modus="einfach">Endlos: einfach ∞</button><button class="btn" type="button" data-modus="mehrfach">Endlos: mehrfach ∞</button></div></div>
+  <div id="app"></div>
+  <div id="uebung" hidden></div>
+  <div id="einfachBox" hidden><p class="flhinweis">Einfach verschachtelt (zwei WENN-Funktionen). Flamme 1–3: Blöcke werden immer kleiner, 4: Freitext mit Hinweisen, 5: Freitext ohne Hinweise.</p><div id="einfach"></div></div>
+  <div id="mehrfachBox" hidden><p class="flhinweis">Mehrfach verschachtelt (drei oder vier WENN-Funktionen, auch in beiden Zweigen). Flamme 1–3: Blöcke werden immer kleiner, 4: Freitext mit Hinweisen, 5: Freitext ohne Hinweise.</p><div id="mehrfach"></div></div>
+</div>
+<script>
+'use strict';
+const {esc, mischen} = Aufgaben;
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = l => l[Math.floor(Math.random() * l.length)];
+
+/* ================= Formel: Parser und Auswertung (nur WENN und Vergleiche) ================= */
+class FF extends Error {}
+function lex(src){
+  src = String(src).replace(/[„“”″]/g, '"');
+  const t = []; let i = 0;
+  while (i < src.length){
+    const c = src[i], s = i;
+    if (/\s/.test(c)){ i++; continue; }
+    if (c === '"'){
+      let j = i + 1, v = '';
+      for (; j < src.length; j++){ if (src[j] === '"'){ if (src[j + 1] === '"'){ v += '"'; j++; continue; } break; } v += src[j]; }
+      if (j >= src.length) throw new FF('Ein Anführungszeichen wurde geöffnet, aber nicht wieder geschlossen.');
+      t.push({k:'str', v, s, e:j + 1}); i = j + 1; continue;
+    }
+    if (/[0-9]/.test(c)){
+      const m = src.slice(i).match(/^[0-9]+(,[0-9]+)?/), j = i + m[0].length;
+      if (src[j] === '.' && /[0-9]/.test(src[j + 1] || '')) throw new FF('Dezimalzahlen schreibt man im deutschen Excel mit Komma, z. B. 4,95.');
+      if (/[A-Za-zÄÖÜäöüß]/.test(src[j] || '')){ const w = src.slice(i).match(/^[0-9A-Za-zÄÖÜäöüß]+/)[0]; throw new FF(`„${w}“ ist keine Zahl. Text muss in Anführungszeichen stehen: "${w}"`); }
+      t.push({k:'num', v:parseFloat(m[0].replace(',', '.')), s, e:j}); i = j; continue;
+    }
+    if (/[A-Za-zÄÖÜäöüß$]/.test(c)){ const w = src.slice(i).match(/^[A-Za-zÄÖÜäöüß$_0-9]+/)[0]; t.push({k:'id', v:w, s, e:i + w.length}); i += w.length; continue; }
+    const two = src.substr(i, 2);
+    if (two === '=>') throw new FF('Das Zeichen „=>“ gibt es in Excel nicht. Meinst du „>=“?');
+    if (two === '=<') throw new FF('Das Zeichen „=<“ gibt es in Excel nicht. Meinst du „<=“?');
+    if (two === '><' || two === '!=') throw new FF('„Ungleich“ schreibt man in Excel „<>“.');
+    if (two === '<=' || two === '>=' || two === '<>'){ t.push({k:'op', v:two, s, e:i + 2}); i += 2; continue; }
+    if ('<>='.includes(c)){ t.push({k:'op', v:c, s, e:i + 1}); i++; continue; }
+    if ('();'.includes(c)){ t.push({k:c, v:c, s, e:i + 1}); i++; continue; }
+    if (c === ',') throw new FF('Im deutschen Excel trennt man die Teile von WENN mit einem Semikolon „;“, nicht mit einem Komma.');
+    if (c === '€') throw new FF('Das €-Zeichen gehört nicht in die Formel – schreibe nur die Zahl.');
+    if (c === '%') throw new FF('Das %-Zeichen gehört nicht in die Formel – schreibe nur die Zahl.');
+    throw new FF(`Das Zeichen „${c}“ ist an dieser Stelle nicht erlaubt.`);
+  }
+  return t;
+}
+const TEIL = ['die Prüfung (der erste Teil von WENN)', 'der Dann_Wert (der zweite Teil von WENN)', 'der Sonst_Wert (der dritte Teil von WENN)'];
+function parse(src){
+  const t = lex(src); let p = 0;
+  const peek = () => t[p];
+  if (!t.length) throw new FF('Es wurde noch nichts eingegeben.');
+  if (!(t[0].k === 'op' && t[0].v === '=')) throw new FF('Eine Formel beginnt in Excel immer mit einem „=“.');
+  p = 1;
+  if (!peek()) throw new FF('Nach dem „=“ fehlt die Funktion WENN.');
+  const ast = expr(null);
+  if (p < t.length){
+    const k = peek();
+    if (k.k === ')') throw new FF('Hier ist eine schließende Klammer „)“ zu viel.');
+    if (k.k === ';') throw new FF('Die äußere WENN-Funktion ist schon zu Ende, danach kommt noch ein „;“. Steht eine schließende Klammer „)“ zu früh?');
+    throw new FF('Nach der letzten schließenden Klammer darf nichts mehr stehen. Eine weitere WENN-Funktion gehört in den Dann_Wert oder Sonst_Wert einer anderen WENN-Funktion.');
+  }
+  return ast;
+  function fehlt(ctx){ return ctx ? TEIL[ctx.i].replace(/^./, x => x.toUpperCase()) + ' fehlt.' : 'Die Formel ist unvollständig.'; }
+  function expr(ctx){
+    const a = term(ctx), k = peek();
+    if (k && k.k === 'op'){
+      p++;
+      const b = term(ctx);
+      if (peek() && peek().k === 'op') throw new FF('Eine Prüfung hat nur ein Vergleichszeichen.');
+      return {k:'cmp', op:k.v, a, b};
+    }
+    return a;
+  }
+  function term(ctx){
+    const k = peek();
+    if (!k) throw new FF('Die Formel ist unvollständig: ' + fehlt(ctx));
+    if (k.k === ';' || k.k === ')') throw new FF(fehlt(ctx));
+    if (k.k === 'op'){
+      if (k.v === '=' && t[p + 1] && t[p + 1].k === 'id' && /^WENN$/i.test(t[p + 1].v)) throw new FF('Vor einer inneren WENN-Funktion steht kein „=“. Das „=“ gibt es nur einmal ganz am Anfang.');
+      throw new FF('Vor dem Vergleichszeichen fehlt etwas (z. B. die Zelle).');
+    }
+    if (k.k === '('){ p++; const e = expr(ctx); if (!peek() || peek().k !== ')') throw new FF('Eine Klammer wurde geöffnet, aber nicht geschlossen.'); p++; return e; }
+    p++;
+    if (k.k === 'num') return {k:'lit', v:{t:'num', v:k.v}};
+    if (k.k === 'str') return {k:'lit', v:{t:'str', v:k.v}};
+    const u = k.v.toUpperCase();
+    if (peek() && peek().k === '('){
+      if (u === 'IF') throw new FF('Im deutschen Excel heißt die Funktion WENN (nicht IF).');
+      if (u !== 'WENN') throw new FF(`Die Funktion „${k.v}“ wird hier nicht gebraucht. Verschachtle WENN-Funktionen.`);
+      return wenn();
+    }
+    if (u === 'WENN') throw new FF('Nach WENN folgt eine öffnende Klammer „(“.');
+    if (u === 'WAHR' || u === 'FALSCH') return {k:'lit', v:{t:'bool', v:u === 'WAHR'}};
+    if (/^\$?[A-Z]{1,3}\$?[0-9]+$/i.test(k.v)) return {k:'ref', v:k.v.replace(/\$/g, '').toUpperCase()};
+    throw new FF(`„${k.v}“ ist Text und muss in Anführungszeichen stehen: "${k.v}"`);
+  }
+  function wenn(){
+    p++;   // (
+    const args = [];
+    while (true){
+      args.push(expr({i:Math.min(args.length, 2)}));
+      const k = peek();
+      if (!k) throw new FF('Es fehlt eine schließende Klammer „)“. Jede WENN-Funktion braucht ihre eigene Klammer – am Ende stehen so viele „)“, wie es WENN-Funktionen gibt.');
+      p++;
+      if (k.k === ';'){ if (args.length === 3) throw new FF('WENN hat genau drei Teile (Prüfung; Dann_Wert; Sonst_Wert) – hier ist ein Semikolon zu viel. Fehlt vorher eine „)“?'); continue; }
+      if (k.k === ')') break;
+      throw new FF('In WENN(…) fehlt zwischen zwei Teilen ein Semikolon „;“.');
+    }
+    if (args.length < 3) throw new FF(args.length === 1 ? 'WENN braucht drei Teile: Prüfung; Dann_Wert; Sonst_Wert.' : 'Der Sonst_Wert (der dritte Teil von WENN) fehlt.');
+    return {k:'wenn', p:args[0], d:args[1], s:args[2]};
+  }
+}
+// Vergleich nach Excel-Regeln: Zahl < Text < Wahrheitswert, Text ohne Groß/Klein
+const rang = v => v.t === 'num' ? 1 : v.t === 'str' ? 2 : 3;
+function vgl(a, b){
+  if (rang(a) !== rang(b)) return rang(a) - rang(b);
+  if (a.t === 'str'){ const x = a.v.toLowerCase(), y = b.v.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; }
+  if (a.t === 'bool') return (a.v ? 1 : 0) - (b.v ? 1 : 0);
+  return Math.abs(a.v - b.v) < 1e-9 ? 0 : a.v - b.v;
+}
+const opTest = (op, c) => ({'=':c === 0, '<>':c !== 0, '<':c < 0, '<=':c <= 0, '>':c > 0, '>=':c >= 0})[op];
+function ev(n, env){
+  if (n.k === 'lit') return n.v;
+  if (n.k === 'ref') return env[n.v] || {t:'num', v:0};
+  if (n.k === 'cmp'){ const a = ev(n.a, env), b = ev(n.b, env); if (a.t === 'err') return a; if (b.t === 'err') return b; return {t:'bool', v:opTest(n.op, vgl(a, b))}; }
+  const c = ev(n.p, env); if (c.t === 'err') return c;
+  const b = c.t === 'bool' ? c.v : c.t === 'num' ? c.v !== 0 : null;
+  return b === null ? {t:'err', v:'#WERT!'} : ev(b ? n.d : n.s, env);
+}
+const gleich = (a, b) => a.t === b.t && (a.t === 'num' ? Math.abs(a.v - b.v) < 1e-9 : a.v === b.v);
+const zahlTxt = x => String(+x.toFixed(10)).replace('.', ',');
+const wertTxt = v => v.t === 'num' ? zahlTxt(v.v) : v.t === 'str' ? '"' + v.v + '"' : v.t === 'err' ? v.v : v.v ? 'WAHR' : 'FALSCH';
+function fmt(n){
+  if (n.k === 'lit') return n.v.t === 'str' ? '"' + n.v.v.replace(/"/g, '""') + '"' : wertTxt(n.v);
+  if (n.k === 'ref') return n.v;
+  if (n.k === 'cmp') return fmt(n.a) + n.op + fmt(n.b);
+  return `WENN(${fmt(n.p)};${fmt(n.d)};${fmt(n.s)})`;
+}
+const bedText = n => n.k === 'cmp' ? `${fmt(n.a)} ${n.op} ${fmt(n.b)}` : fmt(n);
+const product = arrs => arrs.reduce((acc, a) => acc.flatMap(x => a.map(y => [...x, y])), [[]]);
+// WENN-Knoten der Lösung in Vorordnung: Nummer (Farbe) und Pfad ('' = außen, 'd' = im Dann_Wert, 's' = im Sonst_Wert …)
+function knoten(ast){
+  const L = [], P = {};
+  (function g(n, pfad){ if (n.k !== 'wenn') return; n.i = L.length; P[pfad] = n.i; L.push({n, pfad}); g(n.d, pfad + 'd'); g(n.s, pfad + 's'); })(ast, '');
+  return {L, P};
+}
+// WENN-Funktionen einer Schülerformel nach ihrer Stelle einfärben (Stelle wie im Struktogramm = gleiche Farbe)
+function faerbe(n, P, pfad = ''){ if (n.k !== 'wenn') return n; n.i = P[pfad]; faerbe(n.d, P, pfad + 'd'); faerbe(n.s, P, pfad + 's'); return n; }
+const farbe = i => i == null ? 'var(--muted)' : `var(--w${i % 5 + 1})`;
+const blaetter = n => n.k === 'wenn' ? blaetter(n.d) + blaetter(n.s) : 1;
+
+/* ================= Darstellung: Struktogramm, Formel, Tabellen ================= */
+// o = {aus (Zelle des Ergebnisses), fall (Testwerte → Weg grün), slot(pfad, 'b' | 'a') → HTML statt Text}
+function strukto(ast, o = {}){
+  return `<div class="sg-rahmen"><div class="sg">${sgK(ast, '', o, true)}</div></div>`;
+}
+function sgK(n, pfad, o, an){
+  if (n.k !== 'wenn') return `<div class="sg-a${o.fall && an ? ' an' : ''}">${o.aus} = ${o.slot ? o.slot(pfad, 'a') : `<b>${esc(fmt(n))}</b>`}</div>`;
+  const l = blaetter(n.d), r = blaetter(n.s), x = 100 * l / (l + r);
+  let w = null; if (o.fall && an){ const c = ev(n.p, o.fall); w = c.t === 'bool' ? c.v : null; }
+  const pad = x > 50 ? `padding-left:${2 * x - 100}%` : `padding-right:${100 - 2 * x}%`;
+  return `<div class="sg-v" style="--wc:${farbe(n.i)}"><div class="sg-kopf"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,0 ${x},100 100,0"/></svg>`
+    + `<div class="sg-b" style="${pad}">${o.slot ? o.slot(pfad, 'b') : `<span class="sg-bt">${esc(bedText(n.p))}</span>`}</div>`
+    + `<span class="sg-w${w === true ? ' an' : ''}">wahr</span><span class="sg-f${w === false ? ' an' : ''}">falsch</span></div>`
+    + `<div class="sg-zw" style="grid-template-columns:${l}fr ${r}fr"><div>${sgK(n.d, pfad + 'd', o, an && w === true)}</div><div>${sgK(n.s, pfad + 's', o, an && w === false)}</div></div></div>`;
+}
+// Formel farbig: jede WENN-Funktion in der Farbe ihrer Verzweigung; fall → nicht genommene Zweige blass
+function formelHTML(n, fall, oben = true){
+  if (n.k !== 'wenn') return esc(fmt(n));
+  const st = ` style="--wc:${farbe(n.i)}"`;
+  let w = null; if (fall){ const c = ev(n.p, fall); w = c.t === 'bool' ? c.v : null; }
+  const teil = (x, aus) => `<span class="${aus ? 'aus' : ''}">${formelHTML(x, aus ? null : fall, false)}</span>`;
+  return (oben ? '=' : '') + `<span class="fw"${st}>WENN(</span><span class="ft-p"${st}>${esc(fmt(n.p))}</span><span class="fw"${st}>;</span>`
+    + teil(n.d, fall && w === false) + `<span class="fw"${st}>;</span>` + teil(n.s, fall && w === true) + `<span class="fw"${st}>)</span>`;
+}
+const spalte = c => c.replace(/\d+/, '');
+function gridHTML(sz, ergebnis){
+  const Z = sz.zellen, cols = [...(sz.a ? ['A'] : []), ...Z.map(z => spalte(z.c)), spalte(sz.aus.c)];
+  const zeig = (z, v) => v.t === 'num' ? v.v.toLocaleString('de-DE') : esc(v.v);
+  return `<div class="wb-tabw"><table class="wb-grid"><tr><th></th>${cols.map(c => `<th>${c}</th>`).join('')}</tr>`
+    + `<tr class="k"><th>1</th>${sz.a ? `<td>${esc(sz.a[0])}</td>` : ''}${Z.map(z => `<td>${esc(z.kopf)}</td>`).join('')}<td>${esc(sz.aus.kopf)}</td></tr>`
+    + `<tr><th>2</th>${sz.a ? `<td>${esc(sz.a[1])}</td>` : ''}${Z.map(z => `<td>${zeig(z, sz.bsp[z.c])}</td>`).join('')}<td class="fx">${ergebnis ? esc(ergebnis.t === 'str' ? ergebnis.v : wertTxt(ergebnis)) : ''}</td></tr></table></div>`;
+}
+const regelHTML = (kopf, zeilen) => `<div class="wb-tabw"><table class="wb-regel"><tr>${kopf.map(k => `<th>${esc(k)}</th>`).join('')}</tr>${zeilen.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+
+/* ================= Szenario = Situation + Musterlösung ================= */
+// def = {einl (HTML), a: ['Name', 'Lena'] (Spalte A), zellen: [{c:'B2', kopf, bsp (Zahl oder Text), andere: [Texte für Tests]}],
+//        aus: {c, kopf}, regel (HTML), sol: '=WENN(…)'}
+function SZ(def){
+  const ast = parse(def.sol), {L, P} = knoten(ast);
+  const bsp = {}; def.zellen.forEach(z => { bsp[z.c] = typeof z.bsp === 'number' ? {t:'num', v:z.bsp} : {t:'str', v:z.bsp}; });
+  return Object.assign({}, def, {ast, L, P, bsp, tests:testsFuer(ast, def.zellen)});
+}
+// Testwerte: rund um jede Grenze (Grenze − 1, Grenze, Grenze + 1), weit darunter/darüber; Text: jeder geprüfte Wert und andere
+function testsFuer(ast, zellen){
+  const K = {}; zellen.forEach(z => { K[z.c] = []; });
+  (function g(n){
+    if (n.k === 'wenn'){ g(n.p); g(n.d); g(n.s); }
+    else if (n.k === 'cmp' && n.a.k === 'ref' && n.b.k === 'lit' && K[n.a.v]) K[n.a.v].push(n.b.v);
+  })(ast);
+  const listen = zellen.map(z => {
+    if (typeof z.bsp !== 'number'){
+      const s = new Map(); [...K[z.c], ...(z.andere || []).map(v => ({t:'str', v}))].forEach(v => s.set(v.v.toLowerCase(), v));
+      return [...s.values()];
+    }
+    const st = z.step || 1, xs = K[z.c].map(v => v.v), out = new Set([z.bsp]);
+    xs.forEach(x => [x - st, x, x + st].forEach(v => out.add(Math.max(0, +v.toFixed(4)))));
+    if (xs.length){ out.add(Math.max(0, Math.min(...xs) - 10 * st)); out.add(Math.max(...xs) + 10 * st); }
+    return [...out].sort((p, q) => p - q).map(v => ({t:'num', v}));
+  });
+  return product(listen).map(vs => Object.fromEntries(zellen.map((z, i) => [z.c, vs[i]])));
+}
+const einlHTML = sz => `<div class="mt">Situation</div>${sz.einl ? `<p>${sz.einl}</p>` : ''}${sz.regel || ''}`;
+
+/* ================= Aufgabentyp „wennbaum“ ================= */
+const UMKEHR = {'>=':'<=', '>':'<', '<':'>', '<=':'>=', '=':'<>', '<>':'='};
+const FRAGE = {
+  gross:'Schiebe die WENN-Blöcke so ineinander, dass die Formel zum Struktogramm passt. Die Farben helfen dir.',
+  mittel:'Baue die Formel nach dem Struktogramm: WENN-Hüllen, Prüfungen und Werte an die richtige Stelle ziehen. Eine Hülle bekommt die Farbe der Verzweigung, an deren Stelle sie steht.',
+  klein:'Baue die Formel aus kleinen Blöcken: Jede Prüfung besteht aus Zelle, Vergleichszeichen und Wert.',
+  strukto:'Vervollständige das Struktogramm: Ziehe die Prüfungen und Ergebnisse an die richtige Stelle.'
+};
+function T(sz, modus, o = {}){
+  return Object.assign({typ:'wennbaum', sz, modus, hilfe:o.hilfe !== false, strukto:o.strukto !== false, ablenker:!!o.ablenker,
+    material:einlHTML(sz),
+    frage:FRAGE[modus] || (o.hilfe !== false ? `Schreibe die Formel für <b>${sz.aus.c}</b>. Die Farben in der Vorschau zeigen, zu welcher Verzweigung du gerade schreibst.` : `Schreibe die Formel für <b>${sz.aus.c}</b>.`)},
+    o.nr ? {nr:o.nr} : {}, o.frage ? {frage:o.frage} : {});
+}
+// Bausteine anlegen
+function zustand(a){
+  const z = {b:{}, in:{}, ord:[], wahl:null, text:'', n:0, fall:null};
+  const mk = (k, x) => { const id = 'k' + (++z.n); z.b[id] = Object.assign({id, k}, x); z.ord.push(id); return id; };
+  const sz = a.sz, L = sz.L, M = a.modus;
+  const blattWerte = []; (function g(n){ if (n.k === 'wenn'){ g(n.d); g(n.s); } else blattWerte.push(fmt(n)); })(sz.ast);
+  const grenzW = L.map(x => fmt(x.n.p.b));
+  const extraWert = () => {   // Ablenker: eine Grenze als Ergebnis oder ein unbenutzter Wert
+    const frei = (sz.ablenkWerte || []).filter(w => !blattWerte.includes(w));
+    if (frei.length) return pick(frei);
+    if (M === 'klein') return null;   // Grenzen liegen hier schon als Werte im Vorrat
+    const g = grenzW.filter(w => !blattWerte.includes(w) && /^\d/.test(w));
+    return g.length ? pick(g) : null;
+  };
+  if (M === 'gross'){
+    L.forEach(({n}) => mk('ganz', {i:n.i, p:fmt(n.p), d:n.d.k === 'wenn' ? null : fmt(n.d), s:n.s.k === 'wenn' ? null : fmt(n.s)}));
+    if (a.ablenker){ const {n} = pick(L); mk('ganz', {i:n.i, p:fmt(n.p.a) + UMKEHR[n.p.op] + fmt(n.p.b), d:n.d.k === 'wenn' ? null : fmt(n.d), s:n.s.k === 'wenn' ? null : fmt(n.s)}); }
+  } else if (M === 'mittel' || M === 'klein'){
+    L.forEach(() => mk('wenn', {}));
+    if (a.ablenker) mk('wenn', {});
+    L.forEach(({n}) => {
+      if (M === 'mittel') mk('cond', {t:fmt(n.p)});
+      else { mk('zelle', {t:fmt(n.p.a)}); mk('op', {t:n.p.op}); mk('val', {t:fmt(n.p.b)}); }
+    });
+    blattWerte.forEach(w => mk('val', {t:w}));
+    if (a.ablenker){
+      const {n} = pick(L);
+      if (M === 'mittel') mk('cond', {t:fmt(n.p.a) + UMKEHR[n.p.op] + fmt(n.p.b)}); else mk('op', {t:UMKEHR[n.p.op]});
+      const w = extraWert(); if (w) mk('val', {t:w});
+    }
+  } else if (M === 'strukto'){
+    L.forEach(({n}) => mk('cond', {t:fmt(n.p)}));
+    blattWerte.forEach(w => mk('val', {t:w}));
+    const {n} = pick(L); mk('cond', {t:fmt(n.p.a) + UMKEHR[n.p.op] + fmt(n.p.b)});
+  }
+  z.ord = mischen(z.ord);
+  return z;
+}
+function passt(a, slot, b){
+  if (slot === 'root') return b.k === 'ganz' || b.k === 'wenn';
+  const [o, k] = slot.split(':');
+  if (o === 'b') return b.k === 'cond';
+  if (o === 'a') return b.k === 'val';
+  if (k === 'p') return b.k === 'cond';
+  if (k === 'pz') return b.k === 'zelle';
+  if (k === 'po') return b.k === 'op';
+  if (k === 'pw') return b.k === 'val';
+  return a.modus === 'gross' ? b.k === 'ganz' : b.k === 'wenn' || b.k === 'val';
+}
+const slotVon = (z, id) => Object.keys(z.in).find(k => z.in[k] === id) || null;
+function steckt(z, owner, id){   // liegt der Block owner in id (oder ist er id)?
+  for (let o = owner, n = 0; o && n < 50; n++){ if (o === id) return true; const s = slotVon(z, o); o = s ? s.split(':')[0] : null; }
+  return false;
+}
+function setze(a, z, id, slot){
+  const b = z.b[id]; if (!passt(a, slot, b)) return false;
+  if (steckt(z, slot.split(':')[0], id)) return false;
+  const alt = slotVon(z, id), da = z.in[slot];
+  if (da === id) return true;
+  if (alt) delete z.in[alt];
+  z.in[slot] = id;
+  if (da && alt && passt(a, alt, z.b[da]) && !steckt(z, alt.split(':')[0], da)) z.in[alt] = da;   // tauschen
+  z.fb = null; z.fall = null;
+  return true;
+}
+function raus(z, id){ const s = slotVon(z, id); if (s) delete z.in[s]; z.fb = null; z.fall = null; }
+
+function blkHTML(a, z, id, pfad){
+  const b = z.b[id], cls = 'wb-blk ' + b.k + (z.wahl === id ? ' gewaehlt' : '');
+  const sl = (k, ph, p) => slotHTML(a, z, id + ':' + k, ph, p);
+  if (b.k === 'ganz' || b.k === 'wenn'){
+    const ci = b.k === 'ganz' ? b.i : pfad == null ? null : a.sz.P[pfad];
+    const kind = k => pfad == null ? null : pfad + k;
+    const pr = b.k === 'ganz' ? `<span class="wb-p">${esc(b.p)}</span>` : a.modus === 'klein'
+      ? `<span class="wb-pk">${sl('pz', 'Zelle', null)}${sl('po', 'Zeichen', null)}${sl('pw', 'Wert', null)}</span>` : sl('p', 'Prüfung', null);
+    const teil = (k, ph) => b.k === 'ganz' && b[k] != null ? `<span class="wb-v">${esc(b[k])}</span>` : sl(k, ph, kind(k));
+    return `<div class="${cls}" data-blk="${id}" style="--wc:${farbe(ci)}"><span class="fw">WENN(</span>${pr}<span class="fw">;</span>${teil('d', 'Dann_Wert')}<span class="fw">;</span>${teil('s', 'Sonst_Wert')}<span class="fw">)</span></div>`;
+  }
+  return `<span class="${cls}" data-blk="${id}">${esc(b.t)}</span>`;
+}
+function slotHTML(a, z, key, ph, pfad){
+  const c = z.in[key];
+  return `<span class="wb-slot${c ? ' voll' : ''}" data-slot="${key}">${c ? blkHTML(a, z, c, pfad) : `<span class="ph">${ph}</span>`}</span>`;
+}
+// Formeltext aus den Blöcken (null = noch nicht alles gefüllt)
+function blkStr(a, z, id){
+  const b = z.b[id], sl = k => z.in[id + ':' + k] ? blkStr(a, z, z.in[id + ':' + k]) : null;
+  if (b.k === 'ganz'){ const d = b.d != null ? b.d : sl('d'), s = b.s != null ? b.s : sl('s'); return d == null || s == null ? null : `WENN(${b.p};${d};${s})`; }
+  if (b.k === 'wenn'){
+    const p = a.modus === 'klein' ? (sl('pz') && sl('po') && sl('pw') ? sl('pz') + sl('po') + sl('pw') : null) : sl('p');
+    const d = sl('d'), s = sl('s');
+    return p == null || d == null || s == null ? null : `WENN(${p};${d};${s})`;
+  }
+  return b.t;
+}
+function struktoStr(z, n, pfad){
+  if (n.k !== 'wenn'){ const c = z.in['a:' + pfad]; return c ? z.b[c].t : null; }
+  const c = z.in['b:' + pfad], d = struktoStr(z, n.d, pfad + 'd'), s = struktoStr(z, n.s, pfad + 's');
+  return !c || d == null || s == null ? null : `WENN(${z.b[c].t};${d};${s})`;
+}
+function quelle(a, z){
+  if (a.modus === 'text') return {src:z.text};
+  if (a.modus === 'strukto'){ const s = struktoStr(z, a.sz.ast, ''); return s ? {src:'=' + s} : {fehlt:'Es sind noch nicht alle Felder im Struktogramm gefüllt.'}; }
+  if (!z.in.root) return {fehlt:'Ziehe zuerst die äußere WENN-Funktion hinter das „=“.'};
+  const s = blkStr(a, z, z.in.root);
+  return s ? {src:'=' + s} : {fehlt:'Es sind noch nicht alle Felder gefüllt.'};
+}
+
+// Live-Vorschau beim Tippen: WENN( ; ; ) in der Farbe der Verzweigung, an deren Stelle sie steht; Ort des Cursors
+function liveHTML(a, src, caret){
+  const P = a.sz.P, toks = [], re = /"[^"]*"?|[A-Za-zÄÖÜäöüß$_][A-Za-zÄÖÜäöüß$_0-9]*|\d+(?:,\d*)?|<=|>=|<>|\s+|[\s\S]/g;
+  let m; while ((m = re.exec(src))) toks.push({v:m[0], s:m.index});
+  const st = []; let out = '', ort = null, zuviel = false;
+  const top = () => st[st.length - 1];
+  const merke = () => { const x = [...st].reverse().find(y => !y.plain); ort = x ? {pfad:x.pfad, i:x.i, arg:x.arg} : {aussen:true}; };
+  toks.forEach((tk, j) => {
+    if (ort === null && tk.s >= caret) merke();
+    let cls = '', ci = null;
+    const nx = toks.slice(j + 1).find(x => !/^\s+$/.test(x.v));
+    if (/^WENN$/i.test(tk.v) && nx && nx.v === '('){
+      const par = [...st].reverse().find(y => !y.plain);
+      const pfad = !par ? '' : par.pfad == null ? null : par.arg === 1 ? par.pfad + 'd' : par.arg === 2 ? par.pfad + 's' : null;
+      st.push({pfad, i:pfad == null ? null : P[pfad], arg:-1}); ci = top().i; cls = 'lw';
+    } else if (tk.v === '('){
+      if (top() && top().arg === -1){ top().arg = 0; ci = top().i; cls = 'lw'; } else st.push({plain:true});
+    } else if (tk.v === ';'){
+      const x = [...st].reverse().find(y => !y.plain); if (x && top() === x){ x.arg++; ci = x.i; cls = x.arg > 2 ? 'lzu' : 'lw'; }
+    } else if (tk.v === ')'){
+      if (st.length){ const x = st.pop(); if (!x.plain){ ci = x.i; cls = 'lw'; } } else { cls = 'lzu'; zuviel = true; }
+    }
+    out += cls ? `<span class="${cls}"${cls === 'lw' ? ` style="--wc:${farbe(ci)}"` : ''}>${esc(tk.v)}</span>` : esc(tk.v);
+  });
+  if (ort === null) merke();
+  const offen = st.filter(x => !x.plain).length;
+  let info = '';
+  if (ort && !ort.aussen && ort.arg >= 0 && ort.arg <= 2){
+    const teil = ['in der Prüfung', 'im Dann_Wert', 'im Sonst_Wert'][ort.arg];
+    info = ort.i != null ? `Cursor steht ${teil} der <span class="wb-chip" style="--wc:${farbe(ort.i)}"></span> WENN-Funktion (gleiche Farbe wie im Struktogramm).`
+      : `Cursor steht ${teil} einer WENN-Funktion, die es so im Struktogramm nicht gibt (grau).`;
+  }
+  const kl = zuviel ? 'Achtung: eine schließende Klammer zu viel (rot).' : offen ? `Noch offen: ${offen} ${offen === 1 ? 'Klammer' : 'Klammern'}.` : /WENN/i.test(src) ? 'Alle Klammern sind geschlossen.' : '';
+  return {html:out || '<span class="muted">Hier erscheint deine Formel in Farbe.</span>', info:[info, kl].filter(Boolean).join(' ')};
+}
+function live(ctx){
+  const el = ctx.el, inp = el.querySelector('.wb-text'), v = el.querySelector('.wb-live'), o = el.querySelector('.wb-ort');
+  if (!inp || !v) return;
+  const r = liveHTML(ctx.a, inp.value, inp.selectionStart == null ? inp.value.length : inp.selectionStart);
+  v.innerHTML = r.html; o.innerHTML = r.info;
+}
+
+function fallText(env, zellen){
+  const t = zellen.map(z => `in <b>${z.c}</b> <code>${esc(wertTxt(env[z.c]))}</code>`);
+  return t.length === 1 ? t[0] : t.slice(0, -1).join(', ') + ' und ' + t[t.length - 1];
+}
+function pruefen(a, z){
+  const knapp = a.modus === 'text' && !a.hilfe, q = quelle(a, z), sz = a.sz;
+  z.fall = null;
+  if (q.fehlt) return {ok:false, t:q.fehlt};
+  let ast;
+  try { ast = parse(q.src); }
+  catch (e){ if (!(e instanceof FF)) throw e; z.fokus = true; return {ok:false, t:knapp ? 'Die Formel enthält einen Fehler.' : esc(e.message)}; }
+  const rows = sz.tests.map(env => ({env, got:ev(ast, env), exp:ev(sz.ast, env)}));
+  const f = rows.find(r => !gleich(r.got, r.exp));
+  if (f){
+    z.fokus = true;
+    if (knapp) return {ok:false, t:'Die Formel ist gültig, liefert aber nicht in allen Fällen das richtige Ergebnis.'};
+    z.fall = f.env;
+    let h = `Die Formel ist gültig, aber das Ergebnis stimmt noch nicht in jedem Fall.<br>Wenn ${fallText(f.env, sz.zellen)} steht, liefert deine Formel <code>${esc(wertTxt(f.got))}</code> – richtig wäre <code>${esc(wertTxt(f.exp))}</code>.`;
+    if (f.got.t === 'str' && f.exp.t === 'str' && f.got.v.toLowerCase() === f.exp.v.toLowerCase()) h += '<br>Achte auf Groß- und Kleinschreibung.';
+    else if (f.got.t !== f.exp.t && wertTxt(f.got).replace(/"/g, '') === wertTxt(f.exp).replace(/"/g, '')) h += '<br>Achte darauf, ob eine Zahl oder ein Text herauskommen soll.';
+    if (a.strukto || a.modus !== 'text') h += '<br>Der richtige Weg ist im Struktogramm grün markiert. Denk daran: wahr → Dann_Wert, falsch → Sonst_Wert.';
+    return {ok:false, t:h};
+  }
+  z.ast = faerbe(ast, sz.P);
+  const norm = s => s.replace(/\s+/g, '').toUpperCase();
+  let h = `✓ <b>Richtig!</b><div class="wb-fcol">${formelHTML(z.ast)}</div>`;
+  if (norm(fmt(ast)) !== norm(fmt(sz.ast))) h += `<p class="wb-hilfe">Deine Lösung ist gleichwertig zur Musterlösung <code>=${esc(fmt(sz.ast))}</code>.</p>`;
+  if (!a.strukto) h += `<div class="wb-t">Das Struktogramm dazu</div>${strukto(sz.ast, {aus:sz.aus.c})}`;
+  if (!knapp) h += `<details class="cases"><summary>Alle ${rows.length} getesteten Fälle anzeigen</summary><table><tr>${sz.zellen.map(x => `<th>${x.c}</th>`).join('')}<th>${sz.aus.c}</th></tr>`
+    + rows.map(r => `<tr>${sz.zellen.map(x => `<td>${esc(wertTxt(r.env[x.c]))}</td>`).join('')}<td>${esc(wertTxt(r.got))}</td></tr>`).join('') + '</table></details>';
+  return {ok:true, t:h};
+}
+
+function html(a, z){
+  const sz = a.sz, M = a.modus, fertig = z.geloest;
+  let h = `<div class="wb-t">Tabelle</div>${gridHTML(sz, fertig && z.ast ? ev(z.ast, sz.bsp) : null)}`;
+  if (M === 'strukto'){
+    h += `<div class="wb-t">Struktogramm für ${sz.aus.c}</div><div class="${fertig ? 'wb-fertig' : ''}">${strukto(sz.ast, {aus:sz.aus.c, fall:z.fall,
+      slot:(pfad, k) => slotHTML(a, z, k + ':' + pfad, k === 'b' ? 'Prüfung' : 'Ergebnis', null)})}</div>`;
+  } else if (a.strukto) h += `<div class="wb-t">Struktogramm für ${sz.aus.c}</div>${strukto(sz.ast, {aus:sz.aus.c, fall:z.fall})}`;
+  if (M === 'text'){
+    h += `<div class="wb-t">Deine Formel für ${sz.aus.c}</div><input class="feld wb-text" type="text" value="${esc(z.text)}" placeholder="=WENN(…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Formel"${fertig ? ' readonly' : ''}>`;
+    if (a.hilfe && !fertig) h += '<div class="wb-live" aria-live="off"></div><div class="wb-ort"></div>';
+    return h;
+  }
+  if (M !== 'strukto') h += `<div class="wb-t">Deine Formel für ${sz.aus.c}</div><div class="wb-formel${fertig ? ' wb-fertig' : ''}"><span class="gl">=</span>${slotHTML(a, z, 'root', 'Hierher kommt die äußere WENN-Funktion', '')}</div>`;
+  if (!fertig){
+    const frei = z.ord.filter(id => !slotVon(z, id));
+    h += `<div class="wb-t">Bausteine</div><div class="wb-bank" data-bank="1">${frei.map(id => blkHTML(a, z, id, null)).join('') || '<span class="leer">Alle Bausteine sind verbaut. Zum Entfernen einen Baustein hierher ziehen.</span>'}</div>`
+      + '<p class="wb-hilfe">Ziehen – oder antippen: erst Baustein, dann Feld. Zurück: Baustein hierher ziehen oder antippen und dann hier tippen.</p>';
+  }
+  return h;
+}
+
+let WZ = null, nachZug = false;   // laufender Zug: {ctx, id, el, x, y, geist}
+function zielVon(ctx, x, y){
+  const e = document.elementFromPoint(x, y); if (!e || !ctx.el.contains(e)) return null;
+  const s = e.closest('[data-slot], [data-bank]'); if (!s) return null;
+  if (s.dataset.slot){   // auf einer Hülle (nicht in einem ihrer Felder) wird nichts ersetzt
+    const c = ctx.z.in[s.dataset.slot], ce = c && s.querySelector(`[data-blk="${c}"]`);
+    if (ce && (ctx.z.b[c].k === 'wenn' || ctx.z.b[c].k === 'ganz') && ce.contains(e)) return null;
+  }
+  return s;
+}
+Object.assign(Aufgaben.TYPEN, {wennbaum:{
+  zustand, html, pruefen,
+  nach(el, a, z){
+    const inp = el.querySelector('.wb-text');
+    if (inp && a.hilfe && !z.geloest) live(el._af || {el, a});
+    if (inp && z.fokus && !z.geloest){ z.fokus = false; inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  },
+  eingabe(ctx, t){
+    if (!t.matches('.wb-text')) return false;
+    ctx.z.text = t.value; if (ctx.a.hilfe) live(ctx);
+    return true;
+  },
+  klick(ctx, t){
+    const {a, z} = ctx; if (z.geloest || nachZug) return;
+    const el = t.closest('[data-slot], [data-blk], [data-bank]'); if (!el || !ctx.el.contains(el)) return;
+    if (el.dataset.blk){
+      const id = el.dataset.blk, b = z.b[id];
+      if (z.wahl && z.wahl !== id && b.k !== 'wenn' && b.k !== 'ganz'){ const s = slotVon(z, id); if (s && setze(a, z, z.wahl, s)){ z.wahl = null; return ctx.zeichne(); } }
+      z.wahl = z.wahl === id ? null : id; return ctx.zeichne();
+    }
+    if (el.dataset.slot && !z.wahl && !z.in[el.dataset.slot] && z.b[el.dataset.slot.split(':')[0]]){   // leeres Feld ohne Auswahl → seine Hülle auswählen
+      z.wahl = el.dataset.slot.split(':')[0]; return ctx.zeichne();
+    }
+    if (el.dataset.slot && z.wahl){
+      if (setze(a, z, z.wahl, el.dataset.slot)) z.wahl = null; else z.fb = {ok:false, t:'Dieser Baustein passt hier nicht hin.'};
+      return ctx.zeichne();
+    }
+    if (el.dataset.bank && z.wahl){ raus(z, z.wahl); z.wahl = null; ctx.zeichne(); }
+  },
+  zeiger(ctx, e){
+    const z = ctx.z;
+    if (e.type === 'pointerdown'){
+      if (z.geloest || e.button > 0) return false;
+      const b = e.target.closest('[data-blk]'); if (!b || !ctx.el.contains(b)) return false;
+      WZ = {id:b.dataset.blk, el:b, x:e.clientX, y:e.clientY, geist:null};
+      e.preventDefault();   // sonst markiert der Browser beim Ziehen Text
+      return true;
+    }
+    if (!WZ) return;
+    if (e.type === 'pointermove'){
+      if (!WZ.geist){
+        if (Math.hypot(e.clientX - WZ.x, e.clientY - WZ.y) < 6) return;
+        const r = WZ.el.getBoundingClientRect();
+        WZ.dx = WZ.x - r.left; WZ.dy = WZ.y - r.top;
+        WZ.geist = WZ.el.cloneNode(true); WZ.geist.classList.add('wb-geist'); WZ.geist.classList.remove('gewaehlt');
+        WZ.geist.style.width = r.width + 'px'; document.body.appendChild(WZ.geist); WZ.el.classList.add('quelle');
+      }
+      e.preventDefault();
+      WZ.geist.style.left = (e.clientX - WZ.dx) + 'px'; WZ.geist.style.top = (e.clientY - WZ.dy) + 'px';
+      ctx.el.querySelectorAll('.ziel').forEach(x => x.classList.remove('ziel'));
+      const s = zielVon(ctx, e.clientX, e.clientY);
+      if (s && (s.dataset.bank || passt(ctx.a, s.dataset.slot, z.b[WZ.id]))) s.classList.add('ziel');
+      return;
+    }
+    const g = WZ; WZ = null;
+    if (!g.geist) return;
+    g.geist.remove(); nachZug = true; setTimeout(() => { nachZug = false; }, 0);
+    if (e.type === 'pointerup'){
+      const s = zielVon(ctx, e.clientX, e.clientY);
+      if (s && s.dataset.bank) raus(z, g.id);
+      else if (s && !setze(ctx.a, z, g.id, s.dataset.slot)) z.fb = {ok:false, t:'Dieser Baustein passt hier nicht hin.'};
+      z.wahl = null;
+    }
+    ctx.zeichne();
+  }
+}});
+// Cursor im Freitext bewegt → Hinweis „Cursor steht im …“ nachziehen
+['keyup', 'click'].forEach(n => document.addEventListener(n, e => {
+  const t = e.target; if (!t.matches || !t.matches('.wb-text')) return;
+  const w = t.closest('.af'); if (w && w._af && w._af.a.hilfe) live(w._af);
+}));
+
+/* ================= Probier's aus (Erarbeitung) ================= */
+// Eingabe für jede Zelle → Weg im Struktogramm grün, nicht genommene Teile der Formel blass
+function demoHTML(sz, werte){
+  return `<div class="demo" data-demo="1"><div class="ein">Probier's aus: ${sz.zellen.map(z => typeof z.bsp === 'number'
+    ? `<label>${esc(z.kopf)} (${z.c}) <input class="feld" type="number" data-z="${z.c}" value="${werte && werte[z.c] != null ? werte[z.c] : z.bsp}"></label>`
+    : `<label>${esc(z.kopf)} (${z.c}) <select class="feld" data-z="${z.c}">${[z.bsp, ...(z.andere || [])].map(v => `<option${werte && werte[z.c] === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join(' ')}</div>`
+    + '<div class="sgbox"></div><div class="wb-fcol fbox"></div><p class="erg"></p></div>';
+}
+function demoStart(root, sz){
+  root.querySelectorAll('[data-demo]').forEach(d => {
+    const zeichne = () => {
+      const env = {};
+      d.querySelectorAll('[data-z]').forEach(i => { env[i.dataset.z] = i.tagName === 'SELECT' ? {t:'str', v:i.value} : {t:'num', v:parseFloat(i.value) || 0}; });
+      const r = ev(sz.ast, env);
+      d.querySelector('.sgbox').innerHTML = strukto(sz.ast, {aus:sz.aus.c, fall:env});
+      d.querySelector('.fbox').innerHTML = formelHTML(sz.ast, env);
+      d.querySelector('.erg').innerHTML = `Ergebnis in ${sz.aus.c}: <code>${esc(r.t === 'str' ? r.v : wertTxt(r))}</code>`;
+    };
+    d.addEventListener('input', zeichne); zeichne();
+  });
+}
+
+/* ================= Feste Situationen (Erarbeitung, Übung) ================= */
+const URKUNDE = {einl:'Bei den Bundesjugendspielen hängt die Urkunde von der Punktzahl ab.', a:['Name', 'Lena'],
+  zellen:[{c:'B2', kopf:'Punkte', bsp:1050}], aus:{c:'C2', kopf:'Urkunde'},
+  regel:regelHTML(['Punkte', 'Urkunde'], [['ab 1.200', 'Ehrenurkunde'], ['900 bis unter 1.200', 'Siegerurkunde'], ['unter 900', 'Teilnahmeurkunde']])};
+const E_URK = SZ(Object.assign({sol:'=WENN(B2>=1200;"Ehrenurkunde";WENN(B2>=900;"Siegerurkunde";"Teilnahmeurkunde"))'}, URKUNDE));
+const E_URK_FALSCH = SZ(Object.assign({sol:'=WENN(B2>=900;"Siegerurkunde";WENN(B2>=1200;"Ehrenurkunde";"Teilnahmeurkunde"))'}, URKUNDE));
+const E_URK_AUF = SZ(Object.assign({sol:'=WENN(B2<900;"Teilnahmeurkunde";WENN(B2<1200;"Siegerurkunde";"Ehrenurkunde"))'}, URKUNDE));
+const E_VERSAND = SZ({einl:'Ein Online-Shop staffelt die Versandkosten nach dem Bestellwert. Zahlen trägst du ohne €-Zeichen ein.', a:['Bestellung', 'B-1041'],
+  zellen:[{c:'B2', kopf:'Bestellwert in €', bsp:35}], aus:{c:'C2', kopf:'Versandkosten in €'},
+  regel:regelHTML(['Bestellwert', 'Versandkosten'], [['unter 20 €', '4,95 €'], ['20 € bis unter 50 €', '2,95 €'], ['ab 50 €', '0,00 €']]),
+  sol:'=WENN(B2>=50;0;WENN(B2>=20;2,95;4,95))'});
+const E_KINO = SZ({einl:'Im Kino richtet sich der Eintritt nach dem Alter. Hier wird von unten geprüft.', a:['Name', 'Mia'],
+  zellen:[{c:'B2', kopf:'Alter', bsp:11}], aus:{c:'C2', kopf:'Eintritt in €'},
+  regel:regelHTML(['Alter', 'Eintritt'], [['unter 6 Jahre', '0,00 €'], ['6 bis unter 14 Jahre', '5,00 €'], ['ab 14 Jahre', '8,00 €']]),
+  sol:'=WENN(B2<6;0;WENN(B2<14;5;8))'});
+const E_LAND = SZ({einl:'Der Shop liefert auch ins Ausland. Nur in Deutschland hängt der Versand vom Bestellwert ab.', a:['Bestellung', 'B-2207'],
+  zellen:[{c:'B2', kopf:'Land', bsp:'Deutschland', andere:['Österreich']}, {c:'C2', kopf:'Bestellwert in €', bsp:42}], aus:{c:'D2', kopf:'Versandkosten in €'},
+  regel:regelHTML(['Land', 'Bestellwert', 'Versandkosten'], [['Deutschland', 'ab 50 €', '0,00 €'], ['Deutschland', 'unter 50 €', '4,95 €'], ['anderes Land', 'beliebig', '14,95 €']]),
+  sol:'=WENN(B2="Deutschland";WENN(C2>=50;0;4,95);14,95)'});
+const E_RABATT = SZ({einl:'Ein Großhändler gewährt Mengenrabatt.', a:['Artikel', 'Ordner'],
+  zellen:[{c:'B2', kopf:'Menge in Stück', bsp:120}], aus:{c:'C2', kopf:'Rabatt in %'},
+  regel:regelHTML(['Menge', 'Rabatt'], [['ab 200 Stück', '15 %'], ['100 bis unter 200 Stück', '10 %'], ['50 bis unter 100 Stück', '5 %'], ['unter 50 Stück', '0 %']]),
+  sol:'=WENN(B2>=200;15;WENN(B2>=100;10;WENN(B2>=50;5;0)))', ablenkWerte:['20']});
+const E_FREIBAD = SZ({einl:'Im Freibad zahlen Vereinsmitglieder weniger. Kinder und Jugendliche unter 18 Jahren zahlen in beiden Gruppen weniger.', a:['Name', 'Ben'],
+  zellen:[{c:'B2', kopf:'Mitglied', bsp:'ja', andere:['nein']}, {c:'C2', kopf:'Alter', bsp:15}], aus:{c:'D2', kopf:'Eintritt in €'},
+  regel:regelHTML(['Mitglied', 'Alter', 'Eintritt'], [['ja', 'unter 18', '2,00 €'], ['ja', 'ab 18', '3,00 €'], ['nein', 'unter 18', '4,00 €'], ['nein', 'ab 18', '6,00 €']]),
+  sol:'=WENN(B2="ja";WENN(C2<18;2;3);WENN(C2<18;4;6))'});
+// Übung
+const U = {
+  lager:SZ({einl:'Ein Lagerprogramm zeigt an, ob ein Artikel nachbestellt werden muss.', a:['Artikel', 'Druckerpapier'],
+    zellen:[{c:'B2', kopf:'Bestand in Stück', bsp:35}], aus:{c:'C2', kopf:'Hinweis'},
+    regel:regelHTML(['Bestand', 'Hinweis'], [['unter 20 Stück', 'nachbestellen'], ['20 bis unter 50 Stück', 'beobachten'], ['ab 50 Stück', 'ausreichend']]),
+    sol:'=WENN(B2<20;"nachbestellen";WENN(B2<50;"beobachten";"ausreichend"))'}),
+  wetter:SZ({einl:'Eine Wetter-App beschreibt die Temperatur mit einem Wort.', a:['Stadt', 'Passau'],
+    zellen:[{c:'B2', kopf:'Temperatur in °C', bsp:24}], aus:{c:'C2', kopf:'Beschreibung'},
+    regel:regelHTML(['Temperatur', 'Beschreibung'], [['über 30 °C', 'heiß'], ['über 20 °C bis 30 °C', 'warm'], ['über 10 °C bis 20 °C', 'mild'], ['bis 10 °C', 'kalt']]),
+    sol:'=WENN(B2>30;"heiß";WENN(B2>20;"warm";WENN(B2>10;"mild";"kalt")))'}),
+  bonus:SZ({einl:'Die Mitarbeiter im Vertrieb bekommen einen Bonus je nach Jahresumsatz.', a:['Mitarbeiter', 'Herr Kaya'],
+    zellen:[{c:'B2', kopf:'Umsatz in €', bsp:42000}], aus:{c:'C2', kopf:'Bonus in €'},
+    regel:regelHTML(['Umsatz', 'Bonus'], [['ab 50.000 €', '1.000 €'], ['30.000 € bis unter 50.000 €', '500 €'], ['unter 30.000 €', '0 €']]),
+    sol:'=WENN(B2>=50000;1000;WENN(B2>=30000;500;0))'}),
+  kunde:SZ({einl:'Ein Großhändler gibt nur Stammkunden Mengenrabatt.', a:['Bestellung', 'B-3310'],
+    zellen:[{c:'B2', kopf:'Kundenart', bsp:'Stammkunde', andere:['Neukunde']}, {c:'C2', kopf:'Menge in Stück', bsp:80}], aus:{c:'D2', kopf:'Rabatt in %'},
+    regel:regelHTML(['Kundenart', 'Menge', 'Rabatt'], [['Stammkunde', 'ab 100 Stück', '10 %'], ['Stammkunde', 'unter 100 Stück', '5 %'], ['Neukunde', 'beliebig', '0 %']]),
+    sol:'=WENN(B2="Stammkunde";WENN(C2>=100;10;5);0)'}),
+  status:SZ({einl:'Ein Bonusprogramm vergibt je nach Punkten einen Kundenstatus.', a:['Kunde', 'Frau Huber'],
+    zellen:[{c:'B2', kopf:'Bonuspunkte', bsp:3200}], aus:{c:'C2', kopf:'Status'},
+    regel:regelHTML(['Bonuspunkte', 'Status'], [['ab 5.000', 'Gold'], ['2.000 bis unter 5.000', 'Silber'], ['unter 2.000', 'Basis']]),
+    sol:'=WENN(B2>=5000;"Gold";WENN(B2>=2000;"Silber";"Basis"))', ablenkWerte:['"Platin"']}),
+  versand4:SZ({einl:'Der Online-Shop hat seine Versandkosten neu gestaffelt.', a:['Bestellung', 'B-1187'],
+    zellen:[{c:'B2', kopf:'Bestellwert in €', bsp:64}], aus:{c:'C2', kopf:'Versandkosten in €'},
+    regel:regelHTML(['Bestellwert', 'Versandkosten'], [['ab 100 €', '0,00 €'], ['50 € bis unter 100 €', '2,95 €'], ['20 € bis unter 50 €', '4,95 €'], ['unter 20 €', '6,95 €']]),
+    sol:'=WENN(B2>=100;0;WENN(B2>=50;2,95;WENN(B2>=20;4,95;6,95)))'}),
+  kinotag:SZ({einl:'Am Kinotag (Dienstag) zahlen alle 5 €. An den anderen Tagen hängt der Eintritt vom Alter ab.', a:['Name', 'Jonas'],
+    zellen:[{c:'B2', kopf:'Tag', bsp:'Freitag', andere:['Dienstag', 'Samstag']}, {c:'C2', kopf:'Alter', bsp:13}], aus:{c:'D2', kopf:'Eintritt in €'},
+    regel:regelHTML(['Tag', 'Alter', 'Eintritt'], [['Dienstag', 'beliebig', '5,00 €'], ['anderer Tag', 'unter 14', '6,00 €'], ['anderer Tag', 'ab 14', '9,00 €']]),
+    sol:'=WENN(B2="Dienstag";5;WENN(C2<14;6;9))'}),
+  pruefung:SZ({einl:'Bei einer Prüfung entscheidet der erreichte Anteil der Punkte über das Ergebnis.', a:['Name', 'Can'],
+    zellen:[{c:'B2', kopf:'Punkte in %', bsp:78}], aus:{c:'C2', kopf:'Ergebnis'},
+    regel:regelHTML(['Punkte', 'Ergebnis'], [['ab 90 %', 'mit Auszeichnung'], ['75 % bis unter 90 %', 'gut bestanden'], ['50 % bis unter 75 %', 'bestanden'], ['unter 50 %', 'nicht bestanden']]),
+    sol:'=WENN(B2>=90;"mit Auszeichnung";WENN(B2>=75;"gut bestanden";WENN(B2>=50;"bestanden";"nicht bestanden")))'}),
+  parken:SZ({einl:'Ein Parkhaus berechnet die Gebühr so: Bis zu einer Stunde ist das Parken kostenlos. Wer länger als eine Stunde, aber höchstens drei Stunden parkt, zahlt 2 €. Bei mehr als drei Stunden kostet es 5 €.', a:['Kennzeichen', 'PA-XY 12'],
+    zellen:[{c:'B2', kopf:'Parkdauer in Stunden', bsp:2}], aus:{c:'C2', kopf:'Gebühr in €'},
+    sol:'=WENN(B2<=1;0;WENN(B2<=3;2;5))'}),
+  rad:SZ({einl:'Ein Fahrradverleih rechnet so ab: Vereinsmitglieder zahlen bis einschließlich 2 Stunden Leihdauer 3 €, bei längerer Leihdauer 5 €. Alle anderen zahlen bis einschließlich 2 Stunden 6 €, sonst 10 €. In B2 steht „ja“ oder „nein“.', a:['Name', 'Elif'],
+    zellen:[{c:'B2', kopf:'Mitglied', bsp:'nein', andere:['ja']}, {c:'C2', kopf:'Leihdauer in Stunden', bsp:3}], aus:{c:'D2', kopf:'Preis in €'},
+    sol:'=WENN(B2="ja";WENN(C2<=2;3;5);WENN(C2<=2;6;10))'})
+};
+
+/* ================= Erarbeitung ================= */
+const FARBEN_TXT = '<span class="wb-chip" style="--wc:var(--w1)"></span> blau, <span class="wb-chip" style="--wc:var(--w2)"></span> orange, <span class="wb-chip" style="--wc:var(--w3)"></span> lila';
+const SCHRITTE = [
+  {id:'start', kurz:'1 Start', titel:'Drei Urkunden', html:`<h2>Drei Urkunden – eine WENN-Funktion reicht nicht</h2>
+    <div class="info"><p>Eine WENN-Funktion hat genau <b>zwei Ausgänge</b>: Dann_Wert und Sonst_Wert. Bei den Bundesjugendspielen gibt es aber <b>drei</b> Urkunden.</p>
+    <p>Die Lösung: Ist die erste Prüfung falsch, stellen wir im Sonst-Zweig <b>eine zweite Frage</b>. Im Struktogramm steht dann eine Verzweigung in der anderen.</p></div>
+    ${URKUNDE.regel}${demoHTML(E_URK)}
+    <p>Jede Verzweigung hat ihre eigene Farbe (${FARBEN_TXT} …). Ändere die Punkte und beobachte, welcher Weg grün wird.</p>`,
+    nach:el => demoStart(el, E_URK),
+    aufgaben:[
+      {typ:'mc', nr:'1.1', frage:'Lena hat 1.050 Punkte. Welchen Weg nimmt sie im Struktogramm?', options:['Blaue Prüfung falsch, orange Prüfung wahr → Siegerurkunde', 'Blaue Prüfung wahr → Ehrenurkunde', 'Blaue und orange Prüfung falsch → Teilnahmeurkunde'], correct:[0],
+        why:{1:'1.050 ist kleiner als 1.200 – die blaue Prüfung ist falsch.', 2:'1.050 ist mindestens 900 – die orange Prüfung ist wahr.'}},
+      {typ:'mc', nr:'1.2', frage:'Es gibt <b>vier</b> verschiedene Ergebnisse. Wie viele Verzweigungen (WENN-Funktionen) brauchst du?', options:['2', '3', '4'], correct:[1],
+        why:{0:'Zwei WENN-Funktionen unterscheiden nur drei Fälle.', 2:'Der letzte Fall bleibt als Sonst_Wert übrig – dafür braucht man keine eigene Prüfung.'}, after:'Merke: <b>n Ergebnisse → n − 1 WENN-Funktionen.</b>'}]},
+  {id:'formel', kurz:'2 Formel', titel:'Vom Struktogramm zur Formel', html:`<h2>Vom Struktogramm zur Formel</h2>
+    <div class="info"><p>Jede Verzweigung wird zu einer WENN-Funktion – in derselben Farbe. Links (wahr) steht der <b>Dann_Wert</b>, rechts (falsch) der <b>Sonst_Wert</b>.</p>
+    <p>Die orange Verzweigung steht im falsch-Zweig der blauen. Darum steht die orange WENN-Funktion als <b>Sonst_Wert</b> in der blauen:</p></div>
+    <div class="wb-fcol">${formelHTML(E_URK.ast)}</div>
+    <div class="merk"><div class="mt">Merke</div><p>Die innere WENN-Funktion schreibt man <b>ohne „=“</b>. Das „=“ steht nur einmal ganz am Anfang.</p></div>
+    ${demoHTML(E_URK, {B2:1300})}`,
+    nach:el => demoStart(el, E_URK),
+    aufgaben:[T(E_URK, 'gross', {nr:'2.1'})]},
+  {id:'klammern', kurz:'3 Klammern', titel:'Klammern zählen', html:`<h2>Klammern zählen</h2>
+    <div class="info"><p>Jede WENN-Funktion öffnet eine Klammer und braucht <b>ihre eigene schließende Klammer</b>. Die innere WENN-Funktion ist zuerst fertig, deshalb stehen am Ende zwei Klammern:</p></div>
+    <div class="wb-fcol">=<span class="fw" style="--wc:var(--w1)">WENN(</span>…;…;<span class="fw" style="--wc:var(--w2)">WENN(</span>…;…;…<span class="fw" style="--wc:var(--w2)">)</span><span class="fw" style="--wc:var(--w1)">)</span></div>
+    <p>Zwischen den drei Teilen einer WENN-Funktion steht jeweils ein Semikolon. Jede Farbe kommt also so vor: <code>WENN(</code> … <code>;</code> … <code>;</code> … <code>)</code>.</p>`,
+    aufgaben:[
+      {typ:'mc', nr:'3.1', frage:'Eine Formel enthält drei ineinander verschachtelte WENN-Funktionen. Wie viele schließende Klammern stehen am Ende?', options:['1', '2', '3'], correct:[2], why:{0:'Jede WENN-Funktion braucht ihre eigene Klammer.', 1:'Es sind drei WENN-Funktionen – also drei Klammern.'}},
+      T(E_VERSAND, 'mittel', {nr:'3.2'})]},
+  {id:'reihenfolge', kurz:'4 Reihenfolge', titel:'Die Reihenfolge der Prüfungen', html:`<h2>Die Reihenfolge der Prüfungen</h2>
+    <div class="info"><p>Ben hat dieses Struktogramm gebaut. Gib <b>1300</b> Punkte ein: Er bekommt nur eine Siegerurkunde! Weil schon die erste Prüfung (≥ 900) wahr ist, kommt die Ehrenurkunde nie an die Reihe.</p></div>
+    ${demoHTML(E_URK_FALSCH, {B2:1300})}
+    <div class="merk"><div class="mt">Merke</div><p>Bei Staffeln prüft man <b>von einem Ende her</b>: entweder von oben mit <code>&gt;=</code> (größte Grenze zuerst) oder von unten mit <code>&lt;</code> (kleinste Grenze zuerst).</p></div>`,
+    nach:el => demoStart(el, E_URK_FALSCH),
+    aufgaben:[
+      {typ:'mc', nr:'4.1', mono:true, frage:'Welche Formeln vergeben die Urkunden richtig? (ab 1.200 Ehrenurkunde, ab 900 Siegerurkunde, sonst Teilnahmeurkunde)', options:[
+        '=WENN(B2>=1200;"Ehrenurkunde";WENN(B2>=900;"Siegerurkunde";"Teilnahmeurkunde"))',
+        '=WENN(B2<900;"Teilnahmeurkunde";WENN(B2<1200;"Siegerurkunde";"Ehrenurkunde"))',
+        '=WENN(B2>=900;"Siegerurkunde";WENN(B2>=1200;"Ehrenurkunde";"Teilnahmeurkunde"))',
+        '=WENN(B2>1200;"Ehrenurkunde";WENN(B2>900;"Siegerurkunde";"Teilnahmeurkunde"))'], correct:[0, 1],
+        why:{2:'Bei 1.300 Punkten ist schon B2>=900 wahr – die Ehrenurkunde kommt nie dran.', 3:'Mit genau 900 Punkten gäbe es hier nur eine Teilnahmeurkunde („ab 900“ heißt >=).'}},
+      T(E_KINO, 'mittel', {nr:'4.2'})]},
+  {id:'dann', kurz:'5 Dann-Zweig', titel:'WENN im Dann_Wert', html:`<h2>Verschachteln im Dann-Zweig</h2>
+    <div class="info"><p>Eine WENN-Funktion kann auch im <b>Dann_Wert</b> stehen. Hier wird nur in Deutschland nach dem Bestellwert gefragt – die orange Verzweigung steht im wahr-Zweig der blauen.</p></div>
+    ${demoHTML(E_LAND)}`,
+    nach:el => demoStart(el, E_LAND),
+    aufgaben:[T(E_LAND, 'mittel', {nr:'5.1'})]},
+  {id:'mehrfach', kurz:'6 Mehrfach', titel:'Mehrfach verschachtelt', html:`<h2>Mehrfach verschachtelt</h2>
+    <div class="info"><p>Vier Rabattstufen brauchen <b>drei</b> WENN-Funktionen. Jede neue Verzweigung steht im Sonst-Zweig der vorigen – am Ende stehen drei Klammern.</p></div>
+    ${demoHTML(E_RABATT)}
+    <p>Verschachteln geht auch in <b>beiden</b> Zweigen. Im Freibad wird zuerst nach der Mitgliedschaft gefragt, danach in beiden Fällen nach dem Alter:</p>
+    ${strukto(E_FREIBAD.ast, {aus:'D2'})}<div class="wb-fcol">${formelHTML(E_FREIBAD.ast)}</div>`,
+    nach:el => demoStart(el, E_RABATT),
+    aufgaben:[T(E_RABATT, 'klein', {nr:'6.1', ablenker:true})]},
+  {id:'planen', kurz:'7 Planen', titel:'Erst planen, dann schreiben', html:`<h2>Erst planen, dann schreiben</h2>
+    <div class="merk"><div class="mt">So gehst du vor</div><ol>
+      <li><b>Fälle zählen:</b> n Ergebnisse → n − 1 WENN-Funktionen.</li>
+      <li><b>Struktogramm</b> zeichnen: Welche Frage zuerst? Was kommt in den wahr-, was in den falsch-Zweig?</li>
+      <li><b>Formel von außen nach innen</b> schreiben: jede Verzweigung wird ein WENN(Prüfung;Dann_Wert;Sonst_Wert).</li>
+      <li><b>Klammern zählen:</b> so viele „)“ wie WENN-Funktionen. Text in Anführungszeichen, Zahlen ohne Einheit.</li></ol></div>`,
+    aufgaben:[{typ:'kombi', nr:'7.1', teile:[T(E_FREIBAD, 'strukto'), T(E_FREIBAD, 'text', {frage:'Schreibe jetzt die Formel für <b>D2</b>. Die Farben in der Vorschau zeigen, zu welcher Verzweigung du gerade schreibst.'})], ok:'Struktogramm und Formel stimmen!'}]},
+  {id:'merke', kurz:'Merke', titel:'Zusammenfassung', html:`<h2>Zusammenfassung</h2>
+    <div class="merk"><div class="mt">Verschachtelte WENN-Funktion</div><ul>
+      <li>Eine WENN-Funktion kann im Dann_Wert oder im Sonst_Wert einer anderen WENN-Funktion stehen.</li>
+      <li>Jede Verzweigung im Struktogramm entspricht einer WENN-Funktion; wahr → Dann_Wert, falsch → Sonst_Wert.</li>
+      <li>n Ergebnisse brauchen n − 1 WENN-Funktionen. Am Ende stehen so viele „)“ wie WENN-Funktionen.</li>
+      <li>Das „=“ steht nur einmal am Anfang. Die innere WENN-Funktion steht ohne „=“.</li>
+      <li>Bei Staffeln von einem Ende her prüfen: größte Grenze zuerst mit <code>&gt;=</code> oder kleinste zuerst mit <code>&lt;</code>.</li></ul></div>
+    ${strukto(E_URK.ast, {aus:'C2'})}<div class="wb-fcol">${formelHTML(E_URK.ast)}</div>
+    <p>Weiter geht es mit der <b>Übung</b> und den beiden <b>Endlos-Modi</b> oben.</p>`}
+];
+
+/* ================= Übung: immer schwerer, am Ende freie Eingabe ohne Hinweise ================= */
+const UEBUNG = [
+  {id:'u1', kurz:'1', titel:'Große Blöcke', aufgaben:[T(U.lager, 'gross', {nr:'1'})]},
+  {id:'u2', kurz:'2', titel:'Große Blöcke, drei WENN', aufgaben:[T(U.wetter, 'gross', {nr:'2', ablenker:true, frage:'Schiebe die WENN-Blöcke so ineinander, dass die Formel zum Struktogramm passt. Vorsicht: Ein Block ist zu viel!'})]},
+  {id:'u3', kurz:'3', titel:'Mittlere Blöcke', aufgaben:[T(U.bonus, 'mittel', {nr:'3', ablenker:true})]},
+  {id:'u4', kurz:'4', titel:'Mittlere Blöcke, Dann-Zweig', aufgaben:[T(U.kunde, 'mittel', {nr:'4', ablenker:true})]},
+  {id:'u5', kurz:'5', titel:'Kleine Blöcke', aufgaben:[T(U.status, 'klein', {nr:'5', ablenker:true})]},
+  {id:'u6', kurz:'6', titel:'Kleine Blöcke, drei WENN', aufgaben:[T(U.versand4, 'klein', {nr:'6', ablenker:true})]},
+  {id:'u7', kurz:'7', titel:'Struktogramm und Formel', aufgaben:[{typ:'kombi', nr:'7', teile:[T(U.kinotag, 'strukto'), T(U.kinotag, 'text', {frage:'Schreibe jetzt die Formel für <b>D2</b>.'})], ok:'Struktogramm und Formel stimmen!'}]},
+  {id:'u8', kurz:'8', titel:'Freitext mit Hinweisen', aufgaben:[T(U.pruefung, 'text', {nr:'8'})]},
+  {id:'u9', kurz:'9', titel:'Freitext ohne Hinweise', aufgaben:[T(U.parken, 'text', {nr:'9', hilfe:false, strukto:false})]},
+  {id:'u10', kurz:'10', titel:'Freitext ohne Hinweise, drei WENN', aufgaben:[T(U.rad, 'text', {nr:'10', hilfe:false, strukto:false})]}
+];
+
+/* ================= Endlos: Situationen würfeln ================= */
+const NAMEN = ['Lena', 'Tom', 'Mia', 'Can', 'Elif', 'Jonas', 'Lea', 'Noah', 'Emma', 'Ben', 'Sofia', 'Paul'];
+const nr = p => p + '-' + ri(1000, 9999);
+// Staffel: werte aufsteigend nach Intervall (werte[0] unter der kleinsten Grenze), cuts = Bereiche [min, max, Schritt] je Grenze
+const STAFFEL = [
+  {einl:'Bei den Bundesjugendspielen hängt die Urkunde von der Punktzahl ab.', a:() => ['Name', pick(NAMEN)], kopf:'Punkte', aus:'Urkunde', werte:['Teilnahmeurkunde', 'Siegerurkunde', 'Ehrenurkunde'], cuts:[[750, 950, 50], [1100, 1350, 50]]},
+  {einl:'Ein Online-Shop staffelt die Versandkosten nach dem Bestellwert.', a:() => ['Bestellung', nr('B')], kopf:'Bestellwert in €', aus:'Versandkosten in €', werte:[6.95, 4.95, 2.95, 0], cuts:[[15, 25, 5], [40, 60, 10], [80, 120, 20]]},
+  {einl:'Im Kino richtet sich der Eintritt nach dem Alter.', a:() => ['Name', pick(NAMEN)], kopf:'Alter', aus:'Eintritt in €', werte:[0, 5, 7, 9], cuts:[[6, 6, 1], [12, 14, 2], [18, 18, 1]]},
+  {einl:'Ein Großhändler gewährt Mengenrabatt.', a:() => ['Artikel', pick(['Bleistifte', 'Hefte', 'Ordner', 'Kugelschreiber', 'Collegeblöcke'])], kopf:'Menge in Stück', aus:'Rabatt in %', werte:[0, 3, 5, 10, 15], cuts:[[20, 30, 10], [50, 50, 1], [100, 150, 50], [200, 300, 100]]},
+  {einl:'Die Mitarbeiter im Vertrieb bekommen einen Bonus je nach Jahresumsatz.', a:() => ['Mitarbeiter', pick(NAMEN)], kopf:'Umsatz in €', aus:'Bonus in €', werte:[0, 200, 500, 1000], cuts:[[10000, 20000, 5000], [30000, 40000, 5000], [50000, 60000, 10000]]},
+  {einl:'Ein Lagerprogramm zeigt an, ob ein Artikel nachbestellt werden muss.', a:() => ['Artikel', pick(['Druckerpapier', 'Toner', 'Ordner', 'Briefumschläge'])], kopf:'Bestand in Stück', aus:'Hinweis', werte:['nachbestellen', 'beobachten', 'ausreichend'], cuts:[[10, 30, 10], [50, 80, 10]]},
+  {einl:'Eine Wetter-App beschreibt die Temperatur mit einem Wort.', a:() => ['Stadt', pick(['München', 'Augsburg', 'Nürnberg', 'Regensburg', 'Passau'])], kopf:'Temperatur in °C', aus:'Beschreibung', werte:['kalt', 'mild', 'warm', 'heiß'], cuts:[[5, 10, 5], [18, 20, 2], [28, 30, 2]]},
+  {einl:'Ein Bonusprogramm vergibt je nach Punkten einen Kundenstatus.', a:() => ['Kunde', pick(NAMEN)], kopf:'Bonuspunkte', aus:'Status', werte:['Basis', 'Silber', 'Gold', 'Platin'], cuts:[[1000, 2000, 500], [4000, 5000, 500], [8000, 10000, 1000]]},
+  {einl:'In einer Prüfung wird aus den Punkten (höchstens 60) eine Note.', a:() => ['Name', pick(NAMEN)], kopf:'Punkte', aus:'Note', werte:[6, 5, 4, 3, 2, 1], cuts:[[10, 12, 1], [20, 23, 1], [30, 33, 1], [40, 43, 1], [50, 52, 1]]}
+];
+// Zwei Zellen: Text-Kategorie außen, Staffel (oder fester Wert) in jedem Zweig
+const KAT = [
+  {einl:'Ein Online-Shop berechnet die Versandkosten. Ins Ausland ist der Versand teurer.', a:() => ['Bestellung', nr('B')], kat:{kopf:'Land', ja:'Deutschland', andere:['Österreich', 'Frankreich'], nein:'anderes Land'},
+    kopf:'Bestellwert in €', aus:'Versandkosten in €', ja:{werte:[4.95, 2.95, 0], cuts:[[20, 30, 10], [50, 60, 10]], fix:3.95}, nein:{werte:[19.95, 14.95, 9.95], cuts:[[50, 80, 10], [150, 200, 50]], fix:14.95}},
+  {einl:'Im Freibad zahlen Vereinsmitglieder weniger. In B2 steht „ja“ oder „nein“.', a:() => ['Name', pick(NAMEN)], kat:{kopf:'Mitglied', ja:'ja', andere:['nein'], nein:'nein'},
+    kopf:'Alter', aus:'Eintritt in €', ja:{werte:[0, 1.5, 2.5], cuts:[[6, 6, 1], [18, 18, 1]], fix:2}, nein:{werte:[1, 3, 5], cuts:[[6, 6, 1], [18, 18, 1]], fix:4}},
+  {einl:'Ein Großhändler gibt Stammkunden mehr Rabatt als Neukunden.', a:() => ['Bestellung', nr('B')], kat:{kopf:'Kundenart', ja:'Stammkunde', andere:['Neukunde'], nein:'Neukunde'},
+    kopf:'Menge in Stück', aus:'Rabatt in %', ja:{werte:[5, 10, 15], cuts:[[50, 50, 1], [100, 150, 50]], fix:5}, nein:{werte:[0, 3, 5], cuts:[[100, 100, 1], [200, 300, 100]], fix:0}},
+  {einl:'Am Kinotag (Dienstag) gelten andere Preise.', a:() => ['Name', pick(NAMEN)], kat:{kopf:'Tag', ja:'Dienstag', andere:['Montag', 'Freitag', 'Samstag'], nein:'anderer Tag'},
+    kopf:'Alter', aus:'Eintritt in €', ja:{werte:[4, 6], cuts:[[14, 14, 1]], fix:5}, nein:{werte:[6, 8, 10], cuts:[[14, 14, 1], [18, 18, 1]], fix:9}},
+  {einl:'Ein Fahrradverleih rechnet nach Leihdauer ab. Vereinsmitglieder zahlen weniger. In B2 steht „ja“ oder „nein“.', a:() => ['Name', pick(NAMEN)], kat:{kopf:'Mitglied', ja:'ja', andere:['nein'], nein:'nein'},
+    kopf:'Leihdauer in Stunden', aus:'Preis in €', ja:{werte:[3, 5, 8], cuts:[[2, 2, 1], [4, 5, 1]], fix:4}, nein:{werte:[6, 10, 15], cuts:[[2, 2, 1], [4, 5, 1]], fix:8}}
+];
+function grenzen(cuts){ let prev = -Infinity; return cuts.map(([mn, mx, st]) => { const opts = []; for (let v = mn; v <= mx; v += st) if (v > prev) opts.push(v); prev = pick(opts); return prev; }); }
+// Fenster aus k aufeinanderfolgenden Grenzen und den k + 1 Werten dazu
+function fenster(def, k){ const c = grenzen(def.cuts), s = ri(0, c.length - k); return {c:c.slice(s, s + k), w:def.werte.slice(s, s + k + 1)}; }
+const lit = v => typeof v === 'number' ? zahlTxt(v) : '"' + v + '"';
+const einheit = kopf => (kopf.match(/in (€|%|Stück|Stunden|°C)$/) || [])[1] || '';
+function zeigWert(v, kopf){ if (typeof v !== 'number') return v; const e = einheit(kopf); return (e === '€' ? v.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) : v.toLocaleString('de-DE')) + (e ? ' ' + e : ''); }
+// Formel einer Staffel: dir 'ab' (Grenze gehört nach oben, >= bzw. <) oder 'ueber' (Grenze gehört nach unten, > bzw. <=), von oben oder unten geprüft
+function staffelFormel(cell, c, w, dir, vonOben){
+  const k = c.length; if (!k) return lit(w[0]);
+  let f;
+  if (vonOben){ f = lit(w[0]); for (let i = 0; i < k; i++) f = `WENN(${cell}${dir === 'ab' ? '>=' : '>'}${c[i]};${lit(w[i + 1])};${f})`; }
+  else { f = lit(w[k]); for (let i = k - 1; i >= 0; i--) f = `WENN(${cell}${dir === 'ab' ? '<' : '<='}${c[i]};${lit(w[i])};${f})`; }
+  return f;
+}
+// Bereiche in Worten: ab 50 / 20 bis unter 50 / unter 20 bzw. über 50 / über 20 bis 50 / bis 20
+function bereiche(c, dir, kopf){
+  const e = einheit(kopf), n = x => x.toLocaleString('de-DE') + (e ? ' ' + e : '');
+  return c.length ? [0, ...c.map((x, i) => i + 1)].map(i => dir === 'ab'
+    ? (i === 0 ? `unter ${n(c[0])}` : i === c.length ? `ab ${n(c[i - 1])}` : `${n(c[i - 1]).replace(/ \S+$/, e ? '' : '$&').trim()} bis unter ${n(c[i])}`)
+    : (i === 0 ? `bis ${n(c[0])}` : i === c.length ? `über ${n(c[i - 1])}` : `über ${n(c[i - 1]).replace(/ \S+$/, e ? '' : '$&').trim()} bis ${n(c[i])}`)) : ['beliebig'];
+}
+function zufallStaffel(k){
+  const def = pick(STAFFEL.filter(d => d.cuts.length >= k)), {c, w} = fenster(def, k), dir = pick(['ab', 'ab', 'ueber']), oben = Math.random() < .6;
+  const b = bereiche(c, dir, def.kopf), zeilen = w.map((x, i) => [b[i], zeigWert(x, def.aus)]);
+  if (Math.random() < .5) zeilen.reverse();
+  const bsp = c[ri(0, k - 1)] + (Math.random() < .5 ? 1 : -1) * Math.max(1, Math.round((c[0] || 10) / 10));
+  const zahlTxt2 = def.werte.some(x => typeof x === 'number') ? ' Zahlen trägst du ohne Einheit ein.' : '';
+  const extra = def.werte.filter(x => !w.includes(x)).map(lit);
+  return SZ({einl:def.einl + zahlTxt2, a:def.a(), zellen:[{c:'B2', kopf:def.kopf, bsp:Math.max(0, bsp)}], aus:{c:'C2', kopf:def.aus},
+    regel:regelHTML([def.kopf.replace(/ in .*/, ''), def.aus.replace(/ in .*/, '')], zeilen), sol:'=' + staffelFormel('B2', c, w, dir, oben), ablenkWerte:extra});
+}
+// kJa, kNein = Anzahl Grenzen im wahr- bzw. falsch-Zweig (0 = fester Wert)
+function zufallKat(kJa, kNein){
+  const def = pick(KAT.filter(d => d.ja.cuts.length >= kJa && d.nein.cuts.length >= kNein)), dir = pick(['ab', 'ab', 'ueber']), oben = Math.random() < .6;
+  const zweig = (z, k) => k ? fenster(z, k) : {c:[], w:[z.fix]};
+  const J = zweig(def.ja, kJa), N = zweig(def.nein, kNein);
+  const zeilen = [...bereiche(J.c, dir, def.kopf).map((b, i) => [def.kat.ja, b, zeigWert(J.w[i], def.aus)]), ...bereiche(N.c, dir, def.kopf).map((b, i) => [def.kat.nein, b, zeigWert(N.w[i], def.aus)])];
+  const alle = [...J.c, ...N.c], bsp = alle.length ? pick(alle) + pick([-1, 1]) * Math.max(1, Math.round(pick(alle) / 10)) : 10;
+  const sol = `=WENN(B2="${def.kat.ja}";${staffelFormel('C2', J.c, J.w, dir, oben)};${staffelFormel('C2', N.c, N.w, dir, oben)})`;
+  return SZ({einl:def.einl + ' Zahlen trägst du ohne Einheit ein.', a:def.a(), zellen:[{c:'B2', kopf:def.kat.kopf, bsp:pick([def.kat.ja, ...def.kat.andere]), andere:def.kat.andere}, {c:'C2', kopf:def.kopf, bsp:Math.max(0, bsp)}],
+    aus:{c:'D2', kopf:def.aus}, regel:regelHTML([def.kat.kopf, def.kopf.replace(/ in .*/, ''), def.aus.replace(/ in .*/, '')], zeilen), sol});
+}
+// einfach: zwei WENN; mehrfach: drei oder vier WENN (Kette, beide Zweige oder Kette in einem Zweig)
+function einfachSz(){ if (Math.random() < .65) return zufallStaffel(2); return Math.random() < .5 ? zufallKat(1, 0) : zufallKat(0, 1); }
+function mehrfachSz(){
+  const r = Math.random();
+  if (r < .4) return zufallStaffel(Math.random() < .7 ? 3 : 4);
+  if (r < .7) return zufallKat(1, 1);
+  return pick([() => zufallKat(2, 0), () => zufallKat(0, 2), () => zufallKat(2, 1), () => zufallKat(1, 2)])();
+}
+const STUFEN = [
+  {name:'Große Blöcke', mk:sz => T(sz, 'gross', {ablenker:true})},
+  {name:'Mittlere Blöcke', mk:sz => T(sz, 'mittel', {ablenker:true})},
+  {name:'Kleine Blöcke', mk:sz => T(sz, 'klein', {ablenker:true})},
+  {name:'Freitext mit Hinweisen', mk:sz => T(sz, 'text')},
+  {name:'Freitext ohne Hinweise', mk:sz => T(sz, 'text', {hilfe:false, strukto:false})}
+];
+const ENDLOS_E = STUFEN.map(s => ({name:'Einfach – ' + s.name, neu:() => s.mk(einfachSz())}));
+const ENDLOS_M = STUFEN.map(s => ({name:'Mehrfach – ' + s.name, neu:() => s.mk(mehrfachSz())}));
+
+/* ================= Modus wechseln ================= */
+const BOX = {lernen:'app', uebung:'uebung', einfach:'einfachBox', mehrfach:'mehrfachBox'};
+const gestartet = {};
+let modus = 'lernen';
+try { const m = localStorage.getItem('wennv-modus'); if (BOX[m]) modus = m; } catch (e) {}
+function setModus(m){
+  modus = m; try { localStorage.setItem('wennv-modus', m); } catch (e) {}
+  Object.keys(BOX).forEach(k => { document.getElementById(BOX[k]).hidden = k !== m; });
+  document.querySelectorAll('[data-modus]').forEach(b => { b.classList.toggle('on', b.dataset.modus === m); b.setAttribute('aria-pressed', b.dataset.modus === m); });
+  if (gestartet[m]) return;
+  gestartet[m] = true;
+  if (m === 'uebung') Aufgaben.sequenz({el:'#uebung', key:'wennv-uebung', modus:'uebungen', stufe:1, schritte:UEBUNG});
+  if (m === 'einfach') Aufgaben.endlos({el:'#einfach', key:'wennv-einfach', stufen:ENDLOS_E});
+  if (m === 'mehrfach') Aufgaben.endlos({el:'#mehrfach', key:'wennv-mehrfach', stufen:ENDLOS_M});
+}
+document.querySelector('.modi').addEventListener('click', e => { const b = e.target.closest('[data-modus]'); if (b) setModus(b.dataset.modus); });
+gestartet.lernen = true;
+Aufgaben.sequenz({el:'#app', key:'wennv', schritte:SCHRITTE});
+setModus(modus);
+</script>
+</body>
+</html>

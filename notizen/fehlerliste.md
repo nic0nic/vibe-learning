@@ -55,6 +55,13 @@ Gesammelt im Thread „Aufbau der Seite“. Umgesetzt wird erst, wenn die Lehrkr
 
 ## Erledigt
 
+### Version vom 01.12.
+
+77. **Excel: WENN verschachtelt** (gewünscht 01.12.)
+    Neue Seite `IT/excel/wenn-verschachtelt.html` (Tool `wennv`, Katalog-Stufe „Übung“). Jede Verzweigung im Struktogramm hat eine Farbe, die zugehörige WENN-Funktion in Blöcken, Formel und Live-Vorschau dieselbe. Eigener Aufgabentyp `wennbaum` nur in der Seite: große Blöcke (ganze WENN), mittlere (Hülle, Prüfung, Werte; Hülle färbt sich nach ihrer Stelle), kleine (Prüfung aus Zelle, Zeichen, Wert), Struktogramm füllen, Freitext mit Hinweisen (Struktogramm, Live-Farben, Cursor-Ort, Klammern, Fall mit grünem Weg) und ohne Hinweise (nur Text). Geprüft wird das Ergebnis an Testwerten um alle Grenzen, gleichwertige Formeln zählen.
+    Erarbeitung 8 Schritte mit „Probier's aus“ (Weg im Struktogramm, Formel blass), Übung 10 Aufgaben (Blöcke → Freitext ohne Hinweise), Endlos einfach (2 WENN) und mehrfach (3–4 WENN, auch in beiden Zweigen) mit je 5 Stufen.
+    Getestet in Chromium: 600 Zufallsaufgaben (Musterlösung besteht die Prüfung), Ziehen und Antippen in Schritt 2/3, Struktogramm füllen, Freitext (fehlende Klammer, falscher Fall, gleichwertige Lösung), Endlos-Stufen, Handybreite dunkel ohne Querscrollen. Nicht getestet: echtes Tablet/Handy, Firefox/Safari, PocketBase, ByCS.
+
 ### Version vom 30.11.
 
 76. **BWR 9 Finanzierung: Kredittabellen** (gewünscht 30.11.)
