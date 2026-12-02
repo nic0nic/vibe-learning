@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="de" data-trainer="operatoren" data-einzeldatei="nein">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operatoren in BwR – vibe learning</title>
+<!--
+  Nachschlageseite: Operatorenkatalog BwR für Schüler (Realschule Bayern, WPFG II), nach der ISB-Handreichung
+  „Leistungskorrektur/Leistungsbewertung im Fach BwR“ und dem Wortlaut der Abschlussprüfungen 2023–2025.
+  Quelle: ~/austausch/BwR Operatorenkatalog Schüler.html (A4-Fassung), hier für den Bildschirm als Karten mit Suche
+  und Filter nach Anforderungsbereich; „Drucken / PDF“ druckt alle Karten.
+  Daten: GRUPPEN (Operatoren, die dasselbe erwarten), TIPPS (Kästen nach einem Abschnitt), TOP (häufigste Operatoren in der AP).
+  Keine Aufgaben, nichts gespeichert außer dem gewählten Filter (operatoren-filter); keine Einzeldatei/ByCS (data-einzeldatei="nein").
+-->
+<script src="../../../katalog.js"></script>
+<script src="../../../nav.js"></script>
+<script src="../../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="../../bwr.css">
+<style>
+:root{--a1:#4f73a3;--a2:#5e8a45;--a3:#b0603a;--warn:#a8842a}
+[data-theme=dark]{--a1:#81a1c1;--a2:#a3be8c;--a3:#d08770;--warn:#ebcb8b}
+.wrap{max-width:1000px}
+.karte{margin-bottom:12px}
+.afbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0 4px}
+.afb{border:1px solid var(--border);border-top:5px solid var(--c);border-radius:10px;padding:10px 12px;background:var(--panel2)}
+.afb>b{display:block}
+.afb .anteil{float:right;font:700 13px var(--mono);color:var(--c)}
+.afb p{margin:4px 0 0;font-size:14px}
+.a1{--c:var(--a1)}.a2{--c:var(--a2)}.a3{--c:var(--a3)}
+.tipp{border-left:5px solid var(--accent);background:var(--panel);border-radius:10px;padding:10px 14px;margin:0 0 12px;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+.tipp.warn{border-left-color:var(--warn)}
+.tipp b.t{display:block;margin-bottom:4px}
+.tipp ul{margin:4px 0 0;padding-left:20px}.tipp li{margin:3px 0}
+.schema{font:13px/1.4 var(--mono);white-space:pre;overflow-x:auto;background:var(--panel2);border-radius:8px;padding:8px 10px;margin:8px 0 2px}
+.filter{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;margin-bottom:6px}
+.filter .feld{flex:1 1 220px;font-size:15px;padding:8px 10px}
+.abschnitt{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:19px}
+.abschnitt .n{font:800 14px var(--mono);background:var(--c);color:#fff;border-radius:8px;padding:3px 9px}
+[data-theme=dark] .abschnitt .n{color:#2e3440}
+h3.unter{font-size:15px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px}
+.gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:10px;margin-bottom:12px}
+.op{background:var(--panel);border:1px solid var(--border);border-left:5px solid var(--c);border-radius:12px;padding:12px 14px;min-width:0}
+.op .verben{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.op .verb{font-weight:800;font-size:16px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:2px 9px}
+.op .verb.treffer{background:var(--c);border-color:var(--c);color:#fff}
+[data-theme=dark] .op .verb.treffer{color:#2e3440}
+.op .was{margin:0 0 4px}
+.op .diff{font-size:13px;color:var(--muted);margin:0 0 8px}
+.op .pkt{display:flex;gap:8px;align-items:baseline;background:var(--panel2);border-radius:8px;padding:6px 10px;margin:0 0 8px;font-size:14px}
+.op .pkt span:first-child{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);flex:none}
+.op ul{margin:0;padding-left:18px;font-size:14px;font-style:italic}
+.op li{margin:2px 0}
+.leer{color:var(--muted);margin:16px 2px}
+table.top{border-collapse:collapse;width:100%;font-size:14px}
+table.top th,table.top td{border-bottom:1px solid var(--border);padding:5px 8px;text-align:left}
+table.top th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+table.top td:first-child,table.top td:nth-child(3){font-family:var(--mono);white-space:nowrap}
+.klein{font-size:13px;color:var(--muted)}
+@media print{
+  .filter,.bar .btn{display:none}
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{max-width:none;padding:0}
+  .op,.tipp,.karte{break-inside:avoid}
+  .gitter{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><div class="brand">Operatoren<span> · Was will die Aufgabe?</span></div><div class="spacer"></div>
+    <button class="btn" type="button" onclick="print()" title="Drucken oder im Druckdialog „Als PDF speichern“ wählen">Drucken / PDF</button></div>
+
+  <div class="karte">
+    <p>Ein <b>Operator</b> ist das Verb am Anfang einer Aufgabe. Er sagt dir, <b>was</b> du tun sollst und <b>wie ausführlich</b> deine Antwort sein muss. In der Abschlussprüfung stehen die Operatoren in der Sie-Form („Nennen Sie …“).</p>
+    <p>Operatoren auf einer Karte erwarten dasselbe, kleine Unterschiede stehen grau darunter.</p>
+    <div class="afbs" id="afbs"></div>
+    <p class="klein">Anteil = Anzahl der Teilaufgaben in den Abschlussprüfungen 2023–2025.</p>
+  </div>
+
+  <div class="tipp">
+    <b class="t">Faustregeln für jede Aufgabe</b>
+    <ul>
+      <li><b>1 Punkt ≈ 1 Minute.</b> Die Punkte stehen nicht auf der Angabe. Die Zahl im Aufgabentext („Nenne <u>zwei</u> …“) verrät dir aber, wie viel erwartet wird.</li>
+      <li><b>Genau so viel, wie verlangt ist.</b> Steht „zwei“ da, schreib zwei. Zusätzliche, nicht verlangte und falsche Angaben können einen Punkt kosten.</li>
+      <li><b>Fachbegriffe verwenden.</b> Ungenaue oder fehlende Fachbegriffe kosten oft einen halben Punkt.</li>
+      <li>Es gibt nie weniger als 0 Punkte für eine Teilaufgabe.</li>
+    </ul>
+  </div>
+
+  <div class="filter">
+    <input class="feld" id="suche" type="search" placeholder="Operator suchen, z. B. erläutern" aria-label="Operator suchen" autocomplete="off">
+    <span class="gruppe" id="afbWahl"></span>
+  </div>
+  <div id="liste"></div>
+
+  <div class="karte" id="top">
+    <h2>Häufigste Operatoren in der Abschlussprüfung (2023–2025)</h2>
+    <table class="top"><thead><tr><th>Rang</th><th>Operator (AP-Wortlaut)</th><th>Anzahl</th><th>AFB</th></tr></thead><tbody id="topZeilen"></tbody></table>
+    <p class="klein" style="margin-top:8px">Ausgewertet wurden sechs Prüfungen (Haupt- und Nachtermin) mit rund 250 Teilaufgaben.</p>
+  </div>
+  <p class="klein">Grundlage: ISB-Handreichung „Leistungskorrektur/Leistungsbewertung im Fach BwR“ und der Wortlaut der Abschlussprüfungen 2023–2025 (Realschule Bayern, Wahlpflichtfächergruppe II).</p>
+</div>
+<script>
+'use strict';
+const AFB = [
+  {n:'I', titel:'Reproduktion', was:'Gelerntes oder Informationen aus dem Material wiedergeben, <b>ohne</b> Erklärung', anteil:'ca. 28 %'},
+  {n:'II', titel:'Reorganisation und Transfer', was:'Bekanntes selbstständig anwenden: rechnen, buchen, erklären, entscheiden', anteil:'ca. 67 %'},
+  {n:'III', titel:'Reflexion und Problemlösung', was:'ein begründetes Urteil bilden, abwägen, Stellung nehmen', anteil:'ca. 5 %'}];
+
+/* Gruppe: {afb: 1–3, unter (Zwischenüberschrift, optional), verben, was, diff (grau), pkt (Umfang und Punkte), bsp} */
+const GRUPPEN = [
+  {afb:1, verben:['nennen', 'angeben', 'aufzählen', 'wiedergeben', 'notieren', 'benennen'], was:'Begriffe, Merkmale oder Informationen wiedergeben, <b>ohne</b> Erklärung',
+    diff:'angeben/notieren oft mit Kennbuchstaben; benennen = einen Sachverhalt mit dem richtigen Fachbegriff bezeichnen', pkt:'Stichworte genügen; 1 P je verlangtem Begriff',
+    bsp:['Nenne die Zuschlagsgrundlage für die Materialgemeinkosten.', 'Gib unter Angabe des Kennbuchstabens an, ob die Aussagen richtig oder falsch sind.', 'Zähle drei Merkmale des Einliniensystems auf.', 'Gib die im Text genannten Einkommensarten wieder.', 'Notiere die fehlenden Begriffe für die Lücken A–C.', 'Benenne die Art der Abschreibung.']},
+  {afb:1, verben:['beschreiben', 'schildern', 'darstellen'], was:'einen Sachverhalt mit eigenen Worten in Fachsprache wiedergeben',
+    diff:'darstellen = zusätzlich geordnet, z. B. je zwei Chancen und Risiken', pkt:'1–2 ganze Sätze je Aspekt; 1 P je verlangtem Aspekt',
+    bsp:['Beschreibe eine Situation, in der Telearbeit sinnvoll ist.', 'Schildere eine mögliche Ursache für die Inventurdifferenz.', 'Stelle je zwei Chancen und Risiken der Telearbeit dar. (→ 4 P)']},
+  {afb:1, verben:['definieren'], was:'die Bedeutung eines Begriffs mit seinen Merkmalen genau festlegen', pkt:'ein präziser Satz mit allen Merkmalen; 1 P je Merkmal',
+    bsp:['Definiere den Begriff „körperliche Inventur“.']},
+  {afb:1, verben:['zuordnen', 'einordnen', 'auswählen'], was:'Sachverhalte an die richtige Stelle setzen bzw. die richtigen herausfinden',
+    diff:'auswählen = aus mehreren Möglichkeiten nur die richtigen', pkt:'Kennbuchstabe + Zuordnung, keine Erklärung; 1 P je Treffer',
+    bsp:['Ordne die Merkmale dem Ein- oder Mehrliniensystem zu.', 'Ordne die Begriffe in den Abschreibungskreislauf ein.', 'Wähle die Aspekte aus, die zur Produktpolitik gehören.']},
+  {afb:1, verben:['vervollständigen', 'aufstellen'], was:'Vorgegebenes ergänzen oder Formeln bzw. Gleichungen aufschreiben',
+    diff:'vervollständigen = Lücken in Belegen, Tabellen, Grafiken füllen', pkt:'nur die Lücken bzw. Formeln; 1 P je Lücke bzw. Form',
+    bsp:['Vervollständige die Inventurliste mithilfe der Bestände.', 'Stelle drei Formen der Bilanzgleichung auf.']},
+  {afb:1, verben:['aufzeigen', 'belegen', 'widerlegen'], was:'eine Aussage mit Zahlen, Text oder Gesetz nachweisen bzw. entkräften',
+    diff:'widerlegen = zeigen, dass die Aussage falsch ist', pkt:'Beleg (Zahl, Textstelle, Paragraf) + kurzer Satz; nach Umfang',
+    bsp:['Zeige anhand der Zahlen auf, dass eine Selbstfinanzierung möglich ist.', 'Belege mit einem Paragrafen, dass Inventare 10 Jahre aufbewahrt werden müssen.', 'Widerlege mithilfe des Textes die Aussage des Geschäftsführers.']},
+
+  {afb:2, unter:'Rechnen und Buchen', verben:['berechnen', 'ermitteln', 'bestimmen'], was:'mit gegebenen Zahlen und Formeln ein Ergebnis bestimmen',
+    diff:'bestimmen auch: aus einer Grafik ablesen', pkt:'Rechenweg bzw. Nebenrechnung zeigen, Ergebnis mit Einheit oder Antwortsatz; 1 P je eigens zu berechnendem Betrag',
+    bsp:['Berechne die Höhe der Verzugszinsen.', 'Ermittle den Materialgemeinkostenzuschlagssatz für das 3. Quartal.', 'Bestimme mithilfe der Grafik die Gewinnschwelle.']},
+  {afb:2, unter:'Rechnen und Buchen', verben:['den Buchungssatz bilden', 'im Konto buchen'], was:'einen Geschäftsfall buchen',
+    diff:'Buchungssatz: Kontonummer + Kontoname + Betrag; im Konto: immer mit Gegenkonto', pkt:'1 P je Konto mit Betrag bzw. je Buchung; +1 P je eigens berechnetem Betrag (Nebenrechnung!)',
+    bsp:['Bilde den Buchungssatz zur Eingangsrechnung Nr. 04/50.', 'Buche den Geschäftsfall in den Konten.']},
+  {afb:2, unter:'Rechnen und Buchen', verben:['zeichnen', 'erstellen', 'durchführen'], was:'einen Sachverhalt grafisch oder als Schema, Tabelle, Plan darstellen bzw. ein Verfahren anwenden',
+    diff:'durchführen = Verfahren Schritt für Schritt bis zum Ergebnis', pkt:'sauber und vollständig beschriftet; 1 P je berechnetem Wert bzw. nach Umfang',
+    bsp:['Zeichne den Verlauf der fixen Kosten in das Diagramm ein.', 'Erstelle den Abschreibungsplan für die ersten drei Jahre.', 'Führe einen Angebotsvergleich durch.']},
+  {afb:2, unter:'Erklären, Unterscheiden, Entscheiden', verben:['erklären', 'erläutern', 'begründen'], was:'Ursachen, Folgen und Zusammenhänge verständlich machen',
+    diff:'erläutern = zusätzlich mit Beispiel oder Situation; begründen = Ursache → Wirkung, oft nach einer Entscheidung', pkt:'2–3 ganze Sätze mit „weil/da“; meist 1 P Ansatz bzw. Beispiel + 1 P fachliche Erklärung',
+    bsp:['Erkläre, warum Vorsteuer eine Forderung gegenüber dem Finanzamt ist.', 'Erläutere eine Situation, in der ein Kontokorrentkredit sinnvoll ist.', 'Begründe, warum die kurzfristige Finanzierung einer Maschine riskant ist.']},
+  {afb:2, unter:'Erklären, Unterscheiden, Entscheiden', verben:['abgrenzen', 'unterscheiden', 'vergleichen'], was:'zwei Sachverhalte gegenüberstellen und die Unterschiede herausstellen',
+    diff:'vergleichen = auch Gemeinsamkeiten; gern als Tabelle', pkt:'je Begriff bzw. Merkmal ein Satz; 1 P je Begriff bzw. je Merkmal und Seite',
+    bsp:['Grenze Inventar und Bilanz voneinander ab.', 'Unterscheide Aufwendungen und Ausgaben.', 'Vergleiche die Umsatzrentabilität der beiden Jahre.']},
+  {afb:2, unter:'Erklären, Unterscheiden, Entscheiden', verben:['prüfen', 'überprüfen'], was:'eine Aussage oder Rechnung fachlich kontrollieren', pkt:'Rechnung bzw. Kriterium + 1 P Ergebnis („stimmt“ / „stimmt nicht“)',
+    bsp:['Prüfe, ob das Unternehmen Skonto ausnutzen sollte.', 'Überprüfe, ob die Rechnung rechnerisch richtig ist.']},
+  {afb:2, unter:'Erklären, Unterscheiden, Entscheiden', verben:['ableiten', 'schließen auf'], was:'aus Angaben (Beleg, Buchungssatz, Zahlen) eine Folgerung ziehen',
+    diff:'schließen auf = Geschäftsfall so genau, dass genau dieser Buchungssatz entsteht', pkt:'Folgerung + woran du sie erkennst; meist 1 P + 1 P, beim Buchungssatz 1 P je Konto',
+    bsp:['Leite aus dem Kontoauszug den zugrunde liegenden Geschäftsfall ab.', 'Schließe aus dem Buchungssatz auf den Geschäftsfall.']},
+  {afb:2, unter:'Erklären, Unterscheiden, Entscheiden', verben:['charakterisieren', 'herausarbeiten'], was:'typische Eigenschaften bzw. Inhalte erkennen und in eigenen Worten wiedergeben',
+    diff:'herausarbeiten = aus Material, auch was dort nicht wörtlich steht', pkt:'verlangte Anzahl Aspekte in kurzen Sätzen; 1 P je Aspekt',
+    bsp:['Charakterisiere die Anordnung des Anlagevermögens im Inventar.', 'Arbeite aus dem Leitbild drei Unternehmensziele heraus.']},
+  {afb:2, unter:'Erklären, Unterscheiden, Entscheiden', verben:['entscheiden'], was:'sich bei Alternativen festlegen <b>und</b> begründen', pkt:'klare Entscheidung + Begründungssatz; 1 P + 1 P',
+    bsp:['Entscheide dich für ein Angebot und begründe deine Wahl.']},
+  {afb:2, unter:'Erklären, Unterscheiden, Entscheiden', verben:['formulieren', 'skizzieren', 'zusammenfassen'], was:'das Wesentliche knapp in eigene Worte fassen', pkt:'wenige ganze Sätze, nur das Wesentliche; meist 1 P je Aspekt',
+    bsp:['Formuliere einen Zielkonflikt zwischen ökonomischen und ökologischen Zielen.', 'Skizziere den Ablauf eines Mahnverfahrens.', 'Fasse die Argumente für ein Leasing zusammen.']},
+
+  {afb:3, verben:['beurteilen', 'bewerten', 'Stellung nehmen'], was:'zu einem Sachverhalt ein eigenes, begründetes Urteil fällen',
+    diff:'bewerten = mit vorgegebenen Wertmaßstäben; Stellung nehmen = zu einer Aussage', pkt:'Urteil + Begründung (Kriterium → Ergebnis → Urteil); 1 P + 1 P',
+    bsp:['Beurteile die Liquidität des Unternehmens.', 'Bewerte die geplante Kreditaufnahme aus Sicht des Unternehmens.', 'Nimm Stellung zur Aussage: „Skonto lohnt sich immer.“']},
+  {afb:3, verben:['diskutieren', 'interpretieren'], was:'Argumente bzw. Daten abwägen und zu einem Ergebnis kommen',
+    diff:'diskutieren = Pro und Contra; interpretieren = Daten deuten', pkt:'Pro + Contra + Fazit (2 P + 1 P) bzw. Deutung + Begründung aus den Daten',
+    bsp:['Diskutiere Vor- und Nachteile eines Lieferantenkredits.', 'Interpretiere die Entwicklung der Eigenkapitalquote.']}];
+
+/* Tipp-Kästen: mit unter nach den Karten dieser Zwischenüberschrift, sonst am Ende des AFB; bei einer Suche ausgeblendet */
+const TIPPS = [
+  {afb:1, warn:true, html:'<b class="t">Achtung bei AFB I</b>Keine Erklärung schreiben, wenn keine verlangt ist. Fehlt bei „nenne drei“ ein Begriff, fehlt genau dieser Punkt.'},
+  {afb:2, unter:'Rechnen und Buchen', html:`<b class="t">So holst du beim Rechnen und Buchen alle Punkte</b><ul>
+    <li><b>Konto = Block:</b> Kontonummer, Kontoname (bzw. eindeutige Abkürzung) und Betrag gehören zusammen. Soll und Haben vertauscht = 0 P für den Buchungssatz.</li>
+    <li><b>Nebenrechnung immer hinschreiben</b> (z. B. Skonto, Anschaffungskosten, Abschreibung). Fehlt sie und der Betrag ist falsch, sind Rechen- und Kontopunkt weg. Mit Nebenrechnung gibt es bei einem Fehler Punkte als Folgefehler.</li>
+    <li><b>Keine überflüssigen Konten oder Buchungssätze</b>: Sie kosten je 1 P.</li>
+    <li><b>Runden</b> auf zwei Nachkommastellen; Euro immer mit zwei Stellen (24,00 €). Falsch gerundet: −0,5 P.</li>
+    <li><b>Einheit oder Antwortsatz:</b> Ohne Einheit brauchst du einen Antwortsatz, sonst −0,5 P. Bei aufgerundeten Stückzahlen (Gewinnschwelle) immer Antwortsatz.</li>
+    <li><b>Schemata beschriften</b> (Fachbegriffe, €). Bei langen Schemata (Kalkulation, Deckungsbeitragsrechnung) gibt es einen Extrapunkt für die korrekte Darstellung.</li></ul>
+    <div class="schema">   Rechnungsbetrag        14.137,20 €   100 %
+–  Skonto (brutto)           282,74 €     2 %
+=  Überweisungsbetrag     13.854,46 €    98 %</div><span class="klein">Beispiel einer Nebenrechnung mit Prozentangaben (Skonto)</span>`},
+  {afb:3, warn:true, html:`<b class="t">„Berechne und beurteile“: So baust du die Antwort auf</b><ul>
+    <li><b>Berechnung</b> der Kennzahl (1 P, +1 P, wenn du eine Größe erst ermitteln musst)</li>
+    <li><b>Einschätzung:</b> gut / nicht gut (1 P)</li>
+    <li><b>Begründung</b> mit dem Zielwert, z. B. „Die Anlagendeckung II liegt mit 112 % über 100 %, das Anlagevermögen ist also langfristig finanziert.“ (1 P)</li></ul>
+    Ein Urteil ohne Begründung bringt nie die volle Punktzahl.`}];
+
+const TOP = [[1, 'Bilden Sie den Buchungssatz', '41', 'II'], [2, 'Berechnen Sie', '30', 'II'], [3, 'Geben Sie … an', '24', 'I'], [4, 'Nennen Sie', '20', 'I'],
+  [5, 'Ermitteln Sie', '9', 'II'], [6, 'Erläutern / Beschreiben / Begründen Sie', '5 / 5 / 4', 'II / I / II'], [7, 'Schließen Sie auf / Leiten Sie ab', '4 / 3', 'II'],
+  [8, 'Ordnen Sie zu', '4', 'I'], [9, 'Überprüfen / Grenzen Sie ab / Beurteilen Sie', 'je 3', 'II / II / III']];
+
+const $ = s => document.querySelector(s);
+const norm = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z]/g, '');
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+const tipp = t => `<div class="tipp${t.warn ? ' warn' : ''}">${t.html}</div>`;
+const KEY = 'operatoren-filter';
+let filter = 0;   // 0 = alle, sonst AFB 1–3
+try { filter = +localStorage.getItem(KEY) || 0; } catch (e) {}
+
+$('#afbs').innerHTML = AFB.map((a, i) => `<div class="afb a${i + 1}"><span class="anteil">${a.anteil}</span><b>AFB ${a.n} · ${a.titel}</b><p>${a.was}</p></div>`).join('');
+$('#topZeilen').innerHTML = TOP.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('');
+
+function karte(g, such){
+  const verben = g.verben.map(v => `<span class="verb${such && norm(v).includes(such) ? ' treffer' : ''}">${v}</span>`).join('');
+  return `<div class="op a${g.afb}"><div class="verben">${verben}</div><p class="was">${g.was}</p>${g.diff ? `<p class="diff">${g.diff}</p>` : ''}
+    <div class="pkt"><span>Umfang</span><span>${g.pkt}</span></div><ul>${g.bsp.map(b => `<li>${b}</li>`).join('')}</ul></div>`;
+}
+
+function zeichne(){
+  const such = norm($('#suche').value);
+  const passt = g => (!filter || g.afb === filter) && (!such || g.verben.some(v => norm(v).includes(such)));
+  let h = '';
+  AFB.forEach((a, i) => {
+    const afb = i + 1, gs = GRUPPEN.filter(g => g.afb === afb && passt(g));
+    if (!gs.length) return;
+    h += `<h2 class="abschnitt a${afb}"><span class="n">AFB ${a.n}</span>${a.titel}</h2>`;
+    const unter = [...new Set(gs.map(g => g.unter || ''))];
+    unter.forEach(u => {
+      if (u) h += `<h3 class="unter">${u}</h3>`;
+      h += `<div class="gitter">${gs.filter(g => (g.unter || '') === u).map(g => karte(g, such)).join('')}</div>`;
+      if (u && !such) TIPPS.filter(t => t.afb === afb && t.unter === u).forEach(t => h += tipp(t));
+    });
+    if (!such) TIPPS.filter(t => t.afb === afb && !t.unter).forEach(t => h += tipp(t));
+  });
+  $('#liste').innerHTML = h || `<p class="leer">Kein Operator passt zu „${esc($('#suche').value)}“. Prüfe die Schreibweise oder stelle den Filter auf „alle“.</p>`;
+  $('#afbWahl').innerHTML = [['alle', 0], ['AFB I', 1], ['AFB II', 2], ['AFB III', 3]]
+    .map(([t, n]) => `<button class="btn klein${filter === n ? ' on' : ''}" type="button" data-afb="${n}" aria-pressed="${filter === n}">${t}</button>`).join('');
+}
+
+$('#suche').addEventListener('input', zeichne);
+$('#afbWahl').addEventListener('click', e => {
+  const b = e.target.closest('[data-afb]'); if (!b) return;
+  filter = +b.dataset.afb;
+  try { localStorage.setItem(KEY, filter); } catch (e) {}
+  window.TrainerSync && TrainerSync.changed();
+  zeichne();
+});
+addEventListener('beforeprint', () => { if (filter || $('#suche').value){ filter = 0; $('#suche').value = ''; zeichne(); } });
+zeichne();
+</script>
+</body>
+</html>
