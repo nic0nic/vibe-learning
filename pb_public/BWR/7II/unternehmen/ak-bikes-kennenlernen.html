@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="de" data-trainer="akbikes">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AK-Bikes kennenlernen – vibe learning</title>
+<!--
+  Betriebserkundung beim Modellunternehmen AK-Bikes (www.ak-bikes.bayern), BWR Jgst. 7.
+  Inhalt nach der Übung von Loibl (ak-bikes-kennenlernen-loibl.html), umgesetzt mit lib/aufgaben.js (Aufgaben.sequenz):
+  Vorwissen (Unternehmensarten, Sektoren), Steckbrief, Team, Funktionsbereiche, Einordnung, Ziele, eigene Recherche.
+  Die Antworten stehen auf der Website; jede Aufgabe verlinkt die passende Seite (öffnet in neuem Tab).
+  Gespeichert: akbikes-stand = {schritt, erledigt}.
+-->
+<script src="../../../katalog.js"></script>
+<script src="../../../nav.js"></script>
+<script src="../../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="../../bwr.css">
+<link rel="stylesheet" href="../../../lib/aufgaben.css">
+<script src="../../../lib/aufgaben.js"></script>
+<style>
+.wrap{max-width:900px}
+.brief{background:var(--panel);border:1px solid var(--border);border-top:5px solid var(--accent);border-radius:12px;padding:18px 22px;margin:0 0 14px;max-width:660px}
+.brief .kopf{display:flex;gap:12px;align-items:center;border-bottom:2px solid var(--border);padding-bottom:10px;margin-bottom:14px}
+.brief .kopf svg{flex:none;width:58px;height:36px}
+.brief .kopf b{display:block;font-size:18px}
+.brief .kopf small{color:var(--muted)}
+.brief .gruss{font-style:italic;font-size:20px;margin-top:-.3em}
+.web{display:inline-flex;gap:6px;align-items:center;padding:6px 12px;border-radius:99px;background:var(--panel2);border:1px solid var(--border);color:var(--text);text-decoration:none;font-weight:600}
+.web:hover{border-color:var(--accent)}
+.web b{color:var(--accent-text,var(--accent))}
+.quelle{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.info{border-left:4px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px}
+ul.merk{margin:0 0 12px;padding-left:20px}
+ul.merk li{margin-bottom:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><div class="brand">AK-Bikes<span> kennenlernen</span></div></div>
+  <div id="app"></div>
+</div>
+<script>
+'use strict';
+const SITE = 'https://www.ak-bikes.bayern/';
+// Link zur passenden Seite der Website (steht als Material über der Aufgabe)
+const web = (pfad, name) => `<a class="web" href="${SITE + pfad}" target="_blank" rel="noopener">Auf der Website: <b>${name} ↗</b></a>`;
+const W = '<span class="quelle">Website</span>', B = '<span class="quelle">Beispiel</span>';
+const LOGO = `<svg viewBox="0 0 64 40" aria-hidden="true"><circle cx="14" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="50" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 28L26 12h16l8 16M26 12l6 16H14M42 12l-3-7h6M22 12l-2-5h-5" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+const OEKO = ['Recycling', 'Abfallvermeidung', 'umweltgerechte Entsorgung', 'Energieeinsparung'];
+
+Aufgaben.sequenz({el:'#app', key:'akbikes', schritte:[
+  {id:'brief', kurz:'Brief', titel:'Ein Brief von AK-Bikes', html:`<h2>Ein Brief ist angekommen</h2>
+    <div class="brief">
+      <div class="kopf">${LOGO}<div><b>AK-Bikes</b><small>Andrea Kästner Mountainbikes e. Kfr. · Stamsrieder Weg 50 · Ingolstadt</small></div></div>
+      <p>Liebe Klasse,</p>
+      <p>mein Name ist Andrea Kästner. Mir gehört das Unternehmen AK-Bikes. Wir bauen Mountainbikes in Ingolstadt. In unserem Zweigwerk in Nürnberg bauen wir außerdem E-Bikes.</p>
+      <p>Ich habe gehört, dass ihr in diesem Schuljahr lernt, wie Unternehmen funktionieren. Das trifft sich gut! Ich suche nämlich junge Leute, die uns dabei helfen und genau hinschauen. Kommt uns doch besuchen. Wir zeigen euch alles.</p>
+      <p>Viele Grüße</p>
+      <p class="gruss">Andrea Kästner</p>
+    </div>
+    <div class="info"><p><b>So gehst du vor:</b> Du erkundest AK-Bikes digital. Öffne die Website in einem zweiten Tab und lass sie offen. Bei jeder Aufgabe führt dich ein Link zur richtigen Seite.</p></div>
+    <p>${web('', 'Startseite')}</p>
+    <p>Zuerst frischst du dein Vorwissen über Unternehmen auf. Weiter mit <b>Vorwissen</b>.</p>`},
+
+  {id:'vorwissen', kurz:'Vorwissen', titel:'Aufwärmen: Was weißt du schon?', erinnerungZu:true,
+    erinnerung:`<ul class="merk">
+      <li><b>Fertigungsunternehmen</b> stellen Sachgüter her: Handwerks- und Industrieunternehmen.</li>
+      <li><b>Dienstleistungsunternehmen</b> erbringen Leistungen: Handelsunternehmen und sonstige Dienstleister.</li>
+      <li><b>Handwerk:</b> Leitung oft durch einen Meister, ausgebildete Fachkräfte, wenige Mitarbeiter, kleine und mittlere Betriebe.</li>
+      <li><b>Industrie:</b> Leitung meist durch mehrere Personen, Roboter, viele Mitarbeiter (auch an- und ungelernte), Schichtbetrieb, internationale Standorte.</li>
+      <li><b>Sektoren:</b> I. primär = Gewinnung (Land- und Forstwirtschaft, Fischerei), II. sekundär = Verarbeitung (Industrie und Handwerk), III. tertiär = Handel und Dienstleistungen.</li></ul>`,
+    aufgaben:[
+      {typ:'zuordnen', nr:'1', frage:'Welche Art von Unternehmen ist das?',
+        felder:[['hw', 'Handwerk'], ['ind', 'Industrie'], ['han', 'Handel'], ['dl', 'sonstige Dienstleistung']],
+        karten:[{t:'Bäckerei mit sechs Mitarbeitern und einer Bäckermeisterin', z:'hw'}, {t:'Autofabrik mit Robotern und Drei-Schicht-Betrieb', z:'ind'},
+          {t:'Supermarkt', z:'han'}, {t:'Versicherung', z:'dl'}, {t:'Schreinerei', z:'hw'}, {t:'Modegeschäft', z:'han'},
+          {t:'Pflegedienst', z:'dl'}, {t:'Chemiekonzern mit Werken in 20 Ländern', z:'ind'}]},
+      {typ:'zuordnen', nr:'2', frage:'Typisch Handwerk oder typisch Industrie?',
+        felder:[['hw', 'Handwerk'], ['ind', 'Industrie']],
+        karten:[{t:'Leitung häufig von einem Meister', z:'hw'}, {t:'Selbstständig arbeitende Maschinen (Roboter)', z:'ind'},
+          {t:'Beschäftigte sind größtenteils ausgebildete Fachkräfte', z:'hw'}, {t:'Viele Mitarbeiter, auch an- und ungelernte Arbeiter', z:'ind'},
+          {t:'Kleine und mittlere Betriebsgröße', z:'hw'}, {t:'Schichtbetrieb und internationale Standorte', z:'ind'}]},
+      {typ:'zuordnen', nr:'3', frage:'In welchen Wirtschaftssektor gehört das?',
+        felder:[['p', 'primär'], ['s', 'sekundär'], ['t', 'tertiär']],
+        karten:[{t:'Bauernhof', z:'p'}, {t:'Fischerei', z:'p'}, {t:'Schreinerei', z:'s'}, {t:'Autofabrik', z:'s'}, {t:'Bank', z:'t'}, {t:'Modegeschäft', z:'t'}]}]},
+
+  {id:'steckbrief', kurz:'Steckbrief', titel:'Steckbrief: Wer ist AK-Bikes?', aufgaben:[
+    {typ:'mc', nr:'1', material:web('', 'Startseite'), frage:'Wie heißt das Unternehmen mit vollem Namen?',
+      options:['Andrea Kästner Mountainbikes e. Kfr.', 'AK Bikes GmbH', 'Kästner & Söhne Fahrrad AG'], correct:[0]},
+    {typ:'mc', nr:'2', frage:'Die Abkürzung „e. Kfr.“ steht für …', options:['eingetragene Kauffrau', 'erste Kfz-Firma', 'eigene Kleinfirma'], correct:[0],
+      after:'Andrea Kästner führt das Unternehmen allein als eingetragene Kauffrau.'},
+    {typ:'freitext', nr:'3', material:web('standorte', 'Standorte'), frage:'In welchen Städten liegen der Hauptsitz und das Zweigwerk?',
+      felder:['Hauptsitz', 'Zweigwerk'], antworten:[['Ingolstadt'], ['Nürnberg', 'Nuremberg']]},
+    {typ:'mc', nr:'4', material:web('standorte', 'Standorte'), frage:'Was wird im Zweigwerk hergestellt?',
+      options:['E-Bikes', 'Kinderräder', 'Rennräder', 'Fahrradhelme'], correct:[0]},
+    {typ:'zahlen', nr:'5', material:web('standorte', 'Standorte'), frage:'Wie viele Mitarbeiter arbeiten an den beiden Standorten?',
+      felder:[{t:'Ingolstadt', l:28}, {t:'Nürnberg', l:12}]},
+    {typ:'mc', nr:'6', material:web('standorte', 'Standorte'), frage:'Warum liegt Ingolstadt günstig? Wähle die beste Antwort.',
+      options:['Es liegt zwischen München und Nürnberg und hat Autobahn, ICE und Flughäfen in der Nähe.', 'Es liegt am Meer.', 'Dort gibt es keine anderen Unternehmen.'], correct:[0]},
+    {typ:'zahlen', nr:'7', material:web('', 'Startseite'), frage:'Wie viele Fahrräder hat AK-Bikes schon gebaut?',
+      felder:[{t:'gebaute Fahrräder', l:161150, e:'Stück'}]},
+    {typ:'mc', nr:'8', material:web('produktionsprogramm', 'Produktionsprogramm'), frage:'Aus welchem Material sind die Rahmen? Es sind mehrere Antworten richtig.',
+      options:['Carbon', 'Aluminium', 'Holz', 'Kunststoff'], correct:[0, 1]},
+    {typ:'mc', nr:'9', material:web('produktionsprogramm', 'Produktionsprogramm'), frage:'Was können Kundinnen und Kunden selbst auswählen?',
+      options:['Rahmengröße, Sattelform und Farbe', 'den Preis', 'die Mitarbeiter, die das Rad bauen'], correct:[0]},
+    {typ:'mc', nr:'10', material:web('', 'Startseite'), frage:'Bei welcher Kammer ist AK-Bikes Mitglied?',
+      options:['Handwerkskammer für Oberbayern', 'Industrie- und Handelskammer', 'Ärztekammer'], correct:[0]}]},
+
+  {id:'team', kurz:'Team', titel:'Das Team von AK-Bikes', aufgaben:[
+    {typ:'zuordnen', nr:'1', material:web('organisation', 'Organisation'), frage:'Ordne jeder Person ihre Rolle zu.',
+      felder:[['inh', 'Inhaberin'], ['kfm', 'Kaufmännische Leitung'], ['tech', 'Technische Leitung'], ['ad', 'Außendienst'], ['azubi', 'Auszubildende(r)']],
+      karten:[{t:'Andrea Kästner', z:'inh'}, {t:'Selma Demirci', z:'kfm'}, {t:'Matthias Graw', z:'tech'}, {t:'Tom Roser', z:'ad'},
+        {t:'Katharina Kurz', z:'azubi'}, {t:'Riccardo Fontana', z:'azubi'}]},
+    {typ:'mc', nr:'2', material:web('organisation', 'Organisation'), frage:'Matthias Graw ist Meister. In welchem Handwerk?',
+      options:['Zweiradmechaniker', 'Bäcker', 'Elektroniker'], correct:[0]},
+    {typ:'zahlen', nr:'3', material:web('organisation', 'Organisation'), frage:'Wie viele Auszubildende hat AK-Bikes?',
+      felder:[{t:'Auszubildende', l:6}]}]},
+
+  {id:'bereiche', kurz:'Bereiche', titel:'Was passiert in welchem Bereich?',
+    html:'<div class="info"><p>Ein Unternehmen ist in <b>Funktionsbereiche</b> aufgeteilt. Jeder Bereich hat eigene Aufgaben.</p></div>',
+    aufgaben:[
+      {typ:'zuordnen', nr:'1', material:web('funktionsbereiche', 'Funktionsbereiche'), frage:'Welcher Bereich erledigt diese Aufgabe?',
+        felder:[['bes', 'Beschaffung'], ['fer', 'Fertigung'], ['abs', 'Absatz'], ['ul', 'Unternehmensleitung'], ['tl', 'Technische Leitung'], ['kl', 'Kaufmännische Leitung']],
+        karten:[{t:'Lieferer auswählen und Lieferungen auf Qualität prüfen', z:'bes'}, {t:'Mountainbikes aus Einzelteilen zusammenbauen', z:'fer'},
+          {t:'Werbung machen, um Kunden zu gewinnen', z:'abs'}, {t:'Entscheiden, ob neue Maschinen gekauft werden', z:'ul'},
+          {t:'Neue Mountainbike-Modelle entwickeln', z:'tl'}, {t:'Dafür sorgen, dass Löhne und Gehälter pünktlich gezahlt werden', z:'kl'}]},
+      {typ:'mc', nr:'2', material:web('funktionsbereiche', 'Funktionsbereiche'), frage:'Welcher Bereich ist bei AK-Bikes der größte?',
+        options:['Fertigung', 'Absatz', 'Verwaltung'], correct:[0]},
+      {typ:'mc', nr:'3', material:web('funktionsbereiche', 'Funktionsbereiche'), frage:'Das Material wird „just-in-time“ bestellt. Das heißt …',
+        options:['Es kommt genau dann, wenn es gebraucht wird. Es gibt nur ein kleines Notlager.', 'Es wird einmal im Jahr eine riesige Menge geliefert.', 'Die Mitarbeiter holen es selbst ab.'], correct:[0],
+        after:'So spart AK-Bikes Lagerplatz und Lagerkosten.'},
+      {typ:'mc', nr:'4', material:web('funktionsbereiche', 'Funktionsbereiche'), frage:'Welches Ziel hat die Unternehmensleitung laut Website vor allem?',
+        options:['Gewinn erzielen', 'Möglichst viel Lager haben', 'Keine Entscheidungen treffen'], correct:[0]}]},
+
+  {id:'einordnung', kurz:'Einordnung', titel:'Welche Art Unternehmen ist AK-Bikes?',
+    html:'<p>Jetzt verbindest du dein Vorwissen mit dem, was du auf der Website gefunden hast.</p>', aufgaben:[
+    {typ:'mc', nr:'1', frage:'Nach der Art der Leistungserstellung ist AK-Bikes ein …', options:['Fertigungsunternehmen', 'Dienstleistungsunternehmen'], correct:[0],
+      after:'AK-Bikes stellt Sachgüter her: Mountainbikes und E-Bikes.'},
+    {typ:'mc', nr:'2', frage:'Ist AK-Bikes eher ein Handwerks- oder ein Industrieunternehmen?', options:['Handwerksunternehmen', 'Industrieunternehmen'], correct:[0]},
+    {typ:'mc', nr:'3', material:web('', 'Startseite'), frage:'Welche Hinweise sprechen für ein Handwerksunternehmen? Es sind mehrere Antworten richtig.',
+      options:['Mitglied der Handwerkskammer', 'Der technische Leiter ist Meister', 'Eher wenige Mitarbeiter (28 + 12)', 'Die Räder werden an Kundenwünsche angepasst', 'Roboter arbeiten im Schichtbetrieb', 'Standorte in vielen Ländern'],
+      correct:[0, 1, 2, 3], why:{4:'Roboter und Schichtbetrieb wären typisch für Industrie. Davon steht nichts auf der Website.', 5:'Internationale Standorte wären typisch für Industrie. AK-Bikes hat zwei Standorte in Bayern.'}},
+    {typ:'mc', nr:'4', frage:'In welchen Wirtschaftssektor gehört AK-Bikes?', options:['primärer Sektor', 'sekundärer Sektor', 'tertiärer Sektor'], correct:[1],
+      after:'AK-Bikes verarbeitet Rohstoffe wie Aluminium zu Fahrrädern: produzierendes Gewerbe.'},
+    {typ:'mc', nr:'5', frage:'Rund um ein Mountainbike arbeiten viele Unternehmen. Wer gehört zum tertiären Sektor?',
+      options:['Ein Fahrradladen, der die fertigen Räder verkauft', 'Ein Bergwerk, das Bauxit für Aluminium abbaut', 'AK-Bikes selbst'], correct:[0]}]},
+
+  {id:'ziele', kurz:'Ziele', titel:'Welche Ziele verfolgt AK-Bikes?',
+    erinnerung:`<ul class="merk">
+      <li><b>Ökonomisch:</b> Marktanteil steigern, Kosten senken, hohe Qualität der Produkte. Hauptziel: Gewinn erwirtschaften.</li>
+      <li><b>Sozial:</b> Arbeitsplätze schaffen, gerechte Entlohnung, Arbeitsschutz.</li>
+      <li><b>Ökologisch:</b> Recycling, Abfallvermeidung, umweltgerechte Entsorgung, Energieeinsparung.</li>
+      <li><b>Gewinn:</b> Der Ertrag ist größer als der Aufwand.</li></ul>`,
+    aufgaben:[
+      {typ:'zuordnen', nr:'1', frage:`Ordne jedes Ziel zu. Sätze mit ${W} stammen von der Website, Sätze mit ${B} sind ausgedacht.`,
+        felder:[['oek', 'ökonomisch'], ['soz', 'sozial'], ['oeko', 'ökologisch']],
+        karten:[{t:'Andrea Kästner will einen Gewinn erzielen.' + W, z:'oek'}, {t:'Material kommt just-in-time, damit kaum Lagerkosten entstehen.' + W, z:'oek'},
+          {t:'Die Räder sollen ein einzigartiges Design und hervorragende Funktion haben.' + W, z:'oek'}, {t:'AK-Bikes bildet sechs Auszubildende aus.' + W, z:'soz'},
+          {t:'AK-Bikes setzt auf nachhaltige Produktion.' + W, z:'oeko'}, {t:'Verpackungen der Lieferer werden wiederverwendet.' + B, z:'oeko'},
+          {t:'In der Montage tragen alle Schutzbrillen und Sicherheitsschuhe.' + B, z:'soz'}, {t:'LED-Lampen in der Werkhalle sparen Strom.' + B, z:'oeko'},
+          {t:'AK-Bikes will mehr Räder verkaufen als die Konkurrenz.' + B, z:'oek'}, {t:'Alle bekommen einen fairen Lohn für ihre Arbeit.' + B, z:'soz'}]},
+      {typ:'zahlen', nr:'2', frage:'Im März verkauft AK-Bikes Räder für 96.000,00 € (Ertrag). Für Material, Löhne, Miete und Strom zahlt es 81.500,00 € (Aufwand). Berechne den Gewinn. (ausgedachte Zahlen)',
+        felder:[{t:'Gewinn', l:14500, e:'€', h:'Gewinn = Ertrag − Aufwand'}], ok:'96.000,00 € − 81.500,00 € = 14.500,00 €. Der Ertrag ist größer als der Aufwand, also gibt es Gewinn.'},
+      {typ:'mc', nr:'3', frage:'Im April ist der Aufwand größer als der Ertrag. Was passiert?', options:['AK-Bikes macht Verlust.', 'AK-Bikes macht Gewinn.', 'Es passiert gar nichts.'], correct:[0]},
+      {typ:'mc', nr:'4', frage:'Nachhaltig handeln heißt, …',
+        options:['langfristig zu denken, damit zukünftige Generationen nicht unter Umweltverschmutzung, Verschuldung oder sozialen Problemen leiden.', 'kurzfristig an den schnellen Gewinn zu denken.', 'möglichst viel Abfall zu produzieren.'], correct:[0]},
+      {typ:'mc', nr:'5', frage:'Eine Solaranlage auf dem Dach kostet zuerst viel Geld, spart später aber Energie. Welche Ziele stehen hier im Konflikt?',
+        options:['ökonomisch (Kosten senken) und ökologisch (Energie sparen)', 'sozial und sozial', 'Es gibt keinen Konflikt.'], correct:[0],
+        after:'Das nennt man <b>Zielkonflikt</b>. Langfristig kann die Anlage aber auch Kosten senken.'}]},
+
+  {id:'detektiv', kurz:'Detektiv', titel:'Website-Detektiv: Deine eigene Recherche',
+    html:'<p>Diese Aufgaben haben keine feste Lösung. Schreibe deine Antwort, vergleiche sie mit dem Lösungshinweis und hake ab, was du schon geschafft hast.</p>', aufgaben:[
+    {typ:'offen', nr:'1', material:web('umweltkonzept', 'Umweltkonzept'), frage:'Öffne das Umweltkonzept. Nenne zwei Maßnahmen, mit denen AK-Bikes die Umwelt schützt, und ordne jede einem ökologischen Ziel zu.',
+      muster:`<p>Die Maßnahmen stehen im Umweltkonzept auf der Website. Ökologische Ziele sind: ${OEKO.join(', ')}.</p><p>So kann deine Antwort aussehen: „[Maßnahme von der Website] → Ziel: Energieeinsparung, weil …“</p>`,
+      kriterien:['nennt zwei verschiedene Maßnahmen von der Website', 'ordnet jeder Maßnahme ein ökologisches Ziel zu'], zeilen:4},
+    {typ:'offen', nr:'2', material:web('unternehmensphilosophie', 'Unternehmensphilosophie'), frage:'Lies die Unternehmensphilosophie. Welcher Gedanke gefällt dir am besten? Begründe.',
+      muster:'<p>Hier gibt es keine richtige oder falsche Wahl. Eine gute Antwort nennt einen Gedanken aus der Unternehmensphilosophie und begründet mit „weil …“, warum er dir gefällt.</p>',
+      kriterien:['nennt einen Gedanken aus der Unternehmensphilosophie', 'begründet die Wahl'], zeilen:4},
+    {typ:'offen', nr:'3', material:web('betriebsrundgang', 'Betriebsrundgang'), frage:'Mach den Betriebsrundgang. Welchen Bereich würdest du gern einmal live sehen? Begründe.',
+      muster:'<p>Eine gute Antwort nennt einen Bereich aus dem Betriebsrundgang und begründet mit „weil …“, warum du ihn sehen möchtest.</p>',
+      kriterien:['nennt einen Bereich aus dem Rundgang', 'begründet die Wahl'], zeilen:4}]},
+
+  {id:'ziel', kurz:'Ziel', titel:'Geschafft!', html:`<h2>Geschafft!</h2>
+    <p>Du hast AK-Bikes erkundet. Das solltest du dir merken:</p>
+    <ul class="merk">
+      <li>AK-Bikes (Andrea Kästner Mountainbikes e. Kfr.) baut Mountainbikes in <b>Ingolstadt</b> und E-Bikes im Zweigwerk in <b>Nürnberg</b>.</li>
+      <li>AK-Bikes ist ein <b>Fertigungsunternehmen</b>, genauer ein <b>Handwerksunternehmen</b> (Handwerkskammer, Meister, wenige Mitarbeiter, Räder nach Kundenwunsch).</li>
+      <li>Es gehört zum <b>sekundären Sektor</b>: Es verarbeitet Rohstoffe zu Fahrrädern.</li>
+      <li>Wie jedes Unternehmen hat es <b>ökonomische</b>, <b>soziale</b> und <b>ökologische</b> Ziele. Hauptziel ist der <b>Gewinn</b> (Ertrag größer als Aufwand).</li></ul>
+    <p>Oben siehst du an den Häkchen, welche Stationen du schon erledigt hast.</p>`}
+]});
+</script>
+</body>
+</html>
