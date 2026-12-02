@@ -54,7 +54,7 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
 </div>
 <script>
 'use strict';
-/* Thema: [Nr ('F' = Förderunterricht, steht am Ende des Bereichs), Titel, Blätter, Verweis/Hinweis, Online-Übungen]
+/* Thema: [Nr ('F' = Förderunterricht, 'X' = Stegreifaufgabe; am Ende des Bereichs), Titel, Blätter, Verweis/Hinweis, Online-Übungen]
    Blatt: [Titel, Art, Angabe-Datei, Lösungs-Datei | null („ohne Lösung“) | false (Zusammenfassung, kein Hinweis)] – Dateien in blaetter/ */
 const LB = [
   ['LB 1 Unternehmensführung', [
@@ -75,7 +75,9 @@ const LB = [
     ['F', 'Förderunterricht: Unternehmensführung und Privatkonto', [
       ['Merkblatt: Unternehmensführung und Privatkonto', 'Zusammenfassung', 'foerder-14-merkblatt', false],
       ['Übung Unternehmensführung und Privatkonto', 'Übung', 'foerder-14-uebung', 'foerder-14-uebung-loesung']],
-      'Aufgabe 1.1 und 1.4 der Übung betreffen das Stabliniensystem – haben wir übersprungen, es kommt noch.']
+      'Aufgabe 1.1 und 1.4 der Übung betreffen das Stabliniensystem – haben wir übersprungen, es kommt noch.'],
+    ['X', 'Stegreifaufgabe: Privatkonto und Unternehmerlohn', [
+      ['Stegreifaufgabe S.K.A.T.E.', 'Stegreifaufgabe', 'ex-skate', 'ex-skate-loesung']]]
   ]],
   ['LB 3 Finanzierung', [
     [8, 'Finanzierung, Investierung, Finanzierungsformen', [
@@ -115,7 +117,7 @@ const link = (datei, text, klasse) => `<a class="btn klein${klasse || ''}" href=
 
 document.getElementById('liste').innerHTML = LB.map(([lb, themen], i) =>
   `<div class="lb">${esc(lb)}</div><div class="themen">` + themen.map(([n, titel, blaetter, hinweis, ...online]) =>
-    `<section class="karte" id="thema-${n === 'F' ? 'F' + (i + 1) : n}"><h2><span class="n">${n}</span>${esc(titel)}</h2>` +
+    `<section class="karte" id="thema-${isNaN(n) ? n + (i + 1) : n}"><h2><span class="n">${n}</span>${esc(titel)}</h2>` +
     blaetter.map(([t, art, a, l]) => `<div class="blatt"><span class="titel">${esc(t)}<span class="art">${esc(art)}</span></span>` +
       link(a, l === false ? 'Öffnen' : 'Angabe', ' haupt') + (l ? link(l, 'Lösung') : l === null ? '<span class="leer">ohne Lösung</span>' : '') + '</div>').join('') +
     (hinweis ? `<p class="${blaetter.length ? 'verweis' : 'leer'}">${esc(hinweis).replace(/siehe Thema (\d+)/, '<a href="#thema-$1">siehe Thema $1</a>')}</p>` : '') +
