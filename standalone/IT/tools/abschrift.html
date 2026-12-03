@@ -1,0 +1,2044 @@
+<!doctype html>
+<html lang="de" data-trainer="abschrift">
+<head>
+<script>window.PF_EINZELDATEI = true;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abschrift-Vorlage – vibe learning</title>
+<!--
+  Abschrift-Vorlage: Text eingeben → A4-Vorlage für das Zehnfingerschreiben (Courier New 12 pt, Randzahlen mit
+  Anschlägen nach BSLS und/oder Zeilennummern, Abschnitte mit Übungsbalken). Export als PDF, HTML oder JSON;
+  JSON-Import (auch mehrere Übungen anhängen) und Prompt-Generator für KI-Texte. Layout und PDF: abschrift.js.
+  Gespeichert wird im Browser (abschrift-doc), über PocketBase pro Benutzer.
+-->
+<script>/* ../../katalog.js */
+/* Inhaltsverzeichnis der Übungsplattform
+ *
+ * Das ist die einzige Stelle, an der ein neues Tool eingetragen werden muss.
+ * Menüleiste, Startseite, Bereichsseiten, Speichern und Lehrerbereich lesen von hier.
+ *
+ * Aufbau:   Fach → (Jahrgangsstufe) → Bereich → Tool. Ordner in pb_public: <Fach>/<Bereich>/
+ *           bzw. <Fach>/<Stufe>/<Bereich>/, z. B. IT/excel/wenn.html, BWR/9II/anlagen/…
+ * Fach:     id      = Ordnername (z. B. IT, BWR), titel = Anzeige im Fach-Menü, text = Untertitel der Startseite
+ *           bereiche = [Bereich] oder stufen = [{id (Ordner, z. B. 9II), titel (Fach-Menü), kurz (oben in der
+ *           Leiste, z. B. 9), text, bereiche}] für Fächer mit Jahrgangsstufen
+ *           tools = optional bei Fächern mit Stufen: Tools für alle Jahrgangsstufen (Datei direkt in <Fach>/, z. B.
+ *           Englisch/vokabeltrainer.html), im Fach-Menü unter den Stufen und auf der Fachseite; farbe/farbeHell wie beim Bereich.
+ *           Intern ein eigener Bereich (id = Fach klein, fachweit: true, pfad = Fach) ohne Eintrag in KATALOG.gruppen
+ * Bereich:  id      = Name des Unterordners (nur a–z, 0–9, -), über alle Fächer eindeutig
+ *           titel   = Text in der Menüleiste
+ *           farbe   = Akzentfarbe im dunklen Design (Nord-Farben, nordtheme.com),
+ *           farbeHell = dunklerer Ton derselben Farbe für das helle Design (sonst schlecht lesbar)
+ *           farbeSchrift = optional: hellerer Ton für Schrift im dunklen Design, wenn farbe dort zu wenig Kontrast hat
+ *           Ohne farbe bekommt der Bereich das neutrale Nord-Blau.
+ * Tool:     id      = Kürzel für Speicherstand und Auswertung, über alle Fächer eindeutig (nie mehr ändern,
+ *                     sonst geht der gespeicherte Fortschritt verloren)
+ *           datei   = HTML-Datei im Ordner des Bereichs
+ *           titel, text = Anzeige im Menü und auf den Übersichtsseiten
+ *           bedingt = true: nur sichtbar, wenn der Server es für den angemeldeten Schüler freigibt
+ *                     (z. B. Tipp-Aufgabe, siehe /api/trainer/sichtbar in pb_hooks/tippen.pb.js)
+ *           stufen  = Stufen der Übungen für die Auswertung (lehrer.html): Anzahl oder Liste
+ *                     mit Kurznamen, wenn die Nummern allein missverständlich wären
+ *           gruppe  = optional: Untermenü im Menü (aufklappen beim Darüberfahren) und
+ *                     Zwischenüberschrift auf der Bereichsseite (Tools derselben Gruppe direkt hintereinander)
+ * Bereich mit auswertung: false (z. B. Tools ohne Aufgaben) erscheint nicht im Lehrerbereich.
+ *
+ * In der HTML-Datei eines Tools steht dieselbe id: <html lang="de" data-trainer="…">.
+ * Übersichtsseiten: Bereich <html data-bereich="IT/excel">, Fach bzw. Stufe <html data-gruppe="IT">
+ * bzw. data-gruppe="BWR/9II" mit <div id="pf-start">, Fach mit Stufen <html data-fach="BWR"> mit <div id="pf-fach">.
+ *
+ * Eingereichte Übungen (IT/tools/uebung-erstellen.html → Pull Request) stehen unten zwischen EINREICHUNGEN-ANFANG und -ENDE als
+ * reines JSON: [{"bereich": "<Bereich-id>", "tool": {id, datei, titel, text}}]. Der Server (pb_hooks/einreichen.pb.js)
+ * ergänzt dort; von Hand nur gültiges JSON eintragen. Sie werden an das Ende des Bereichs angehängt.
+ *
+ * Am Ende berechnet: KATALOG.gruppen = [{pfad, fach, stufe, titel, text, bereiche}] (Fach bzw. Fach + Stufe)
+ * und KATALOG.bereiche = alle Bereiche aller Fächer, jeweils mit pfad (Ordner) und gruppe.
+ */
+window.KATALOG = {
+  name: 'vibe learning',
+  untertitel: 'Übungen für den Unterricht. Wähle oben Fach und Bereich aus.',
+  faecher: [
+    {id: 'IT', titel: 'IT', text: 'Informationstechnologie: Tabellenkalkulation, Programmieren, Webseiten, Datenbanken, Tippen und Werkzeuge.',
+      bereiche: [
+        {id: 'grundlagen', titel: 'Grundlagen', farbe: '#ebcb8b', farbeHell: '#8a6d1f', text: 'Wie Computer Informationen darstellen: Zahlensysteme und mehr.',
+          tools: [
+            {id: 'zahlensysteme', stufen: ['Auswählen', 'Auswählen auf Zeit', 'Eintippen', 'Eintippen auf Zeit'], datei: 'zahlensysteme.html', titel: 'Zahlensysteme', text: 'Dezimal, binär und hexadezimal: Stellenwerte verstehen, Bits schalten, umrechnen – mit Endlos-Modus in vier Stufen (auswählen oder eintippen, mit oder ohne Zeit).'}
+          ]
+        },
+        {
+          id: 'excel', titel: 'Excel', farbe: '#a3be8c', farbeHell: '#5e8a45',
+          text: 'Tabellenkalkulation: Funktionen, Bedingungen und Verknüpfungen.',
+          tools: [
+            {id: 'fn',   stufen: 5, datei: 'funktionen_1_6.html', titel: 'SUMME, MIN, MAX …', text: 'SUMME, MITTELWERT, MIN, MAX, ANZAHL und ANZAHL2 – mit Erklärung, Übungen und Endlos-Modus.'},
+            {id: 'wenn', stufen: 9, datei: 'wenn.html',       titel: 'WENN-Funktion',     text: 'Die WENN-Funktion üben – von Bausteinen bis zur eigenen Formel.'},
+            {id: 'wbz', stufen: 6, datei: 'wenn-bezuege.html', titel: 'WENN mit $', text: 'WENN-Formeln auf ganze Spalten übertragen: Grenzwerte mit $ festhalten – Zellen in der Tabelle auswählen wie in Excel.'},
+            {id: 'wennv', stufen: ['Übung'], datei: 'wenn-verschachtelt.html', titel: 'WENN verschachtelt', text: 'Mehrere WENN-Funktionen ineinander: mit farbigen Struktogrammen erarbeiten, Blöcke ineinander schieben, später frei schreiben – mit Übung und zwei Endlos-Modi (einfach und mehrfach verschachtelt).'},
+            {id: 'uo',   stufen: 9, datei: 'und-oder.html',   titel: 'UND / ODER',        text: 'Bedingungen verknüpfen – mit Erarbeitung, Übungen und Endlos-Modus.'},
+            {id: 'uobz', stufen: 6, datei: 'und-oder-bezuege.html', titel: 'UND / ODER mit $', text: 'WENN mit UND/ODER auf ganze Spalten übertragen: Grenzwerte mit $ festhalten – Zellen in der Tabelle auswählen wie in Excel.'},
+            {id: 'bz',   stufen: 6, datei: 'bezuege.html',    titel: 'Zellbezüge $',      text: 'Relative und absolute Bezüge: Formeln übertragen und $-Zeichen richtig setzen.'}
+          ]
+        },
+        {id: 'python',      titel: 'Python', farbe: '#b48ead', farbeHell: '#8a5f84', text: 'Programmieren mit Python.',
+          tools: [
+            {id: 'py', datei: 'editor.html', titel: 'Python-Editor', text: 'Python direkt im Browser schreiben und ausführen – mit Terminal, Variablen-Kommode und Schritt für Schritt. Mit dem Schalter „Blöcke“ auch zum Programmieren mit Blöcken (ab Jgst. 7).'},
+            {id: 'pyif', stufen: 3, datei: 'bedingungen.html', titel: 'Bedingte Anweisung', text: 'if, elif und else: 10 Aufgaben mit Erklärung und automatischer Prüfung.'},
+            {id: 'pyfehler', datei: 'fehlersuche.html', titel: 'Fehlersuche', text: 'Syntax-, Laufzeit- und Logikfehler finden und verbessern: In einer Zeile steckt ein Fehler – endlos neue Aufgaben.'}
+          ]
+        },
+        {id: 'html', titel: 'HTML', farbe: '#e8a5c0', farbeHell: '#ad4c7a', text: 'Webseiten gestalten mit HTML und CSS.',
+          tools: [
+            {id: 'htmled', datei: 'editor.html', titel: 'HTML-Editor', text: 'HTML und CSS schreiben und sofort die Vorschau sehen – mit Regelprüfung, Handy-Ansicht und Download der fertigen Seite.'},
+            {id: 'htmlaufbau', gruppe: 'Kurs', stufen: 3, datei: '01-aufbau-webseite.html', titel: '1 Aufbau einer Webseite', text: 'Tags, Elemente, Attribute und das Grundgerüst: 6 Aufgaben an der Webseite der Band Mouse Rat.'},
+            {id: 'htmltext', gruppe: 'Kurs', stufen: 3, datei: '02-text-strukturieren.html', titel: '2 Text strukturieren', text: 'Überschriften, Absätze, Zeilenumbruch, Aufzählung und nummerierte Liste.'},
+            {id: 'htmllinks', gruppe: 'Kurs', stufen: 3, datei: '03-links-bilder.html', titel: '3 Links und Bilder', text: 'Hyperlinks, Sprungmarken und Bilder mit Alternativtext.'},
+            {id: 'htmlcss', gruppe: 'Kurs', stufen: 3, datei: '04-css-grundlagen.html', titel: '4 CSS-Grundlagen', text: 'Stilvorlagen: Regeln aus Selektor, Attribut und Attributwert – Farbe, Schrift, Ausrichtung.'},
+            {id: 'htmlklassen', gruppe: 'Kurs', stufen: 3, datei: '05-klassen-abstaende.html', titel: '5 Klassen und Abstände', text: 'Klassenselektor, Rahmen, Innen- und Außenabstand (Boxmodell).'},
+            {id: 'htmldesign', gruppe: 'Kurs', stufen: 3, datei: '06-design-projekt.html', titel: '6 Design und Projekt', text: 'Gute Gestaltung: Inhalt, Bedienbarkeit, Barrierefreiheit, verschiedene Geräte – dann die eigene Seite entwerfen und herunterladen.'},
+            {id: 'htmlfehler', datei: 'fehlersuche.html', titel: 'Fehlersuche', text: 'Fehler in HTML und CSS finden und verbessern: In einer Zeile steckt ein Fehler – endlos neue Aufgaben.'}
+          ]
+        },
+        {id: 'datenbanken', titel: 'Datenbanken', farbe: '#bf616a', farbeHell: '#a3434c', farbeSchrift: '#e0959b', text: 'Tabellen, Beziehungen und SQL-Abfragen.',
+          tools: [
+            {id: 'sqlfrei', datei: 'filmdatenbank.html', titel: 'Film-Datenbank', text: 'Eigene Abfragen an die Filmdatenbank stellen, ohne Aufgaben – mit Entwurfsansicht oder in SQL.'},
+            {id: 'sql', stufen: 5, datei: 'abfragen.html', titel: 'SQL-Abfragen', text: 'SELECT, FROM, WHERE und ORDER BY an einer Filmdatenbank – mit Erarbeitung (Abfragen ansehen, abändern, Bedingungen ziehen) und Tooltipps, vom Entwurf bis zur eigenen SQL-Abfrage.'},
+            {id: 'sqlacc', stufen: ['Kriterien einsetzen', 'Richtiges Kriterium finden', 'Kriterien eintippen'], datei: 'abfragen_access.html', titel: 'Abfragen in Access', text: 'Dieselben Abfragen wie mit SQL, jetzt in der Access-Entwurfsansicht: Felder, Sortierung, Anzeigen und ein Kriterium – Kriterien einsetzen, unter mehreren das richtige finden oder selbst eintippen.'},
+            {id: 'sqluo', stufen: ['Access 1', 'Access 2', 'Access 3', 'SQL 1', 'SQL 2', 'SQL 3', 'SQL 4', 'SQL 5'], datei: 'und_oder_datenight.html', titel: 'Datenight: UND / ODER', text: 'Drei Wochen Dates mit immer verrückteren Filmwünschen: Kriterien mit UND und ODER – mit Erarbeitung für Access (Zeilen und Wahrheitstabelle), im Access-Entwurf oder mit Blöcken und SQL.'},
+            {id: 'bericht', datei: 'bericht.html', titel: 'Bericht (Versuch)', text: 'Berichte aus einer Abfrage entwerfen wie in Access: als Liste oder eine Seite je Datensatz, mit Seitenansicht als PDF.'}
+          ]
+        },
+        {id: 'tippen', titel: 'Tippen', farbe: '#8db3ee', farbeHell: '#2b579a', text: 'Schnell und sicher tippen mit zehn Fingern.',
+          tools: [
+            {id: 'tippen', datei: 'pockettype.html', titel: 'pockettype', text: 'Tipptrainer: Wörter und Anschläge pro Minute, Genauigkeit, Bestwerte und Verlauf. Eigenes Projekt auf Basis von Monkeytype (GPL-3.0).'},
+            {id: 'lektionen', datei: 'lektionen.html', titel: 'Lektion üben', text: 'Die 17 Lektionen aus TIPP10 in fester Reihenfolge: von der Grundreihe asdf jklö bis zu Ziffern und Sonderzeichen.'},
+            {id: 'tippaufgabe', bedingt: true, datei: 'aufgabe.html', titel: 'Aufgabe', text: 'Den Text abschreiben, den deine Lehrkraft aufgegeben hat – so oft du willst.'}
+          ]
+        },
+        {id: 'tools', titel: 'Tools', farbe: '#b4bdcc', farbeHell: '#4c566a', auswertung: false, text: 'Werkzeuge für den Unterricht, ohne Aufgaben.',
+          tools: [
+            {id: 'strukto', gruppe: 'Struktogramm', datei: 'struktogramm.html', titel: 'Struktogramm-Editor', text: 'Struktogramme mit der Maus zusammensetzen und als SVG, HTML oder JPG exportieren.'},
+            {id: 'pystrukto', gruppe: 'Struktogramm', datei: 'python-struktogramm.html', titel: 'Python → Struktogramm', text: 'Python-Code eingeben, das Struktogramm entsteht sofort daneben – zum Export oder zum Weiterbearbeiten im Editor.'},
+            {id: 'uebung-erstellen', gruppe: 'Übungen', datei: 'uebung-erstellen.html', titel: 'Übung erstellen', text: 'Eigene Übungen im Baukasten zusammenstellen, testen und als Datei oder als Lernpaket für ByCS herunterladen.'},
+            {id: 'demo-typen', gruppe: 'Übungen', datei: 'demo-aufgabentypen.html', titel: 'Demo Aufgabentypen', text: 'Alle Aufgabentypen zum Ausprobieren – jede Seite zeigt einen Typ und erklärt, wie man ihn erstellt.'},
+            {id: 'mdblatt', gruppe: 'Arbeitsblätter', datei: 'md-arbeitsblatt.html', titel: 'Markdown → Arbeitsblatt', text: 'Markdown mit Blöcken wie [!AUFTRAG] oder [!ALLTAG] wird ein A4-Arbeitsblatt im Heft-Layout, mit Lehrkraftfassung, Lösungsblättern und Block-Editor.'},
+            {id: 'abschrift', gruppe: 'Arbeitsblätter', datei: 'abschrift.html', titel: 'Abschrift-Vorlage', text: 'Text eingeben, fertig ist die Vorlage zum Zehnfingerschreiben: Courier New, gleich lange Zeilen, Anschläge nach BSLS und Zeilennummern am Rand, Übungsabschnitte, Logo und Fußzeile. Als PDF, HTML oder JSON, mit Import und Prompt-Generator.'}
+          ]
+        }
+      ]
+    },
+    {id: 'BWR', titel: 'BWR', text: 'Betriebswirtschaftslehre/Rechnungswesen.',
+      stufen: [
+        {id: '7II', titel: 'Jahrgangsstufe 7', kurz: '7', text: 'BWR, Jahrgangsstufe 7 (Wahlpflichtfächergruppe II).',
+          bereiche: [
+            {id: 'unternehmen', titel: 'Unternehmen', farbe: '#a3be8c', farbeHell: '#5e8a45', text: 'Unternehmen erkunden: Arten von Unternehmen, Wirtschaftssektoren, Funktionsbereiche und Unternehmensziele am Modellunternehmen AK-Bikes.',
+              tools: [
+                {id: 'akbikes', datei: 'ak-bikes-kennenlernen.html', titel: 'AK-Bikes kennenlernen', text: 'Betriebserkundung auf der Website von AK-Bikes: Steckbrief, Team, Funktionsbereiche, Art des Unternehmens und Unternehmensziele.'},
+                {id: 'akbikes-loibl', datei: 'ak-bikes-kennenlernen-loibl.html', titel: 'AK-Bikes kennenlernen (Loibl)', text: 'Die Betriebserkundung in der Originalfassung von Loibl: Brief, Arbeitsaufträge, sieben Stationen und Urkunde. Fortschritt nur auf diesem Gerät.'}
+              ]},
+            {id: 'aufwand-ertrag', titel: 'Aufwendungen und Erträge', farbe: '#88c0d0', farbeHell: '#3b7f8c', text: 'Aufwands- und Ertragskonten: Einkauf und Verkauf buchen.',
+              tools: [
+                {id: 'chat-uefe', datei: 'lernchat-verkauf-eigener-erzeugnisse.html', titel: 'Lern-Chat: Verkauf eigener Erzeugnisse', text: 'Im Chat Schritt für Schritt den Buchungssatz für einen Verkauf erarbeiten: BK an UEFE, UST.'}
+              ]}
+          ]
+        },
+        {id: '9II', titel: 'Jahrgangsstufe 9', kurz: '9', text: 'BWR, Jahrgangsstufe 9 (Wahlpflichtfächergruppe II).',
+          bereiche: [
+            {id: 'material', titel: 'Blätter', farbe: '#d8dee9', farbeHell: '#4c566a', auswertung: false, text: 'Arbeitsblätter, Übungen und Selbstlernhefte aus dem Unterricht mit Lösungen – zum Ansehen, Ausdrucken oder als PDF.',
+              tools: [
+                {id: 'sa1-blaetter', datei: 'schulaufgabe-1.html', titel: 'Schulaufgabe 1', text: 'Alle Blätter zu Unternehmensführung und Finanzierung nach den Themen des Lernplans, jeweils mit Lösung.'}
+              ]},
+            {id: 'unternehmensfuehrung', titel: 'Unternehmensführung', farbe: '#81a1c1', farbeHell: '#4f73a3', text: 'Übungen zur Unternehmensführung.', tools: []},
+            {id: 'anlagen', titel: 'Anlagen', farbe: '#a3be8c', farbeHell: '#5e8a45', text: 'Übungen zu Anlagen.', tools: []},
+            {id: 'finanzierung', titel: 'Finanzierung', farbe: '#ebcb8b', farbeHell: '#8a6d1f', text: 'Übungen zur Finanzierung.',
+              tools: [
+                {id: 'bilanz', stufen: ['Bilanzposten', 'AV/UV · EK/FK', 'Goldene Regel'], datei: 'bilanz.html', titel: 'Bilanz-Modell', text: 'Wie Buchungen die Bilanz verändern: Aktivtausch, Passivtausch, Aktiv-Passiv-Mehrung und -Minderung – eingeteilt nach Bilanzposten, nach AV/UV und EK/FK oder nach der Goldenen Finanzierungsregel.'},
+                {id: 'bankkredit', datei: 'kredite-bank.html', titel: 'Kredite bei der Bank', text: 'Erarbeitung (Heft Kap. 5): Kreditfähigkeit und Kreditwürdigkeit zuordnen, Sicherheiten nennen, Disagio und Auszahlungsbetrag berechnen.'},
+                {id: 'zins', datei: 'zinsrechnung.html', titel: 'Zinsrechnung', text: 'Von der Prozentrechnung zur Tageszinsformel: Jahreszinsen, Tageszinsen, Zinstage und Umstellen nach K, p und t selbstständig erarbeiten – mit Endlos-Modus (Heft Zinsrechnung).'},
+                {id: 'effzins', datei: 'effektiver-zinssatz.html', titel: 'Effektiver Zinssatz', text: 'Kreditangebote mit Disagio vergleichen: tatsächliche Kreditkosten, effektiven Zinssatz berechnen, Kreditaufnahme buchen – mit Endlos-Modus (Heft Effektiver Zinssatz).'},
+                {id: 'darlehen', datei: 'darlehensarten.html', titel: 'Darlehensarten', text: 'Abzahlungs-, Annuitäten- und Festdarlehen: Tilgungspläne als Formular ausfüllen, Zinskosten vergleichen und das passende Darlehen wählen (Heft Darlehensarten).'},
+                {id: 'kredittab', stufen: ['Übung'], datei: 'kredittabellen.html', titel: 'Kredittabellen', text: 'Was bleibt beim Abzahlungs-, Annuitäten- und Festdarlehen gleich? Konstanten in der Tabelle markieren, Kredittabellen ausfüllen und die Darlehensart erkennen – mit Übung und Endlos-Modus, in dem du die Aufgabentypen per Flamme auswählst.'},
+                {id: 'kurzkredit', datei: 'kurzfristige-kredite.html', titel: 'Kontokorrent-, Dispo- und Lieferantenkredit', text: 'Erarbeitung zu kurzfristigen Krediten (Heft Kap. 7): Lieferantenkredit auf der Zeitleiste ausprobieren, Merkmale zuordnen, Skonto berechnen und Kosten vergleichen.'}
+              ]},
+            {id: 'kapitalanlage', titel: 'Kapitalanlage', farbe: '#b48ead', farbeHell: '#8a5f84', text: 'Übungen zur Kapitalanlage.', tools: []},
+            {id: 'forderungen', titel: 'Forderungen', farbe: '#bf616a', farbeHell: '#a3434c', farbeSchrift: '#e0959b', text: 'Übungen zu Forderungen.', tools: []}
+          ]
+        },
+        {id: 'gesamt', titel: 'Gesamt', kurz: 'Gesamt', text: 'BWR über alle Jahrgangsstufen: Rechenverfahren, die immer wieder gebraucht werden.',
+          bereiche: [
+            {id: 'nachschlagen', titel: 'Nachschlagen', farbe: '#d8dee9', farbeHell: '#4c566a', auswertung: false, text: 'Übersichten zum Nachschlagen, die du in jeder Jahrgangsstufe brauchst.',
+              tools: [
+                {id: 'operatoren', datei: 'operatoren.html', titel: 'Operatoren', text: 'Was will die Aufgabe von dir? Alle Operatoren nach Anforderungsbereich: was du tust, wie ausführlich und wofür es Punkte gibt – mit Beispielen aus den Abschlussprüfungen.'}
+              ]},
+            {id: 'kalkulation', titel: 'Kalkulation', farbe: '#8fbcbb', farbeHell: '#3d7a78', text: 'Kalkulationsschemata erklären und üben.',
+              tools: [
+                {id: 'kalk', datei: 'kalkulationen.html', titel: 'Kalkulationen', text: 'Einkaufs- und Verkaufskalkulation, jeweils vorwärts, rückwärts und als Differenzkalkulation: Schemata erklärt und nach den Korrekturregeln geübt – mit Endlos-Modus, in dem du die Kalkulationen auswählst.'}
+              ]}
+          ]
+        }
+      ]
+    },
+    {id: 'Englisch', titel: 'Englisch', text: 'Englisch: Wortschatz und mehr.', farbe: '#d08770', farbeHell: '#a65a32',
+      tools: [
+        {id: 'vokabeltrainer', datei: 'vokabeltrainer.html', titel: 'Vokabeltrainer', text: 'Eigene Vokabeln eintragen oder einfügen, Modus wählen (Richtung, schreiben oder auswählen, einmal alle oder endlos, mit oder ohne Zeit) und los geht’s.'}
+      ],
+      stufen: [
+        {id: '5th-grade', titel: '5th grade', kurz: '5th grade', text: 'Englisch, 5th grade.',
+          bereiche: [
+            {id: 'vocab-5', titel: 'Vocab', farbe: '#d08770', farbeHell: '#a65a32', text: 'Vokabeln üben: anklicken, schreiben, auf Zeit.',
+              tools: [
+                {id: 'vokabel-demo', datei: 'vokabel-demo.html', titel: 'Vokabel-Demo', text: '50 Grundwörter in fünf Themen (Familie, Schule, Tiere, Essen, Farben und Zahlen): erst anklicken, dann schreiben, dann gemischt auf Zeit.'}
+              ]}
+          ]
+        },
+        {id: '6th-grade', titel: '6th grade', kurz: '6th grade', text: 'Englisch, 6th grade.',
+          bereiche: [
+            {id: 'vocab-6', titel: 'Vocab', farbe: '#d08770', farbeHell: '#a65a32', text: 'Vokabeln üben: anklicken, schreiben, auf Zeit.',
+              tools: []}
+          ]
+        },
+        {id: '7th-grade', titel: '7th grade', kurz: '7th grade', text: 'Englisch, 7th grade.',
+          bereiche: [
+            {id: 'vocab-7', titel: 'Vocab', farbe: '#d08770', farbeHell: '#a65a32', text: 'Vokabeln üben: anklicken, schreiben, auf Zeit.',
+              tools: []}
+          ]
+        },
+        {id: '8th-grade', titel: '8th grade', kurz: '8th grade', text: 'Englisch, 8th grade.',
+          bereiche: [
+            {id: 'vocab-8', titel: 'Vocab', farbe: '#d08770', farbeHell: '#a65a32', text: 'Vokabeln üben: anklicken, schreiben, auf Zeit.',
+              tools: []}
+          ]
+        },
+        {id: '9th-grade', titel: '9th grade', kurz: '9th grade', text: 'Englisch, 9th grade.',
+          bereiche: [
+            {id: 'vocab-9', titel: 'Vocab', farbe: '#d08770', farbeHell: '#a65a32', text: 'Vokabeln üben: anklicken, schreiben, auf Zeit.',
+              tools: []}
+          ]
+        },
+        {id: '10th-grade', titel: '10th grade', kurz: '10th grade', text: 'Englisch, 10th grade.',
+          bereiche: [
+            {id: 'vocab-10', titel: 'Vocab', farbe: '#d08770', farbeHell: '#a65a32', text: 'Vokabeln üben: anklicken, schreiben, auf Zeit.',
+              tools: []}
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+window.KATALOG.einreichungen = /* EINREICHUNGEN-ANFANG */ [] /* EINREICHUNGEN-ENDE */;
+
+// Gruppen (Fach bzw. Fach + Jahrgangsstufe) und alle Bereiche mit Ordner, für nav.js, sync.js und lehrer.html
+(function (K) {
+  K.gruppen = [];
+  K.faecher.forEach(f => (f.stufen
+    ? f.stufen.map(s => ({pfad: f.id + '/' + s.id, fach: f, stufe: s, titel: f.titel + ' ' + (s.kurz || s.titel), text: s.text || f.text, bereiche: s.bereiche}))
+    : [{pfad: f.id, fach: f, stufe: null, titel: f.titel, text: f.text, bereiche: f.bereiche}]).forEach(g => K.gruppen.push(g)));
+  K.bereiche = [].concat(...K.gruppen.map(g => g.bereiche.map(b => Object.assign(b, {pfad: g.pfad + '/' + b.id, gruppe: g}))));
+  // Tools eines Fachs für alle Jahrgangsstufen (Fach.tools): eigener Bereich mit Ordner = Fach
+  K.faecher.forEach(f => {
+    if (!f.stufen || !f.tools || !f.tools.length) return;
+    const g = {pfad: f.id, fach: f, stufe: null, titel: f.titel, text: f.text, bereiche: []};
+    K.bereiche.push({id: f.id.toLowerCase(), titel: f.titel, text: f.text, farbe: f.farbe, farbeHell: f.farbeHell, farbeSchrift: f.farbeSchrift,
+      tools: f.tools, pfad: f.id, gruppe: g, fachweit: true});
+  });
+  (K.einreichungen || []).forEach(e => {
+    const b = K.bereiche.find(x => x.id === e.bereich);
+    if (b && e.tool && !b.tools.some(t => t.id === e.tool.id)) b.tools.push(e.tool);
+  });
+})(window.KATALOG);
+
+</script>
+<script>/* ../../nav.js */
+/* Menüleiste der Übungsplattform
+ *
+ * Baut oben auf jeder Seite die Leiste: vorne das Fach-Menü (IT, BWR › Jahrgangsstufe 9 …),
+ * dahinter die Bereiche des gewählten Fachs aus katalog.js.
+ * Fährt man mit der Maus über einen Bereich (am Handy: antippen), klappen
+ * dessen Übungen auf. Außerdem füllt das Skript die Startseite bzw. Fachseite (#pf-start),
+ * die Auswahl der Jahrgangsstufe (#pf-fach) und die Übersichtsseite eines Bereichs (#pf-bereich).
+ * Das zuletzt gewählte Fach merkt sich der Browser (localStorage pf-fach) für die Startseite.
+ *
+ * Fehlt katalog.js oder nav.js, läuft das Tool trotzdem – nur ohne Menüleiste.
+ * Tools mit gruppe (katalog.js) stehen im Menü in einem Untermenü (klappt beim Darüberfahren auf)
+ * und auf der Bereichsseite unter einer Zwischenüberschrift.
+ * Tools mit bedingt: true (katalog.js) sind zunächst ausgeblendet; sync.js blendet sie ein,
+ * wenn der Server sie für den angemeldeten Schüler freigibt (Klasse pf-sichtbar).
+ * In Einzeldateien (werkzeuge/einzeldateien.py, window.PF_EINZELDATEI) zeigt die
+ * Leiste nur Name und Hell/Dunkel-Knopf, weil es keine anderen Seiten gibt.
+ * Rechts in der Leiste sitzt auf jeder Seite ein Vollbild-Knopf (auch in Einzeldateien und ByCS-Paketen).
+ * Läuft die Seite in einem iframe ohne allowfullscreen (z. B. Moodle-Player), wird das iframe-Element
+ * im übergeordneten Fenster bildschirmfüllend, solange es denselben Ursprung hat. Geht beides nicht
+ * (z. B. iPhone), fehlt der Knopf. Browser beenden Vollbild bei jedem Seitenwechsel (dauerhaft: F11).
+ * Läuft die Seite in einem iframe gleichen Ursprungs (ByCS/Moodle-Player), gibt es daneben „Großansicht“:
+ * Das oberste erreichbare iframe-Element wird per CSS über das ganze Fenster gelegt. Geht auch dort, wo
+ * Vollbild nicht klappt (iPad, Apps); bleibt für die Sitzung eingeschaltet (sessionStorage pf-gross), Esc beendet.
+ * Design (lib/designs.js): Haben Angemeldete im Konto-Menü (sync.js) ein anderes Design gewählt (localStorage pf-design),
+ * lädt nav.js designs.js nach und schaltet es ein – außer die Seite bringt selbst ein Design mit (html[data-design]).
+ * Experimentell: handgebaute Seiten (Excel, SQL …) sehen dann nur teilweise anders aus.
+ * Unten auf jeder Seite (außer Einzeldateien) stehen Links zu Impressum und Datenschutz (pb_public/impressum.html, datenschutz.html).
+ */
+(function () {
+  'use strict';
+  const K = window.KATALOG;
+  if (!K) return;
+
+  // Wurzel der Plattform = Ordner, in dem nav.js liegt (funktioniert auch per Doppelklick)
+  const me = document.currentScript && document.currentScript.src;
+  const BASE = me ? me.replace(/[^/]*$/, '') : '';
+  const root = document.documentElement;
+  const TOOL = root.dataset.trainer || '';
+  // Aktueller Bereich: über das Tool oder <html data-bereich="IT/excel">.
+  // Aktuelle Gruppe (Fach bzw. Fach + Jahrgangsstufe): über den Bereich, <html data-gruppe="BWR/9II">
+  // oder <html data-fach="BWR">, sonst die zuletzt gewählte (localStorage pf-fach), sonst die erste.
+  const BER = K.bereiche.find(b => b.tools.some(t => t.id === TOOL)) || K.bereiche.find(b => b.pfad === root.dataset.bereich) || null;
+  const BEREICH = BER ? BER.id : '';
+  // gewähltes Design (Einstellung im Konto-Menü) nachladen; Seiten mit eigenem Design behalten es
+  let wunsch = null; try { wunsch = localStorage.getItem('pf-design'); } catch (e) {}
+  if (wunsch && wunsch !== 'standard' && !root.dataset.design){
+    root.dataset.design = wunsch;
+    const s = document.createElement('script'); s.src = BASE + 'lib/designs.js';
+    s.onload = () => { if (window.Designs) Designs.anwenden(wunsch); };
+    document.head.appendChild(s);
+  }
+  const FACHSEITE = K.faecher.find(f => f.id === root.dataset.fach) || null;
+  let GRUPPE = BER ? BER.gruppe : K.gruppen.find(g => g.pfad === root.dataset.gruppe) || (FACHSEITE && K.gruppen.find(g => g.fach === FACHSEITE));
+  if (GRUPPE){ try { localStorage.setItem('pf-fach', GRUPPE.pfad); } catch (e) {} }
+  else {
+    let zuletzt = null;
+    try { zuletzt = localStorage.getItem('pf-fach'); } catch (e) {}
+    GRUPPE = K.gruppen.find(g => g.pfad === zuletzt) || K.gruppen[0];
+  }
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const bereichUrl = b => BASE + b.pfad + '/index.html';
+  const toolUrl = (b, t) => BASE + b.pfad + '/' + t.datei;
+  const gruppeUrl = g => BASE + g.pfad + '/index.html';
+  const fachUrl = f => BASE + f.id + '/index.html';
+
+  const CSS = `
+.pf-fuss{max-width:1400px;margin:28px auto 0;padding:14px 16px 22px;text-align:center;font:13px system-ui,sans-serif;color:var(--muted,#5b6578)}
+.pf-fuss a{color:inherit}
+.pf-nav{background:var(--panel,#f6f8fb);color:var(--text,#2e3440);border-bottom:1px solid var(--border,#cdd3de);position:relative;z-index:60;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.pf-in{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:0 16px;min-height:50px}
+.pf-brand{font:800 18px ui-monospace,Consolas,"Liberation Mono",monospace;color:inherit;text-decoration:none;margin-right:14px;white-space:nowrap}
+.pf-brand span{color:var(--accent-text,var(--accent,#5e81ac))}
+.pf-menu{display:flex;gap:2px;list-style:none;margin:0;padding:0}
+.pf-item{position:relative;--bc:#5e81ac}
+html[data-theme=dark] .pf-item{--bc:#88c0d0}
+.pf-item>a{display:flex;align-items:center;gap:5px;padding:14px 11px;color:inherit;text-decoration:none;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.pf-item>a::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);opacity:.5}
+.pf-item:hover>a,.pf-item.open>a{color:var(--bc)}
+.pf-item>a[aria-current]{border-bottom-color:var(--bc)}
+.pf-drop{display:none;position:absolute;top:100%;left:0;min-width:280px;background:var(--panel,#f6f8fb);border:1px solid var(--border,#cdd3de);border-radius:0 0 12px 12px;box-shadow:0 14px 30px rgba(0,0,0,.18);padding:6px;list-style:none;margin:0}
+.pf-item:hover .pf-drop,.pf-item:focus-within .pf-drop,.pf-item.open .pf-drop{display:block}
+.pf-drop a{display:block;padding:8px 10px;border-radius:8px;color:inherit;text-decoration:none}
+.pf-drop a:hover,.pf-drop a:focus{background:var(--panel2,#eceff4);outline:none}
+.pf-drop a[aria-current]{color:var(--bc);font-weight:600}
+.pf-drop small{display:block;color:var(--muted,#5b6578);font-size:13px}
+.pf-drop .pf-all{font-size:13px;color:var(--muted,#5b6578);border-top:1px solid var(--border,#cdd3de);border-radius:0 0 8px 8px;margin-top:4px}
+.pf-fach{margin-right:8px}
+.pf-fach>a{border:1px solid var(--border,#cdd3de);border-radius:10px;background:var(--panel2,#eceff4);padding:6px 10px!important;margin:6px 0}
+.pf-fach>a small{font-weight:500;color:var(--muted,#5b6578);margin-right:2px}
+.pf-sub{position:relative}
+.pf-sub>a{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+.pf-sub>a::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);opacity:.5;flex:none}
+.pf-drop2{display:none;position:absolute;left:100%;top:-7px;min-width:250px;background:var(--panel,#f6f8fb);border:1px solid var(--border,#cdd3de);border-radius:12px;box-shadow:0 14px 30px rgba(0,0,0,.18);padding:6px;list-style:none;margin:0}
+.pf-sub.links>.pf-drop2{left:auto;right:100%}
+.pf-drop2 li:not(.pf-fachtool)+.pf-fachtool{border-top:1px solid var(--border,#cdd3de);margin-top:4px;padding-top:4px}
+.pf-sub:hover>.pf-drop2,.pf-sub:focus-within>.pf-drop2,.pf-sub.open>.pf-drop2{display:block}
+.pf-drop .pf-leer{padding:8px 10px;color:var(--muted,#5b6578);font-style:italic}
+.pf-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pf-btn{background:var(--panel2,#eceff4);border:1px solid var(--border,#cdd3de);color:inherit;border-radius:10px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer;font-size:17px;padding:0}
+.pf-burger{display:none}
+.pf-einzeln .pf-menu{display:none!important}
+.pf-bedingt:not(.pf-sichtbar){display:none!important}
+@media (max-width:760px){
+  .pf-burger{display:grid}
+  .pf-menu{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--panel,#f6f8fb);border-bottom:1px solid var(--border,#cdd3de);box-shadow:0 14px 30px rgba(0,0,0,.18);padding:6px 16px 12px;max-height:80vh;overflow:auto}
+  .pf-nav.open .pf-menu{display:flex}
+  .pf-item>a{padding:10px 0 4px;border:0}
+  .pf-item>a::after{display:none}
+  .pf-drop{display:block;position:static;min-width:0;border:0;box-shadow:none;padding:0 0 4px 10px}
+  .pf-drop2{display:block;position:static;min-width:0;border:0;box-shadow:none;padding:0 0 0 12px}
+  .pf-sub>a::after{display:none}
+}
+.pf-knapp .ts-badge.gast .ts-lang{display:none}
+/* dasselbe, wenn die Leiste zu voll ist (nav.js setzt pf-eng) */
+.pf-eng .pf-burger{display:grid}
+.pf-eng .pf-menu{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--panel,#f6f8fb);border-bottom:1px solid var(--border,#cdd3de);box-shadow:0 14px 30px rgba(0,0,0,.18);padding:6px 16px 12px;max-height:80vh;overflow:auto}
+.pf-eng.open .pf-menu{display:flex}
+.pf-eng .pf-item>a{padding:10px 0 4px;border:0}
+.pf-eng .pf-item>a::after{display:none}
+.pf-eng .pf-drop{display:block;position:static;min-width:0;border:0;box-shadow:none;padding:0 0 4px 10px}
+.pf-eng .pf-drop2{display:block;position:static;min-width:0;border:0;box-shadow:none;padding:0 0 0 12px}
+.pf-eng .pf-sub>a::after{display:none}
+.pf-fade,.pf-fade *{transition:background-color .35s,color .35s,border-color .35s,fill .35s!important}
+.pf-gesperrt{opacity:.5;cursor:default!important}
+@media print{.pf-nav{display:none}}`;
+
+  // Farben der Bereiche (katalog.js: farbe = dunkles Design, farbeHell = helles Design,
+  // farbeSchrift = optional hellerer Ton für Schrift im dunklen Design).
+  // --accent gilt für die ganze Seite des aktuellen Bereichs, --bc nur für den eigenen Menüpunkt.
+  function akzentCss(){
+    let css = '';
+    K.bereiche.forEach(b => {
+      if (!b.farbe) return;
+      const dunkel = b.farbeSchrift || b.farbe;
+      css += `\n.pf-item[data-b="${b.id}"]{--bc:${b.farbeHell || b.farbe}}\nhtml[data-theme=dark] .pf-item[data-b="${b.id}"]{--bc:${dunkel}}`;
+      if (b.id === BEREICH) css += `\nhtml[data-theme]{--accent:${b.farbeHell || b.farbe};--accent-text:${b.farbeHell || b.farbe}}\nhtml[data-theme=dark]{--accent:${b.farbe};--accent-text:${dunkel}}`;
+    });
+    return css;
+  }
+
+  const SONNE = '☀', MOND = '☾';
+
+  /* ---------- Vollbild ---------- */
+  const VOLL_AN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+  const VOLL_AUS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+  const darfVoll = d => { try { return !!(d.fullscreenEnabled || d.webkitFullscreenEnabled); } catch (e) { return false; } };
+  const vollElement = d => { try { return d.fullscreenElement || d.webkitFullscreenElement || null; } catch (e) { return null; } };
+  // Element, das in Vollbild geht: die Seite selbst oder, im iframe ohne Erlaubnis, das iframe-Element
+  // im nächsthöheren Fenster gleichen Ursprungs, das Vollbild erlaubt
+  function vollZiel(){
+    if (darfVoll(document)) return document.documentElement;
+    let w = window;
+    try {
+      while (w.frameElement){
+        const el = w.frameElement, d = el.ownerDocument;
+        if (darfVoll(d)) return el;
+        w = d.defaultView;
+      }
+    } catch (e) {}                                   // fremder Ursprung
+    return null;
+  }
+  const VOLL = vollZiel();
+  const imVoll = () => !!VOLL && vollElement(VOLL.ownerDocument) === VOLL;
+  function vollUmschalten(){
+    const d = VOLL.ownerDocument;
+    try {
+      if (imVoll()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else { const r = (VOLL.requestFullscreen || VOLL.webkitRequestFullscreen).call(VOLL); if (r && r.catch) r.catch(() => {}); }
+    } catch (e) {}
+  }
+  function vollKnopf(btn){
+    const an = imVoll();
+    btn.innerHTML = an ? VOLL_AUS : VOLL_AN;
+    btn.setAttribute('aria-label', an ? 'Vollbild beenden' : 'Vollbild');
+    btn.title = an ? 'Vollbild beenden (Esc)' : 'Vollbild – gilt für diese Seite, für alle Seiten F11';
+    btn.setAttribute('aria-pressed', an);
+  }
+
+  /* ---------- Großansicht (nur im iframe): iframe-Element im obersten erreichbaren Fenster über alles legen ---------- */
+  const GROSS_AN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+  const GROSS_AUS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>';
+  const GROSS = (() => {
+    let el = null, w = window;
+    try { while (w.frameElement){ el = w.frameElement; w = el.ownerDocument.defaultView; } } catch (e) {}   // fremder Ursprung: bis hierher
+    return el;
+  })();
+  const GROSS_CSS = {position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', 'max-width': 'none', 'max-height': 'none',
+    margin: '0', border: '0', 'z-index': '2147483000', background: '#fff'};
+  const ss = {
+    get(k){ try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v){ try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
+  };
+  const imGross = () => { try { return !!GROSS && GROSS.dataset.pfGross === '1'; } catch (e) { return false; } };
+  function gross(an){
+    if (!GROSS) return;
+    try {
+      const body = GROSS.ownerDocument.body;
+      if (an && !imGross()){
+        GROSS.dataset.pfGrossStil = GROSS.getAttribute('style') || '';
+        GROSS.dataset.pfGrossBody = body.style.overflow || '';
+        Object.keys(GROSS_CSS).forEach(k => GROSS.style.setProperty(k, GROSS_CSS[k], 'important'));
+        body.style.overflow = 'hidden';
+        GROSS.dataset.pfGross = '1';
+      } else if (!an && imGross()){
+        GROSS.setAttribute('style', GROSS.dataset.pfGrossStil);
+        body.style.overflow = GROSS.dataset.pfGrossBody;
+        ['pfGross', 'pfGrossStil', 'pfGrossBody'].forEach(k => delete GROSS.dataset[k]);
+      }
+    } catch (e) {}
+    ss.set('pf-gross', an ? '1' : null);
+    const b = document.getElementById('pfGross'); if (b) grossKnopf(b);
+  }
+  function grossKnopf(btn){
+    const an = imGross();
+    btn.innerHTML = an ? GROSS_AUS : GROSS_AN;
+    btn.setAttribute('aria-label', an ? 'Großansicht beenden' : 'Großansicht');
+    btn.title = an ? 'Großansicht beenden (Esc)' : 'Großansicht – Übung füllt das ganze Fenster (gut auf dem iPad)';
+    btn.setAttribute('aria-pressed', an);
+  }
+  if (GROSS && ss.get('pf-gross') === '1') gross(true);   // in dieser Sitzung schon eingeschaltet
+  if (GROSS) document.addEventListener('keydown', e => { if (e.key === 'Escape' && imGross() && !vollElement(document)) gross(false); });
+
+  function theme(){ return root.dataset.theme === 'dark' ? 'dark' : 'light'; }
+
+  // Tools derselben gruppe (katalog.js) hintereinander → [{name, tools}], ohne gruppe: name ''
+  function gruppen(b){
+    const out = [];
+    b.tools.forEach(t => {
+      const g = out[out.length - 1];
+      if (g && g.name === (t.gruppe || '')) g.tools.push(t); else out.push({name: t.gruppe || '', tools: [t]});
+    });
+    return out;
+  }
+  // Tools eines Fachs für alle Jahrgangsstufen (katalog.js Fach.tools) → [[Bereich, Tool]]
+  const fachTools = f => K.bereiche.filter(b => b.fachweit && b.gruppe.fach === f).flatMap(b => b.tools.map(t => [b, t]));
+  const toolLi = (b, t, extra) => `<li${t.bedingt ? ` class="pf-bedingt" data-tool="${esc(t.id)}"` : extra || ''}><a href="${toolUrl(b, t)}"${t.id === TOOL ? ' aria-current="page"' : ''}>${esc(t.titel)}</a></li>`;
+
+  // Fach-Menü: Fächer ohne Stufen direkt, Fächer mit Jahrgangsstufen als Untermenü (wie gruppe bei Tools)
+  function fachMenue(){
+    const eintrag = (g, text) => `<li><a href="${gruppeUrl(g)}"${g === GRUPPE ? ' aria-current="page"' : ''}>${esc(text)}</a></li>`;
+    return `<li class="pf-item pf-fach"><a href="${gruppeUrl(GRUPPE)}" aria-haspopup="true" title="Fach wechseln"><small>Fach</small> ${esc(GRUPPE.titel)}</a>
+      <ul class="pf-drop">${K.faecher.map(f => f.stufen
+        ? `<li class="pf-sub"><a href="${fachUrl(f)}"${GRUPPE.fach === f ? ' aria-current="true"' : ''} aria-haspopup="true">${esc(f.titel)}</a><ul class="pf-drop2">${f.stufen.map(st => eintrag(K.gruppen.find(g => g.stufe === st), st.titel)).join('')}${fachTools(f).map(([b, t]) => toolLi(b, t, ' class="pf-fachtool"')).join('')}</ul></li>`
+        : eintrag(K.gruppen.find(g => g.fach === f), f.titel)).join('')}</ul></li>`;
+  }
+
+  function buildNav(){
+    const s = document.createElement('style'); s.textContent = CSS + akzentCss(); document.head.appendChild(s);
+    const nav = document.createElement('nav');
+    nav.className = 'pf-nav' + (window.PF_EINZELDATEI ? ' pf-einzeln' : '');
+    nav.setAttribute('aria-label', 'Bereiche');
+    const name = esc(K.name).replace(/^(\S+)/, '<span>$1</span>');
+    const EINZELN = !!window.PF_EINZELDATEI;
+    nav.innerHTML = `<div class="pf-in">
+      ${EINZELN ? `<span class="pf-brand">${name}</span>` : `<a class="pf-brand" href="${BASE}index.html">${name}</a>`}
+      <ul class="pf-menu">${fachMenue()}${GRUPPE.bereiche.map(b => `
+        <li class="pf-item" data-b="${esc(b.id)}">
+          <a href="${bereichUrl(b)}"${b.id === BEREICH ? ' aria-current="true"' : ''}>${esc(b.titel)}</a>
+          <ul class="pf-drop">${b.tools.length
+            ? gruppen(b).map(g => g.name
+              ? `<li class="pf-sub"><a href="${bereichUrl(b)}"${g.tools.some(t => t.id === TOOL) ? ' aria-current="true"' : ''} aria-haspopup="true">${esc(g.name)}</a><ul class="pf-drop2">${g.tools.map(t => toolLi(b, t)).join('')}</ul></li>`
+              : g.tools.map(t => toolLi(b, t)).join('')).join('')
+              + `<li><a class="pf-all" href="${bereichUrl(b)}">Alle Übungen zu ${esc(b.titel)}</a></li>`
+            : '<li class="pf-leer">Hier entstehen bald Übungen.</li>'}
+          </ul>
+        </li>`).join('')}
+      </ul>
+      <div class="pf-right">
+        ${GROSS ? '<button class="pf-btn" id="pfGross" type="button"></button>' : ''}
+        ${VOLL ? '<button class="pf-btn" id="pfVoll" type="button"></button>' : ''}
+        ${document.getElementById('themeBtn') ? '' : `<button class="pf-btn" id="pfTheme" type="button" aria-label="Hell/Dunkel umschalten">${theme() === 'dark' ? SONNE : MOND}</button>`}
+        ${EINZELN ? '' : '<button class="pf-btn pf-burger" type="button" aria-label="Menü">☰</button>'}
+      </div>
+    </div>`;
+    document.body.insertBefore(nav, document.body.firstChild);
+    if (!EINZELN){
+      const fuss = document.createElement('footer');
+      fuss.className = 'pf-fuss';
+      fuss.innerHTML = `<a href="${BASE}impressum.html">Impressum</a> · <a href="${BASE}datenschutz.html">Datenschutz</a>`;
+      document.body.appendChild(fuss);
+    }
+
+    // Passt die Leiste nicht in die Breite (Fach-Menü, lange Bereichsnamen, Anmeldung), kommt das Menü hinter ☰
+    const innen = nav.querySelector('.pf-in');
+    // Erst den Zusatz „– Fortschritt wird nicht gespeichert“ weglassen (pf-knapp), erst dann ☰ (pf-eng)
+    const voll = () => innen.scrollWidth > innen.clientWidth + 1;
+    const platz = () => {
+      nav.classList.remove('pf-eng', 'pf-knapp');
+      if (EINZELN || !voll()) return;
+      nav.classList.add('pf-knapp');
+      if (voll()) nav.classList.add('pf-eng');
+    };
+    platz();
+    addEventListener('resize', platz);
+    new MutationObserver(platz).observe(nav.querySelector('.pf-right'), {childList: true, subtree: true, characterData: true});
+    if (document.fonts) document.fonts.ready.then(platz);
+    const schmal = () => matchMedia('(max-width:760px)').matches || nav.classList.contains('pf-eng');
+
+    const burger = nav.querySelector('.pf-burger');
+    if (burger) burger.addEventListener('click', () => nav.classList.toggle('open'));
+    const gb = nav.querySelector('#pfGross');
+    if (gb){ grossKnopf(gb); gb.addEventListener('click', () => gross(!imGross())); }
+    const vb = nav.querySelector('#pfVoll');
+    if (vb){
+      vollKnopf(vb);
+      vb.addEventListener('click', vollUmschalten);
+      new Set([document, VOLL.ownerDocument]).forEach(d => ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => d.addEventListener(ev, () => vollKnopf(vb))));
+    }
+    const tb = nav.querySelector('#pfTheme');
+    if (tb) tb.addEventListener('click', () => {
+      const t = theme() === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = t; tb.textContent = t === 'dark' ? SONNE : MOND;
+      try { localStorage.setItem('wenn-theme', t); } catch (e) {}
+    });
+
+    // Geräte ohne Maus: erstes Antippen klappt auf, zweites öffnet die Bereichsseite
+    const items = [...nav.querySelectorAll('.pf-item')];
+    if (matchMedia('(hover: none)').matches) items.forEach(li => li.firstElementChild.addEventListener('click', e => {
+      if (schmal() || li.classList.contains('open')) return;
+      e.preventDefault();
+      items.forEach(x => x.classList.toggle('open', x === li));
+    }));
+    // Untermenüs (gruppe): nach links aufklappen, wenn rechts kein Platz ist; ohne Maus erst antippen
+    nav.querySelectorAll('.pf-sub').forEach(sub => {
+      sub.addEventListener('mouseenter', () => {
+        const r = sub.getBoundingClientRect();
+        sub.classList.toggle('links', r.right + 260 > innerWidth);
+      });
+      if (matchMedia('(hover: none)').matches) sub.firstElementChild.addEventListener('click', e => {
+        if (schmal() || sub.classList.contains('open')) return;
+        e.preventDefault();
+        const r = sub.getBoundingClientRect();
+        sub.classList.toggle('links', r.right + 260 > innerWidth);
+        sub.classList.add('open');
+      });
+    });
+    document.addEventListener('click', e => { if (!nav.contains(e.target)){ nav.querySelectorAll('.pf-sub.open').forEach(x => x.classList.remove('open')); items.forEach(x => x.classList.remove('open')); nav.classList.remove('open'); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape'){ items.forEach(x => x.classList.remove('open')); nav.classList.remove('open'); } });
+  }
+
+  /* ---------- Übersichtsseiten ---------- */
+  // Tools mit gruppe (katalog.js) stehen unter einer gemeinsamen Zwischenüberschrift
+  function kacheln(b){
+    if (!b.tools.length) return '<p class="pf-hinweis">Hier entstehen bald Übungen.</p>';
+    const kachel = t => `<a class="pf-tile${t.bedingt ? ' pf-bedingt' : ''}"${t.bedingt ? ` data-tool="${esc(t.id)}"` : ''} href="${toolUrl(b, t)}"><b>${esc(t.titel)}</b><span>${esc(t.text)}</span></a>`;
+    return gruppen(b).map(g => (g.name ? `<h3 class="pf-gruppe">${esc(g.name)}</h3>` : '') + `<div class="pf-grid">${g.tools.map(kachel).join('')}</div>`).join('');
+  }
+  function buildPages(){
+    const start = document.getElementById('pf-start');
+    if (start){
+      const gruppenseite = !!root.dataset.gruppe;
+      if (gruppenseite) document.title = GRUPPE.titel + ' – ' + K.name;
+      start.innerHTML = `<h1>${esc(gruppenseite ? GRUPPE.titel : K.name)}</h1><p class="pf-lead">${esc(GRUPPE.text)}${gruppenseite ? '' : ' ' + esc(K.untertitel)}</p>`
+        + GRUPPE.bereiche.map(b => `<section class="pf-sec"><h2><a href="${bereichUrl(b)}">${esc(b.titel)}</a></h2><p class="pf-text">${esc(b.text)}</p>${kacheln(b)}</section>`).join('');
+    }
+    // Fach mit Jahrgangsstufen: Auswahl der Stufe
+    const fach = document.getElementById('pf-fach');
+    if (fach && FACHSEITE){
+      document.title = FACHSEITE.titel + ' – ' + K.name;
+      fach.innerHTML = `<h1>${esc(FACHSEITE.titel)}</h1><p class="pf-lead">${esc(FACHSEITE.text)} Wähle die Jahrgangsstufe.</p><div class="pf-grid">`
+        + K.gruppen.filter(g => g.fach === FACHSEITE).map(g => `<a class="pf-tile" href="${gruppeUrl(g)}"><b>${esc(g.stufe.titel)}</b><span>${esc(g.text)}</span></a>`).join('') + '</div>'
+        + (fachTools(FACHSEITE).length ? `<section class="pf-sec pf-fachtools"><h2>Für alle Jahrgangsstufen</h2><div class="pf-grid">${fachTools(FACHSEITE).map(([b, t]) => `<a class="pf-tile" href="${toolUrl(b, t)}"><b>${esc(t.titel)}</b><span>${esc(t.text)}</span></a>`).join('')}</div></section>` : '');
+    }
+    const be = document.getElementById('pf-bereich');
+    const b = BER;
+    if (be && b){
+      document.title = b.titel + ' – ' + K.name;
+      be.innerHTML = `<h1>${esc(b.titel)}</h1><p class="pf-lead">${esc(b.text)}</p>${kacheln(b)}`;
+    }
+  }
+
+  // Hell/Dunkel höchstens einmal pro Sekunde umschalten und weich überblenden – kein Flackern beim schnellen Klicken
+  let themeSperre = 0;
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('#themeBtn,#pfTheme');
+    if (!btn) return;
+    if (Date.now() < themeSperre){ e.stopImmediatePropagation(); e.preventDefault(); return; }
+    themeSperre = Date.now() + 1000;
+    root.classList.add('pf-fade'); btn.classList.add('pf-gesperrt');
+    setTimeout(() => root.classList.remove('pf-fade'), 400);
+    setTimeout(() => btn.classList.remove('pf-gesperrt'), 1000);
+  }, true);
+
+  function init(){ buildNav(); buildPages(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
+<script>/* ../../sync.js */
+/* vibe learning – Anmeldung und Anbindung an PocketBase
+ *
+ * Läuft die Seite über den PocketBase-Server, erscheint beim ersten Öffnen ein
+ * Anmeldefenster: ein Feld für Code oder Benutzername (bei Benutzernamen folgt das
+ * Passwort), alternativ „Seite ohne Anmeldung nutzen“. Oben rechts in der Leiste
+ * steht danach, wer angemeldet ist; dort meldet man sich auch an und ab.
+ *
+ * Schüler: Fortschritt wird auf dem Server gespeichert, jede gelöste Aufgabe protokolliert.
+ * Lehrkraft/Admin: Anmeldung gilt bis zum Schließen des Browsers, im Menü steht
+ * der Link zur Verwaltung (lehrer.html).
+ * Wird die HTML-Datei direkt geöffnet (oder läuft kein PocketBase dahinter),
+ * passiert nichts davon – die Seite speichert dann wie bisher nur im Browser.
+ *
+ * Bedingte Menüpunkte (katalog.js: bedingt) blendet das Skript nach der Anmeldung ein,
+ * wenn der Server sie für diesen Schüler freigibt (/api/trainer/sichtbar).
+ *
+ * Die Seite ruft auf:
+ *   TrainerSync.changed()      nach jeder Änderung am gespeicherten Stand
+ *   TrainerSync.event({...})   wenn eine Aufgabe richtig gelöst wurde
+ */
+(function () {
+  'use strict';
+
+  const CONFIG = {
+    api: '/api/trainer',
+    verwaltung: 'lehrer.html'   // relativ zum Ordner von sync.js
+  };
+
+  const me = document.currentScript && document.currentScript.src;
+  const BASE = me ? me.replace(/[^/]*$/, '') : '';
+  const PAGE = document.documentElement.dataset.trainer || '';          // Tool-id aus katalog.js, leer auf Übersichtsseiten
+  const TOOL_IDS = window.KATALOG ? [].concat(...window.KATALOG.bereiche.map(b => b.tools.map(t => t.id))) : [];
+  const ALL_PREFIXES = [...new Set(['wenn', 'uo', 'fn', PAGE].concat(TOOL_IDS))].filter(Boolean).map(id => id + '-');
+  const OWN = PAGE + '-';
+  const SKIP = ['wenn-theme'];                                             // Hell/Dunkel bleibt pro Gerät
+  const K = {code: 'ts-code', anzeige: 'ts-anzeige', klasse: 'ts-klasse', queue: 'ts-queue', stand: 'ts-stand-' + PAGE};
+  const SS = {gast: 'ts-gast', lehrer: 'ts-lehrer'};                      // gilt nur bis zum Schließen des Browsers
+
+  const ls = {
+    get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k){ try { localStorage.removeItem(k); } catch (e) {} },
+    keys(){ try { return Object.keys(localStorage); } catch (e) { return []; } }
+  };
+  const ss = {
+    get(k){ try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v){ try { sessionStorage.setItem(k, v); } catch (e) {} },
+    del(k){ try { sessionStorage.removeItem(k); } catch (e) {} }
+  };
+  function lehrerSitzung(){ try { return JSON.parse(ss.get(SS.lehrer) || 'null'); } catch (e) { return null; } }
+
+  const hosted = /^https?:$/.test(location.protocol);
+  let aktiv = false, pushTimer = null, pushPending = false, menuEl = null, lastSnap = '';
+
+  /* ---------- Hilfen ---------- */
+  function api(path, opt){
+    opt = opt || {};
+    return fetch(CONFIG.api + path, {
+      method: opt.method || 'GET',
+      keepalive: !!opt.keepalive,
+      headers: {'Content-Type': 'application/json', 'X-Trainer-Code': ls.get(K.code) || ''},
+      body: opt.body ? JSON.stringify(opt.body) : undefined
+    }).then(async r => {
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok){ const err = new Error(j.message || ('HTTP ' + r.status)); err.status = r.status; err.data = j; throw err; }
+      return j;
+    });
+  }
+  const trainerKeys = prefix => ls.keys().filter(k => k.startsWith(prefix) && !SKIP.includes(k));
+  function snapshot(prefix){ prefix = prefix || OWN; const d = {}; trainerKeys(prefix).sort().forEach(k => { d[k] = ls.get(k); }); return d; }
+  function applySnapshot(d, prefix){
+    prefix = prefix || OWN;
+    trainerKeys(prefix).forEach(k => ls.del(k));
+    Object.keys(d || {}).forEach(k => { if (k.startsWith(prefix) && !SKIP.includes(k) && typeof d[k] === 'string') ls.set(k, d[k]); });
+  }
+  function wipeLocal(){
+    ALL_PREFIXES.forEach(p => trainerKeys(p).forEach(k => ls.del(k)));
+    ls.keys().filter(k => k.startsWith('ts-stand-')).forEach(k => ls.del(k));
+    [K.queue, K.code, K.klasse, K.anzeige].forEach(k => ls.del(k));
+  }
+  function reloadOnce(){
+    let last = 0; try { last = +sessionStorage.getItem('ts-reload') || 0; } catch (e) {}
+    if (Date.now() - last < 8000) return;
+    try { sessionStorage.setItem('ts-reload', Date.now()); } catch (e) {}
+    location.reload();
+  }
+
+  /* ---------- Fortschritt abgleichen ---------- */
+  async function pull(){
+    if (!PAGE){ setStatus('ok'); return; }
+    const r = await api('/state?seite=' + PAGE);
+    const local = +ls.get(K.stand) || 0, server = +r.stand || 0;
+    if (r.daten && server > local){
+      const before = JSON.stringify(snapshot());
+      applySnapshot(r.daten);
+      ls.set(K.stand, server);
+      lastSnap = JSON.stringify(snapshot());
+      if (lastSnap !== before) reloadOnce();
+    } else if (local > server) await push();
+    setStatus('ok');
+  }
+
+  async function push(keepalive){
+    clearTimeout(pushTimer); pushPending = false;
+    if (!aktiv || !PAGE) return;
+    const stand = +ls.get(K.stand) || Date.now();
+    setStatus('saving');
+    try {
+      await api('/state', {method: 'POST', body: {seite: PAGE, daten: snapshot(), stand}, keepalive});
+      setStatus('ok');
+    } catch (err){
+      if (err.status === 409){ await pull().catch(() => setStatus('offline')); }
+      else if (err.status === 401) abgelaufen();
+      else { pushPending = true; setStatus('offline'); }
+    }
+  }
+
+  function changed(){
+    if (!PAGE) return;
+    // Seiten schreiben ihren Stand auch beim Öffnen neu – nur echte Änderungen zählen,
+    // sonst würde ein frisch geöffnetes Gerät einen neueren Stand vom Server überschreiben.
+    const snap = JSON.stringify(snapshot());
+    if (snap === lastSnap) return;
+    lastSnap = snap;
+    ls.set(K.stand, Date.now());
+    if (!aktiv) return;
+    pushPending = true;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(push, 700);
+  }
+
+  /* ---------- Protokoll gelöster Aufgaben ---------- */
+  function queue(){ try { return JSON.parse(ls.get(K.queue) || '[]'); } catch (e) { return []; } }
+  function event(ev){
+    if (!aktiv || !PAGE) return;
+    const q = queue(); q.push(Object.assign({seite: PAGE}, ev)); ls.set(K.queue, JSON.stringify(q.slice(-500)));
+    flush();
+  }
+  let flushing = false;
+  async function flush(keepalive){
+    if (!aktiv || flushing) return;
+    const q = queue(); if (!q.length) return;
+    flushing = true;
+    try {
+      await api('/events', {method: 'POST', body: {events: q.slice(0, 200)}, keepalive});
+      ls.set(K.queue, JSON.stringify(queue().slice(Math.min(q.length, 200))));
+    } catch (err){
+      if (err.status === 401) abgelaufen(); else setStatus('offline');
+    } finally { flushing = false; }
+    if (queue().length && !keepalive) setTimeout(flush, 2000);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && aktiv){ if (pushPending) push(true); flush(true); }
+  });
+  window.addEventListener('online', () => { if (aktiv){ flush(); if (pushPending) push(); else pull().catch(() => {}); } });
+
+
+  /* ---------- Gast-Fortschritt beim Anmelden übernehmen ---------- */
+  // Für jede Übung: Ist das Konto dort noch leer, wird der Stand dieses Geräts hochgeladen,
+  // sonst gilt der Stand vom Server.
+  async function uebernehmen(){
+    for (const p of ALL_PREFIXES){
+      const id = p.slice(0, -1), lokal = snapshot(p);
+      const st = await api('/state?seite=' + id);
+      const leer = !st.daten || !Object.keys(st.daten).length;
+      if (leer){
+        if (!Object.keys(lokal).length) continue;
+        const stand = Date.now();
+        await api('/state', {method: 'POST', body: {seite: id, daten: lokal, stand}});
+        ls.set('ts-stand-' + id, stand);
+      } else {
+        applySnapshot(st.daten, p);
+        ls.set('ts-stand-' + id, +st.stand || 0);
+      }
+    }
+  }
+
+  /* ---------- Oberfläche: Anmeldefenster + Menü oben rechts ---------- */
+  const CSS = `
+.ts-ov{position:fixed;inset:0;z-index:2000;background:rgba(20,24,32,.6);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
+.ts-box{position:relative;background:var(--panel,#f6f8fb);color:var(--text,#2e3440);border:1px solid var(--border,#cdd3de);border-radius:16px;padding:24px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3);font:16px/1.5 system-ui,sans-serif}
+.ts-box h2{margin:0 0 6px;font-size:21px}
+.ts-box p{margin:0 0 14px;color:var(--muted,#5b6578)}
+.ts-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:9px;border:0;background:none;color:var(--muted,#5b6578);font-size:22px;line-height:1;cursor:pointer}
+.ts-x:hover{background:var(--panel2,#eceff4);color:var(--text,#2e3440)}
+.ts-in{width:100%;box-sizing:border-box;font:700 20px ui-monospace,Consolas,monospace;letter-spacing:.03em;padding:12px 14px;border-radius:10px;border:2px solid var(--slot-border,var(--border,#a7b1c2));background:var(--slot,var(--panel2,#eceff4));color:var(--text,#2e3440);outline:none}
+.ts-in:focus{border-color:var(--accent,#5e81ac)}
+.ts-btn{margin-top:12px;width:100%;font:600 17px system-ui,sans-serif;padding:12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent,#5e81ac) 50%,var(--panel,#f6f8fb));background:color-mix(in srgb,var(--accent,#5e81ac) 22%,var(--panel,#f6f8fb));color:color-mix(in srgb,var(--accent,#5e81ac) 60%,var(--text,#2e3440));cursor:pointer}
+.ts-btn:disabled{opacity:.6;cursor:wait}
+.ts-err{color:var(--err,#a8434d);min-height:1.4em;margin-top:8px;font-size:14px}
+.ts-zurueck{background:none;border:0;padding:0;margin-top:10px;color:var(--muted,#5b6578);text-decoration:underline;cursor:pointer;font-size:14px}
+.ts-gast{display:block;width:100%;margin-top:18px;padding:12px;border-radius:10px;border:1px solid var(--border,#cdd3de);background:var(--panel2,#eceff4);color:var(--text,#2e3440);font:600 16px system-ui,sans-serif;cursor:pointer}
+.ts-gast small{display:block;font-weight:400;font-size:13px;color:var(--muted,#5b6578)}
+.ts-wrap{position:relative}
+.ts-badge{display:inline-flex;align-items:center;gap:6px;font:600 13px system-ui,sans-serif;padding:7px 11px;border-radius:999px;border:1px solid var(--border,#cdd3de);background:var(--panel2,#eceff4);color:var(--text,#2e3440);cursor:pointer;white-space:nowrap}
+.ts-badge .ts-dot{width:8px;height:8px;border-radius:50%;background:#8a95ab}
+.ts-badge.ok .ts-dot{background:var(--then,#a3be8c)}
+.ts-badge.saving .ts-dot{background:#ebcb8b}
+.ts-badge.offline .ts-dot{background:var(--else,#bf616a)}
+.ts-badge.gast{border-color:color-mix(in srgb,#d08770 60%,var(--border,#cdd3de));background:color-mix(in srgb,#d08770 16%,var(--panel,#f6f8fb))}
+.ts-badge.gast .ts-dot{background:#d08770}
+.ts-dd{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:240px;z-index:70;background:var(--panel,#f6f8fb);color:var(--text,#2e3440);border:1px solid var(--border,#cdd3de);border-radius:12px;box-shadow:0 14px 30px rgba(0,0,0,.18);padding:6px;font:14px/1.4 system-ui,sans-serif}
+.ts-wrap.open .ts-dd{display:block}
+.ts-einst{padding:8px 10px;border-bottom:1px solid var(--border,#cdd3de);margin-bottom:4px}
+.ts-dd .ts-dw{display:flex;align-items:center;gap:8px;font-weight:600;padding:6px 8px;margin:-6px -8px 0;width:calc(100% + 16px)}
+.ts-dw .ts-akt{margin-left:auto;font-weight:400;color:var(--muted,#5b6578);display:flex;align-items:center;gap:6px}
+.ts-pfeil{color:var(--muted,#5b6578)}
+.ts-dwm{display:none;position:absolute;right:calc(100% + 4px);top:0;min-width:200px;margin:0;padding:6px;list-style:none;background:var(--panel,#f6f8fb);border:1px solid var(--border,#cdd3de);border-radius:12px;box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.ts-dwm.auf{display:block}
+.ts-dwm li{position:relative}
+.ts-dwm .ts-dwm{top:-7px}
+.ts-dd .ts-dwm button{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:7px 10px}
+.ts-dwm button[aria-checked=true]{font-weight:700}
+.ts-dwm button[aria-checked=true]::before{content:"✓";width:12px;color:var(--accent,#5e81ac)}
+.ts-dwm button[aria-checked=false]::before{content:"";width:12px}
+.ts-dwm .ts-pfeil{margin-left:auto;padding-left:14px}
+.ts-dd .ts-dwm button.offen{background:var(--panel2,#eceff4)}
+.ts-farbe{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.25);flex:none}
+.ts-einst{position:relative}
+@media (max-width:760px){.ts-dwm{position:static;box-shadow:none;border:0;border-left:2px solid var(--border,#cdd3de);border-radius:0;margin:4px 0 0 8px;padding:2px 0 2px 6px;min-width:0}.ts-dwm .ts-dwm{margin-left:12px}}
+.ts-einst small{display:block;margin-top:4px;color:var(--muted,#5b6578);font-size:12px;line-height:1.35}
+.ts-dd .ts-info{padding:8px 10px;color:var(--muted,#5b6578);border-bottom:1px solid var(--border,#cdd3de);margin-bottom:4px}
+.ts-dd .ts-info b{color:var(--text,#2e3440)}
+.ts-dd a,.ts-dd button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.ts-dd a:hover,.ts-dd button:hover{background:var(--panel2,#eceff4)}
+@media (max-width:640px){.ts-badge .ts-lang{display:none}}`;
+
+  function injectCss(){ const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+  function setStatus(st){
+    const b = menuEl && menuEl.querySelector('.ts-badge');
+    if (!b || !aktiv) return;
+    b.className = 'ts-badge ' + st;
+    const t = {ok: 'Fortschritt gespeichert', saving: 'Wird gespeichert …', offline: 'Keine Verbindung – wird später gespeichert'}[st] || '';
+    b.title = t;
+    const i = menuEl.querySelector('.ts-status'); if (i) i.textContent = t;
+  }
+
+  // Einstellung „Design“ (lib/designs.js, nur für Angemeldete, gilt auf diesem Gerät; nav.js schaltet es ein)
+  // Untermenü mit allen Designs; Varianten mit gruppe (z. B. Titelkarte) als weiteres Untermenü mit Farbfeldern
+  const DESIGN_HTML = `<div class="ts-einst"><button class="ts-dw" type="button" aria-haspopup="menu" aria-expanded="false">Design <span class="ts-akt">Standard</span><span class="ts-pfeil">›</span></button>
+    <ul class="ts-dwm" role="menu" aria-label="Design"></ul>
+    <small>Experimentell – nicht alle Übungen sind dafür gebaut. Gilt auf diesem Gerät.</small></div>`;
+  const designZu = () => { if (!menuEl) return; menuEl.querySelectorAll('.ts-dwm.auf').forEach(u => u.classList.remove('auf'));
+    menuEl.querySelectorAll('.ts-dw,.ts-gruppe').forEach(b => { b.setAttribute('aria-expanded', 'false'); b.classList.remove('offen'); }); };
+  function designWahl(){
+    const knopf = menuEl && menuEl.querySelector('.ts-dw'); if (!knopf) return;
+    const menue = menuEl.querySelector('.ts-einst > .ts-dwm');
+    const farbe = d => d.farbe ? `<span class="ts-farbe" style="background:${escH(d.farbe)}"></span>` : '';
+    let akt = 'standard'; try { akt = localStorage.getItem('pf-design') || 'standard'; } catch (e) {}
+    const fuellen = () => {
+      if (!window.Designs) return;
+      const L = Designs.liste(), d = L.find(x => x.id === akt) || L[0];
+      knopf.querySelector('.ts-akt').innerHTML = farbe(d) + escH(d.name);
+      const punkt = (x, text) => `<li role="none"><button type="button" role="menuitemradio" aria-checked="${x.id === akt}" data-design="${escH(x.id)}" title="${escH(x.beschreibung)}">${farbe(x)}${escH(text)}</button></li>`;
+      const gesehen = new Set();
+      menue.innerHTML = L.map(x => {
+        if (!x.gruppe) return punkt(x, x.name);
+        if (gesehen.has(x.gruppe)) return ''; gesehen.add(x.gruppe);
+        const teile = L.filter(y => y.gruppe === x.gruppe);
+        return `<li role="none"><button type="button" class="ts-gruppe" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-checked="${teile.some(y => y.id === akt)}">${escH(x.gruppe)}<span class="ts-pfeil">›</span></button>`
+          + `<ul class="ts-dwm" role="menu" aria-label="${escH(x.gruppe)}">${teile.map(y => punkt(y, y.kurz)).join('')}</ul></li>`;
+      }).join('');
+    };
+    if (window.Designs) fuellen();
+    else { const s = document.createElement('script'); s.src = BASE + 'lib/designs.js'; s.onload = fuellen; document.head.appendChild(s); }
+    const schmal = () => matchMedia('(max-width:760px)').matches, hover = () => matchMedia('(hover: hover)').matches && !schmal();
+    const gruppe = (g, auf) => {
+      menue.querySelectorAll('.ts-gruppe').forEach(x => { const an = x === g && auf; x.classList.toggle('offen', an); x.setAttribute('aria-expanded', String(an)); x.nextElementSibling.classList.toggle('auf', an); });
+    };
+    const oeffne = auf => { menue.classList.toggle('auf', auf); knopf.setAttribute('aria-expanded', String(auf)); if (!auf) gruppe(null, false); };
+    knopf.addEventListener('click', e => { e.stopPropagation(); oeffne(!menue.classList.contains('auf')); });
+    knopf.addEventListener('mouseenter', () => { if (hover()) oeffne(true); });
+    menuEl.querySelector('.ts-einst').addEventListener('mouseleave', () => { if (hover()) oeffne(false); });
+    menue.addEventListener('mouseover', e => {
+      if (!hover()) return;
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('ts-gruppe')) gruppe(b, true);
+      else if (b.closest('.ts-dwm') === menue) gruppe(null, false);
+    });
+    menue.addEventListener('click', e => {
+      e.stopPropagation();
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('ts-gruppe')) { gruppe(b, schmal() ? !b.classList.contains('offen') : true); return; }
+      const id = b.dataset.design;
+      try { if (id === 'standard') localStorage.removeItem('pf-design'); else localStorage.setItem('pf-design', id); } catch (e) {}
+      location.reload();
+    });
+    menuEl.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !menue.classList.contains('auf')) return;
+      e.stopPropagation(); oeffne(false); knopf.focus();
+    });
+  }
+  // Menü oben rechts: angemeldet (Dropdown mit Abmelden) oder Gast (Klick öffnet die Anmeldung)
+  function showMenu(){
+    if (menuEl) menuEl.remove();
+    const host = document.querySelector('.pf-right') || document.querySelector('.hdr-right') || document.querySelector('header') || document.body;
+    const L = lehrerSitzung();
+    menuEl = document.createElement('div');
+    menuEl.className = 'ts-wrap';
+    if (aktiv){
+      const klasse = ls.get(K.klasse);
+      menuEl.innerHTML = `<button class="ts-badge saving" type="button"><span class="ts-dot"></span>👤 <span class="ts-lang">${escH(ls.get(K.anzeige) || ls.get(K.code))}</span></button>
+        <div class="ts-dd"><div class="ts-info">Angemeldet als <b>${escH(ls.get(K.anzeige) || ls.get(K.code))}</b>${klasse ? ' (Klasse ' + escH(klasse) + ')' : ''}<br><span class="ts-status"></span></div>
+        ${DESIGN_HTML}<button type="button" data-a="ab">Abmelden</button></div>`;
+    } else if (L){
+      menuEl.innerHTML = `<button class="ts-badge" type="button">👤 <span class="ts-lang">${escH(L.name)}</span></button>
+        <div class="ts-dd"><div class="ts-info">Angemeldet als <b>${escH(L.name)}</b> (${L.rolle === 'admin' ? 'Admin' : 'Lehrkraft'})</div>
+        <a href="${BASE + CONFIG.verwaltung}">Verwaltung: Klassen und Auswertung</a>
+        ${DESIGN_HTML}<button type="button" data-a="ab">Abmelden</button></div>`;
+    } else {
+      menuEl.innerHTML = `<button class="ts-badge gast" type="button" title="Fortschritt wird nicht gespeichert. Klicken zum Anmelden."><span class="ts-dot"></span>Nicht angemeldet<span class="ts-lang">&nbsp;– Fortschritt wird nicht gespeichert</span></button>`;
+    }
+    host.insertBefore(menuEl, host.firstChild);
+    menuEl.querySelector('.ts-badge').addEventListener('click', () => {
+      if (!aktiv && !L){ showLogin(); return; }
+      menuEl.classList.toggle('open');
+      if (!menuEl.classList.contains('open')) designZu();
+    });
+    const ab = menuEl.querySelector('[data-a="ab"]');
+    if (ab) ab.addEventListener('click', abmelden);
+    designWahl();
+    document.addEventListener('click', e => { if (menuEl && !menuEl.contains(e.target)) { menuEl.classList.remove('open'); designZu(); } });
+  }
+
+  function showLogin(msg){
+    if (document.querySelector('.ts-ov')) return;
+    const ov = document.createElement('div');
+    ov.className = 'ts-ov';
+    ov.innerHTML = `<div class="ts-box" role="dialog" aria-modal="true" aria-label="Anmelden">
+      <button class="ts-x" type="button" aria-label="Schließen und ohne Anmeldung nutzen" title="Ohne Anmeldung nutzen">×</button>
+      <form class="ts-f1" autocomplete="off">
+        <h2>Anmelden</h2>
+        <p>Gib deinen Zugangscode oder deinen Benutzernamen ein.</p>
+        <input class="ts-in" name="kennung" placeholder="Code oder Benutzername" autocapitalize="none" spellcheck="false" aria-label="Code oder Benutzername">
+        <button class="ts-btn" type="submit">Weiter</button>
+      </form>
+      <form class="ts-f2" hidden>
+        <h2>Passwort</h2>
+        <p>für <b class="ts-wer"></b></p>
+        <input class="ts-in" name="passwort" type="password" autocomplete="current-password" aria-label="Passwort">
+        <button class="ts-btn" type="submit">Anmelden</button>
+        <button class="ts-zurueck" type="button">Anderen Namen eingeben</button>
+      </form>
+      <div class="ts-err">${msg || ''}</div>
+      <button class="ts-gast" type="button">Seite ohne Anmeldung nutzen<small>Dein Fortschritt wird dann nur in diesem Browser gespeichert.</small></button>
+    </div>`;
+    document.body.appendChild(ov);
+    const f1 = ov.querySelector('.ts-f1'), f2 = ov.querySelector('.ts-f2'), err = ov.querySelector('.ts-err');
+    const k = f1.kennung, pw = f2.passwort;
+    setTimeout(() => k.focus(), 50);
+
+    const gast = () => { ss.set(SS.gast, '1'); ov.remove(); document.removeEventListener('keydown', esc); };
+    const esc = e => { if (e.key === 'Escape') gast(); };
+    document.addEventListener('keydown', esc);
+    ov.querySelector('.ts-x').addEventListener('click', gast);
+    ov.querySelector('.ts-gast').addEventListener('click', gast);
+    ov.querySelector('.ts-zurueck').addEventListener('click', () => { f2.hidden = true; f1.hidden = false; err.textContent = ''; k.select(); });
+
+    async function senden(btn, body){
+      btn.disabled = true; err.textContent = '';
+      try {
+        const r = await fetch(CONFIG.api + '/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+          .then(async x => { const j = await x.json().catch(() => ({})); if (!x.ok) throw new Error(x.status === 429 ? 'Zu viele Versuche – bitte kurz warten.' : (j.message || 'Anmeldung fehlgeschlagen.')); return j; });
+        if (r.passwort){ f1.hidden = true; f2.hidden = false; ov.querySelector('.ts-wer').textContent = body.kennung; pw.value = ''; pw.focus(); return; }
+        if (r.rolle === 'schueler'){
+          ls.set(K.code, r.cred); ls.set(K.anzeige, r.anzeige); ls.set(K.klasse, r.klasse || '');
+          ss.del(SS.lehrer); ss.del('ts-reload');
+          aktiv = true;
+          await uebernehmen().catch(() => {});
+        } else {
+          ss.set(SS.lehrer, JSON.stringify({rolle: r.rolle, token: r.token, name: r.name}));
+        }
+        location.reload();
+      } catch (x){
+        err.textContent = x.message || 'Anmeldung fehlgeschlagen.';
+        (f2.hidden ? k : pw).select();
+      } finally { btn.disabled = false; }
+    }
+    f1.addEventListener('submit', e => {
+      e.preventDefault();
+      const v = k.value.trim();
+      if (!v){ err.textContent = 'Bitte gib deinen Code oder Benutzernamen ein.'; return; }
+      senden(f1.querySelector('.ts-btn'), {kennung: v});
+    });
+    f2.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!pw.value){ err.textContent = 'Bitte gib dein Passwort ein.'; return; }
+      senden(f2.querySelector('.ts-btn'), {kennung: k.value.trim(), passwort: pw.value});
+    });
+  }
+
+  async function abmelden(){
+    const ohneDesign = () => { try { localStorage.removeItem('pf-design'); } catch (e) {} };   // Design gilt nur für Angemeldete
+    if (lehrerSitzung()){ ohneDesign(); ss.del(SS.lehrer); ss.del(SS.gast); location.reload(); return; }
+    if (!confirm(`Abmelden?\n\nAngemeldet als ${ls.get(K.anzeige) || ls.get(K.code)}. Dein Fortschritt bleibt auf dem Server gespeichert.`)) return;
+    if (pushPending) await push();
+    await flush();
+    if (queue().length && !confirm('Einige gelöste Aufgaben konnten noch nicht übertragen werden (keine Verbindung). Trotzdem abmelden?')) return;
+    ohneDesign(); wipeLocal(); ss.del(SS.gast); ss.del('ts-sichtbar');
+    location.reload();
+  }
+  function abgelaufen(){
+    aktiv = false;
+    wipeLocal(); ss.del('ts-sichtbar');
+    showMenu();
+    showLogin('Deine Anmeldung ist nicht mehr gültig. Bitte melde dich neu an.');
+  }
+
+  /* ---------- Bedingte Menüpunkte (z. B. Tipp-Aufgabe nur mit aufgegebener Aufgabe) ---------- */
+  function zeigeTools(ids){
+    // Tool-ids bestehen nur aus a–z, 0–9 und - (katalog.js); andere werden ignoriert
+    ids.filter(id => /^[a-z0-9-]+$/.test(id)).forEach(id => document.querySelectorAll(`[data-tool="${id}"]`).forEach(el => el.classList.add('pf-sichtbar')));
+  }
+  async function sichtbar(){
+    try { zeigeTools(JSON.parse(ss.get('ts-sichtbar') || '[]')); } catch (e) {}   // Stand der letzten Seite, ohne Flackern
+    try { const r = await api('/sichtbar'); ss.set('ts-sichtbar', JSON.stringify(r.tools || [])); zeigeTools(r.tools || []); } catch (e) {}
+  }
+
+  /* ---------- Start ---------- */
+  async function start(){
+    if (!hosted || window.PF_EINZELDATEI) return;          // Einzeldatei: immer ohne Anmeldung, Fortschritt nur im Browser
+    try {
+      const h = await fetch('/api/health', {cache: 'no-store'});
+      if (!h.ok) return;                                    // kein PocketBase: Seite läuft nur lokal
+    } catch (e){ return; }
+    injectCss();
+    aktiv = !!ls.get(K.code);
+    showMenu();
+    if (!aktiv){
+      if (!lehrerSitzung() && !ss.get(SS.gast)) showLogin();
+      return;
+    }
+    sichtbar();
+    try { await pull(); flush(); }
+    catch (err){ if (err.status === 401) abgelaufen(); else setStatus('offline'); }
+  }
+
+  lastSnap = JSON.stringify(snapshot());   // Stand beim Laden der Seite (vor deren Initialisierung)
+  window.TrainerSync = {changed, event, anmelden: () => showLogin(), get aktiv(){ return aktiv; }, get lehrer(){ return lehrerSitzung(); }, abmelden};
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+</script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<style>/* struktogramm.css */
+/* struktogramm.css – Aussehen von struktogramm.html und python-struktogramm.html (Nord-Farben, hell und dunkel) */
+:root{--bg:#e5e9f0;--panel:#f6f8fb;--panel2:#eceff4;--text:#2e3440;--muted:#5b6578;--border:#cdd3de;--accent:#5e81ac;--marke:#c05a1c;--err:#a8434d;--mono:ui-monospace,Consolas,"Liberation Mono",monospace;
+  --ed-bg:#f6f8fb;--gutter:#e5e9f0;--gutter-text:#7b88a1;--active:#e9ecf2;--sel:#d8dee9;
+  --kw:#8a5f84;--str:#5e8a45;--num:#b0631f;--com:#7b88a1;--def:#4f73a3;--builtin:#3b7f8c;--op:#4c566a}
+[data-theme=dark]{--bg:#2e3440;--panel:#3b4252;--panel2:#434c5e;--text:#eceff4;--muted:#a9b3c4;--border:#4c566a;--accent:#88c0d0;--marke:#d8dee9;--err:#d4848b;
+  --ed-bg:#2e3440;--gutter:#2a2f3a;--gutter-text:#616e88;--active:#353b49;--sel:#434c5e;
+  --kw:#b48ead;--str:#a3be8c;--num:#d08770;--com:#7b88a1;--def:#88c0d0;--builtin:#8fbcbb;--op:#81a1c1}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.wrap{width:min(1400px,100%);margin:0 auto;padding:14px 16px 24px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.brand{font:800 20px var(--mono);letter-spacing:-.5px;margin-right:8px}
+.brand span{color:var(--accent-text,var(--accent))}
+.spacer{flex:1}
+.btn{font:600 14px system-ui,sans-serif;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:7px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--border)}
+.btn.haupt{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-theme=dark] .btn.haupt{color:#2e3440}
+.feld{font:14px system-ui,sans-serif;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:7px 10px}
+.feld:focus,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.gruppe{display:inline-flex;gap:4px;align-items:center}
+.gruppe .hint{font-size:13px;color:var(--muted);margin-right:2px}
+.pane{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.pane-head{display:flex;align-items:center;gap:10px;padding:5px 12px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;border-bottom:1px solid var(--border);background:var(--panel2)}
+.pane-head .status{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.status.fehler{color:var(--err)}
+.leinwand{overflow:auto;padding:16px;flex:1;min-height:200px}
+.leinwand svg{display:block;max-width:none}
+.fehlerbox{margin:0 16px 12px;padding:8px 12px;border:1px solid var(--err);color:var(--err);border-radius:10px;font-size:14px}
+.fehlerbox:empty{display:none}
+.alt{opacity:.35}
+.zahnrad{padding:7px 9px;font-size:16px;line-height:1}
+.st-pop{position:absolute;z-index:80;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 30px rgba(0,0,0,.2);padding:12px;display:flex;flex-direction:column;gap:8px;width:240px;font-size:14px}
+.st-pop label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.st-pop input[type=color]{width:44px;height:30px;border:1px solid var(--border);border-radius:6px;background:none;padding:2px;cursor:pointer}
+.hinweis{font-size:13px;color:var(--muted)}
+@media print{.bar,.pf-nav,.seite{display:none}}
+
+</style>
+<script>/* abschrift.js */
+/* abschrift.js – Abschrift-Vorlagen fürs Zehnfingerschreiben (10-Minuten-Abschrift, Übungszeilen) als A4-Seiten.
+ * Eine Seitenbeschreibung (mm, Operationen) dient für Vorschau/HTML (SVG) und für die PDF (eigener kleiner PDF-Schreiber,
+ * Standardschriften Courier/Helvetica, WinAnsi, keine fremde Bibliothek). Benutzt von abschrift.html.
+ *
+ *   Abschrift.STANDARD                 Standard-Einstellungen (Feldnamen siehe unten)
+ *   Abschrift.normalisiere(roh)        JSON-Dokument prüfen und ergänzen → {doc, hinweise:[…]}; wirft Error mit Pfad bei falschem Aufbau
+ *   Abschrift.leer()                   leeres Dokument (ein Abschnitt, ein Textblock)
+ *   Abschrift.anschlaege(text, art)    Anschläge eines Textes ohne Zeilenende; art 'bsls' (Umschalt-/AltGr-Zeichen zählen 2) | 'zeichen'
+ *   Abschrift.setzen(doc, masse)       Layout → {seiten:[[op…]], bloecke:{'i.j':{anschlaege, zeilen}}, warnungen:[…], maxZeichen}
+ *                                      masse: {src: {w, h}} Bildgrößen (fehlt eine, gilt quadratisch)
+ *   Abschrift.svg(seite)               SVG-Text einer Seite (210 × 297, Einheit mm)
+ *   Abschrift.html(doc, erg)           eigenständige HTML-Datei zum Drucken (@page A4)
+ *   Abschrift.bild(src)                Promise {w, h, jpeg: Uint8Array} – Bild für die PDF (über Canvas, weißer Grund)
+ *   Abschrift.pdf(erg, bilder)         Uint8Array (PDF); bilder: {src: Ergebnis von Abschrift.bild}
+ *   Abschrift.prompt(opt)              Prompt für eine KI, die Texte im Import-Format liefert
+ *                                      opt: {titel, thema, anschlaege, niveau, art:'text'|'zeilen', buchstaben, abschnitte, zeichen}
+ *
+ * Dokument (Import/Export):
+ *   {format:'abschrift/1', titel, untertitel, logo, fusszeile:[links, mitte, rechts], einstellungen:{…},
+ *    abschnitte:[{nummer, titel, zusatz, bild, bloecke:[{art:'text'|'zeilen'|'zwischen'|'info', text}]}]}
+ *   text = Fließtext (Absätze durch Leerzeile), zeilen = Übungszeilen wie eingegeben (Leerzeile = Abstand),
+ *   zwischen = Zwischenüberschrift, info = Hinweis-/Aufgabentext. **fett** ist erlaubt. Fußzeile: {seite}, {seiten}.
+ *   logo/bild: data:-URL. Anschläge nach BSLS: jede Taste zählt, also Großbuchstabe 2, Zeilenende 1, Leerzeile 1.
+ */
+(function(){
+  'use strict';
+  const PT = 25.4 / 72, W = 210, H = 297, ML = 16, MR = 13, MT = 14;
+
+  const STANDARD = {
+    zeichen: 64, schrift: 12, zeilenabstand: 1.2, zaehlung: 'bsls',
+    anschlaege: 'rechts', anschlaegeNeu: 'block', farbeAnschlaege: '#4c566a', grundAnschlaege: '',
+    zeilennr: 'aus', zeilennrNeu: 'dokument', farbeZeilennr: '#4c566a', grundZeilennr: '',
+    trennstrich: true, spaltenkopf: true, block: 5, kasten: '',
+    balken: '#4c6a92', balkenText: '#ffffff',
+    logoPos: 'links', kopfLinie: true, kopfJedeSeite: false, fussLinie: true
+  };
+  const WAHL = {zaehlung: ['bsls', 'zeichen'], anschlaege: ['aus', 'links', 'rechts'], zeilennr: ['aus', 'links', 'rechts'],
+    anschlaegeNeu: ['block', 'abschnitt', 'dokument'], zeilennrNeu: ['block', 'abschnitt', 'dokument'], logoPos: ['links', 'rechts']};
+  const ZAHL = {zeichen: [20, 100], schrift: [9, 14], zeilenabstand: [1, 2.5], block: [0, 20]};
+  const ARTEN = {text: 'text', fliesstext: 'text', 'fließtext': 'text', zeilen: 'zeilen', uebungszeilen: 'zeilen', 'übungszeilen': 'zeilen',
+    zwischen: 'zwischen', zwischentitel: 'zwischen', ueberschrift: 'zwischen', 'überschrift': 'zwischen',
+    info: 'info', hinweis: 'info', aufgabe: 'info', aufgaben: 'info'};
+
+  /* ---------- Zeichen, Breiten, Zählen ---------- */
+  const CP = {0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89,
+    0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95,
+    0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F};
+  function code(ch){ const c = ch.codePointAt(0); if (c >= 32 && c < 127) return c; if (c >= 0xA0 && c <= 0xFF) return c; return CP[c] || -1; }
+  // Helvetica / Helvetica-Bold, Breiten (1/1000 em) für WinAnsi 32–255 (aus den Adobe-AFM)
+  const HW = [[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],
+    [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]];
+  function breite(s, fam, pt, fett){
+    if (fam === 'C') return [...s].length * 0.6 * pt * PT;
+    const t = HW[fett ? 1 : 0]; let w = 0;
+    for (const ch of s){ const c = code(ch); w += c < 0 ? 556 : (t[c - 32] || 556); }
+    return w / 1000 * pt * PT;
+  }
+  const runsBreite = (runs, fam, pt) => runs.reduce((w, r) => w + breite(r.s, fam, pt, r.b), 0);
+
+  const UMSCHALT = new Set([...'!"§$%&/()=?`*\';:_°>^„“”‚‘’»«']);
+  const ALTGR = new Set([...'@€{}[]\\~|²³µ']);
+  function anschlaege(text, art){
+    let n = 0;
+    for (const ch of String(text)){
+      if (art === 'zeichen' || ch === ' ' || ch === ' '){ n++; continue; }
+      if (UMSCHALT.has(ch) || ALTGR.has(ch) || (ch !== ch.toLowerCase() && ch === ch.toUpperCase())) n += 2; else n++;
+    }
+    return n;
+  }
+
+  function sauber(s){
+    return String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(/[­​-‍﻿]/g, '').replace(/…/g, '...');
+  }
+  // "**fett**" → [{ch, b}]
+  function zeichenMitFett(s){
+    const out = []; let b = false;
+    for (let i = 0; i < s.length; i++){
+      if (s[i] === '*' && s[i + 1] === '*'){ b = !b; i++; continue; }
+      const c = s.codePointAt(i), ch = String.fromCodePoint(c); if (c > 0xFFFF) i++;
+      out.push({ch, b});
+    }
+    return out;
+  }
+  function zuRuns(zs){
+    const runs = [];
+    for (const z of zs){ const l = runs[runs.length - 1]; if (l && l.b === z.b) l.s += z.ch; else runs.push({s: z.ch, b: z.b}); }
+    return runs;
+  }
+  const klar = zs => zs.map(z => z.ch).join('');
+  // Monospace-Umbruch auf n Zeichen, an Leerzeichen
+  function umbrechen(zs, n){
+    const woerter = []; let w = [];
+    for (const z of zs){ if (z.ch === ' '){ if (w.length) woerter.push(w); w = []; } else w.push(z); }
+    if (w.length) woerter.push(w);
+    const zeilen = []; let z = [];
+    for (let wort of woerter){
+      if (z.length && z.length + 1 + wort.length <= n){ z.push({ch: ' ', b: false}, ...wort); continue; }
+      if (z.length) zeilen.push(z);
+      while (wort.length > n){ zeilen.push(wort.slice(0, n)); wort = wort.slice(n); }
+      z = wort.slice();
+    }
+    if (z.length) zeilen.push(z);
+    return zeilen;
+  }
+  // Proportional-Umbruch (Helvetica) auf Breite in mm; \n bleibt Zeilenumbruch
+  function umbrechenH(text, breiteMm, pt, grundFett){
+    const out = [];
+    for (const absatz of sauber(text).split('\n')){
+      const zs = zeichenMitFett(absatz).map(z => ({ch: z.ch, b: z.b !== !!grundFett}));
+      const woerter = []; let w = [];
+      for (const z of zs){ if (z.ch === ' '){ if (w.length) woerter.push(w); w = []; } else w.push(z); }
+      if (w.length) woerter.push(w);
+      if (!woerter.length){ out.push([]); continue; }
+      let z = [];
+      for (const wort of woerter){
+        const probe = z.length ? z.concat([{ch: ' ', b: false}], wort) : wort;
+        if (z.length && runsBreite(zuRuns(probe), 'H', pt) > breiteMm){ out.push(zuRuns(z)); z = wort.slice(); }
+        else z = probe;
+      }
+      out.push(zuRuns(z));
+    }
+    return out;
+  }
+
+  /* ---------- Dokument ---------- */
+  function leer(){
+    return {format: 'abschrift/1', titel: '10-Minuten-Abschrift', untertitel: 'Schriftart: Courier New 12 pt', logo: null,
+      fusszeile: ['', '', ''], einstellungen: Object.assign({}, STANDARD),
+      abschnitte: [{nummer: '', titel: '', zusatz: '', bild: null, bloecke: [{art: 'text', text: ''}]}]};
+  }
+  const str = v => v == null ? '' : String(v);
+  function normalisiere(roh){
+    const hinweise = [];
+    if (typeof roh === 'string') roh = {abschnitte: [{bloecke: [{art: 'text', text: roh}]}]};
+    if (Array.isArray(roh)) roh = {abschnitte: roh};
+    if (!roh || typeof roh !== 'object') throw new Error('Erwartet wird ein JSON-Objekt mit „abschnitte“.');
+    if (!roh.abschnitte && (roh.text != null || roh.bloecke)) roh = Object.assign({}, roh, {abschnitte: [{bloecke: roh.bloecke || [{art: 'text', text: roh.text}]}]});
+    if (!Array.isArray(roh.abschnitte)) throw new Error('„abschnitte“ fehlt oder ist keine Liste.');
+    const doc = leer();
+    if (roh.titel != null) doc.titel = str(roh.titel);
+    if (roh.untertitel != null) doc.untertitel = str(roh.untertitel);
+    if (typeof roh.logo === 'string' && roh.logo) doc.logo = roh.logo;
+    const f = roh.fusszeile;
+    if (Array.isArray(f)) doc.fusszeile = [0, 1, 2].map(i => str(f[i]));
+    else if (f != null) doc.fusszeile = ['', str(f), ''];
+    const e = roh.einstellungen && typeof roh.einstellungen === 'object' ? roh.einstellungen : {};
+    for (const k of Object.keys(e)){
+      if (!(k in STANDARD)){ hinweise.push('einstellungen.' + k + ' unbekannt, ignoriert'); continue; }
+      let v = e[k];
+      if (WAHL[k] && !WAHL[k].includes(v)){ hinweise.push('einstellungen.' + k + ': „' + v + '“ ungültig, Standard verwendet'); continue; }
+      if (ZAHL[k]){ v = Number(v); if (!isFinite(v)){ hinweise.push('einstellungen.' + k + ' ist keine Zahl'); continue; } v = Math.min(ZAHL[k][1], Math.max(ZAHL[k][0], v)); }
+      if (typeof STANDARD[k] === 'boolean') v = !!v;
+      if (typeof STANDARD[k] === 'string' && !WAHL[k]) v = str(v);
+      doc.einstellungen[k] = v;
+    }
+    doc.abschnitte = roh.abschnitte.map((a, i) => {
+      const p = 'abschnitte[' + i + ']';
+      if (typeof a === 'string') a = {bloecke: [{art: 'text', text: a}]};
+      if (!a || typeof a !== 'object') throw new Error(p + ' ist kein Objekt.');
+      let bl = a.bloecke;
+      if (bl == null && a.text != null) bl = [{art: 'text', text: a.text}];
+      if (bl == null) bl = [];
+      if (!Array.isArray(bl)) throw new Error(p + '.bloecke ist keine Liste.');
+      return {nummer: str(a.nummer), titel: str(a.titel), zusatz: str(a.zusatz), bild: typeof a.bild === 'string' && a.bild ? a.bild : null,
+        bloecke: bl.map((b, j) => {
+          const q = p + '.bloecke[' + j + ']';
+          if (typeof b === 'string') b = {art: 'text', text: b};
+          if (!b || typeof b !== 'object') throw new Error(q + ' ist kein Objekt.');
+          const art = ARTEN[str(b.art || 'text').toLowerCase()];
+          if (!art) throw new Error(q + '.art „' + b.art + '“ unbekannt (text, zeilen, zwischen, info).');
+          const t = Array.isArray(b.text) ? b.text.map(str).join('\n') : str(b.text);
+          return {art, text: t};
+        })};
+    });
+    return {doc, hinweise};
+  }
+
+  /* ---------- Layout ---------- */
+  function setzen(doc, masse){
+    masse = masse || {};
+    const E = Object.assign({}, STANDARD, doc.einstellungen || {});
+    const warnungen = [], infos = {};
+    const pt = E.schrift, cw = 0.6 * pt * PT, lh = pt * PT * E.zeilenabstand, n = Math.round(E.zeichen);
+    const groessen = src => { const m = masse[src]; return m && m.w && m.h ? m : {w: 1, h: 1}; };
+
+    // Spalten
+    let x = ML, r = W - MR; const sp = {};
+    if (E.zeilennr === 'links'){ sp.zn = [x, x + 7]; x += 9; }
+    if (E.anschlaege === 'links'){ sp.an = [x, x + 11]; x += 13; }
+    if (E.anschlaege === 'rechts'){ sp.an = [r - 11, r]; r -= 13; }
+    if (E.zeilennr === 'rechts'){ sp.zn = [r - 7, r]; r -= 9; }
+    const pad = E.kasten ? 2 : 0;
+    const textX = x + pad, textR = r - pad;
+    const maxZeichen = Math.floor((textR - textX) / cw + 0.001);
+    if (n > maxZeichen) warnungen.push('Die Zeilen sind zu lang für die Seite: höchstens ' + maxZeichen + ' Zeichen bei ' + pt + ' pt mit diesen Randspalten.');
+
+    // Einheiten für den Seitenumbruch
+    const einheiten = [];
+    let anz = 0, znr = 0;
+    doc.abschnitte.forEach((a, i) => {
+      if (E.anschlaegeNeu !== 'dokument') anz = 0;
+      if (E.zeilennrNeu !== 'dokument') znr = 0;
+      if (a.nummer || a.titel || a.zusatz || a.bild) einheiten.push({art: 'balken', h: 8, abstand: 5, halten: true, a});
+      a.bloecke.forEach((b, j) => {
+        const id = i + '.' + j;
+        if (b.art === 'zwischen' || b.art === 'info'){
+          const groesse = b.art === 'zwischen' ? 10.5 : 10;
+          const zl = umbrechenH(b.text, W - MR - ML, groesse, b.art === 'zwischen');
+          const zh = groesse * PT * 1.35;
+          einheiten.push({art: 'hzeilen', h: zl.length * zh, zh, groesse, zl, abstand: b.art === 'zwischen' ? 3.5 : 2.5, halten: true});
+          return;
+        }
+        if (E.anschlaegeNeu === 'block') anz = 0;
+        if (E.zeilennrNeu === 'block') znr = 0;
+        // Gruppen von Zeilen: [{zeilen:[{runs, klar, anz, nr}], abstand}]
+        const gruppen = []; let summe = 0, zahl = 0;
+        const zeile = (zs, extra) => {
+          const k = klar(zs); const a2 = anschlaege(k, E.zaehlung) + 1 + (extra || 0);
+          anz += a2; summe += a2; znr++; zahl++;
+          return {runs: zuRuns(zs), anz, nr: znr};
+        };
+        const text = sauber(b.text);
+        if (b.art === 'text'){
+          const absaetze = text.split(/\n[ ]*\n+/).map(p => p.replace(/\n/g, ' ').replace(/ {2,}/g, ' ').trim()).filter(Boolean);
+          absaetze.forEach((p, k) => {
+            const zeilen = umbrechen(zeichenMitFett(p), n).map((zs, m) => zeile(zs, k > 0 && m === 0 ? 1 : 0));
+            const g = E.block > 0 ? E.block : zeilen.length;
+            for (let s = 0; s < zeilen.length; s += g) gruppen.push({zeilen: zeilen.slice(s, s + g), abstand: s === 0 && k > 0 ? lh : lh * 0.6});
+          });
+        } else {
+          let akt = null, luecke = false;
+          for (const roh of text.split('\n')){
+            if (!roh.trim()){ luecke = true; continue; }
+            const zs = zeichenMitFett(roh.replace(/\s+$/, ''));
+            const teile = zs.length > n ? umbrechen(zs, n) : [zs];
+            if (zs.length > n) warnungen.push('Übungszeile länger als ' + n + ' Zeichen umbrochen: „' + klar(zs).slice(0, 30) + '…“');
+            if (!akt || luecke){ akt = {zeilen: [], abstand: akt ? lh * 0.6 : 0}; gruppen.push(akt); luecke = false; }
+            teile.forEach(t => akt.zeilen.push(zeile(t)));
+          }
+        }
+        infos[id] = {anschlaege: summe, zeilen: zahl};
+        gruppen.forEach((g, k) => {
+          const kopf = k === 0 && E.spaltenkopf && sp.an ? 3.2 : 0;
+          einheiten.push({art: 'zeilen', block: id, h: g.zeilen.length * lh + kopf, kopf, zeilen: g.zeilen, abstand: k === 0 ? (kopf ? 2.5 : 3.5) : g.abstand, halten: false});
+        });
+      });
+    });
+
+    // Kopf und Fuß
+    const logoM = doc.logo ? groessen(doc.logo) : null;
+    const hatKopf = !!(doc.titel || doc.untertitel || doc.logo);
+    const kopfH = !hatKopf ? 0 : Math.max(doc.logo ? 14 : 0, doc.untertitel ? 13 : 8);
+    const fuss = (doc.fusszeile || []).map(str);
+    const hatFuss = fuss.some(Boolean);
+    const unten = H - (hatFuss ? 17 : 12);
+    const start = p => (hatKopf && (p === 0 || E.kopfJedeSeite)) ? MT + kopfH + 6 : MT;
+
+    // Seitenumbruch
+    const seiten = [[]]; let y = start(0);
+    for (const u of einheiten){
+      let s = seiten[seiten.length - 1];
+      const ab = s.length ? u.abstand : 0;
+      if (s.length && y + ab + u.h > unten){
+        const neu = []; // Überschriften/Balken am Seitenende mitnehmen
+        while (s.length > 1 && s[s.length - 1].u.halten) neu.unshift(s.pop());
+        seiten.push(neu.map(p => p)); s = seiten[seiten.length - 1];
+        y = start(seiten.length - 1);
+        s.forEach((p, k) => { if (k) y += p.u.abstand; p.y = y; y += p.u.h; });
+      }
+      const ab2 = s.length ? u.abstand : 0;
+      if (y + ab2 + u.h > unten && !s.length && u.art === 'zeilen') warnungen.push('Eine Zeilengruppe ist höher als eine Seite.');
+      y += ab2; s.push({u, y}); y += u.h;
+    }
+    if (seiten.length > 1 && !seiten[seiten.length - 1].length) seiten.pop();
+
+    // Zeichnen
+    const ausgabe = seiten.map((s, p) => {
+      const hinten = [], vorne = [];
+      // Kopf
+      if (hatKopf && (p === 0 || E.kopfJedeSeite)){
+        let tx = ML;
+        if (doc.logo){
+          const lh2 = 14, lw = Math.min(45, lh2 * logoM.w / logoM.h), lhh = lw * logoM.h / logoM.w;
+          const lx = E.logoPos === 'rechts' ? W - MR - lw : ML;
+          vorne.push({t: 'img', x: lx, y: MT + (14 - lhh) / 2, w: lw, h: lhh, src: doc.logo});
+          if (E.logoPos !== 'rechts') tx = ML + lw + 4;
+        }
+        if (doc.titel) vorne.push({t: 'txt', fam: 'H', z: 16, c: '#1f2430', x: tx, y: MT + 6.3, runs: [{s: sauber(doc.titel), b: true}]});
+        if (doc.untertitel) vorne.push({t: 'txt', fam: 'H', z: 10, c: '#333333', x: tx, y: MT + (doc.titel ? 12.2 : 6), runs: [{s: sauber(doc.untertitel), b: false}]});
+        if (E.kopfLinie) vorne.push({t: 'l', x1: ML, y1: MT + kopfH + 2, x2: W - MR, y2: MT + kopfH + 2, c: '#333333', w: 0.3});
+      }
+      // Einheiten
+      let lauf = null; const laeufe = [];
+      for (const {u, y} of s){
+        if (u.art === 'zeilen'){
+          if (lauf && lauf.block === u.block) lauf.unten = y + u.h;
+          else { lauf = {block: u.block, oben: y + u.kopf, unten: y + u.h}; laeufe.push(lauf); }
+        } else lauf = null;
+        if (u.art === 'balken'){
+          const a = u.a;
+          vorne.push({t: 'r', x: ML, y, w: W - ML - MR, h: u.h, c: E.balken});
+          let bx = ML + 3;
+          if (a.nummer){ vorne.push({t: 'txt', fam: 'H', z: 10, c: E.balkenText, x: bx, y: y + 5.4, runs: [{s: sauber(a.nummer), b: false}]}); bx = Math.max(ML + 30, bx + breite(sauber(a.nummer), 'H', 10) + 6); }
+          const runs = [];
+          if (a.titel) runs.push(...zuRuns(zeichenMitFett(sauber(a.titel)).map(z => ({ch: z.ch, b: !z.b}))));
+          if (a.zusatz) runs.push({s: (a.titel ? ' – ' : '') + sauber(a.zusatz).replace(/\*\*/g, ''), b: false});
+          if (runs.length) vorne.push({t: 'txt', fam: 'H', z: 10.5, c: E.balkenText, x: bx, y: y + 5.4, runs});
+          if (a.bild){
+            const m = groessen(a.bild), bh = 10, bw = Math.min(40, bh * m.w / m.h), bhh = bw * m.h / m.w;
+            vorne.push({t: 'img', x: W - MR - 2 - bw, y: y + u.h / 2 - bhh / 2, w: bw, h: bhh, src: a.bild});
+          }
+        } else if (u.art === 'hzeilen'){
+          u.zl.forEach((runs, k) => { if (runs.length) vorne.push({t: 'txt', fam: 'H', z: u.groesse, c: '#1f2430', x: ML, y: y + (k + 0.78) * u.zh, runs}); });
+        } else {
+          if (u.kopf) vorne.push({t: 'txt', fam: 'H', z: 7, c: E.farbeAnschlaege, x: sp.an[1] - breite('Anschläge', 'H', 7), y: y + 1.4, runs: [{s: 'Anschläge', b: false}]});
+          u.zeilen.forEach((z, k) => {
+            const bl = y + u.kopf + k * lh + lh * 0.74;
+            vorne.push({t: 'txt', fam: 'C', z: pt, c: '#000000', x: textX, y: bl, runs: z.runs});
+            if (sp.an){ const s2 = String(z.anz); vorne.push({t: 'txt', fam: 'H', z: 8, c: E.farbeAnschlaege, x: sp.an[1] - 0.8 - breite(s2, 'H', 8), y: bl, runs: [{s: s2, b: false}]}); }
+            if (sp.zn){ const s2 = String(z.nr); vorne.push({t: 'txt', fam: 'H', z: 8.5, c: E.farbeZeilennr, x: sp.zn[1] - 0.8 - breite(s2, 'H', 8.5), y: bl, runs: [{s: s2, b: false}]}); }
+          });
+        }
+      }
+      // Kasten, Spaltengrund, Trennstrich je zusammenhängendem Lauf eines Blocks
+      for (const l of laeufe){
+        const o = l.oben - 1.3, h = l.unten - l.oben + 2.6;
+        if (E.kasten) hinten.push({t: 'r', x: x, y: o, w: r - x, h, c: E.kasten});
+        if (sp.an && E.grundAnschlaege) hinten.push({t: 'r', x: sp.an[0], y: o, w: sp.an[1] - sp.an[0], h, c: E.grundAnschlaege});
+        if (sp.zn && E.grundZeilennr) hinten.push({t: 'r', x: sp.zn[0], y: o, w: sp.zn[1] - sp.zn[0], h, c: E.grundZeilennr});
+        if (sp.an && E.trennstrich){ const tx = E.anschlaege === 'rechts' ? sp.an[0] - 1 : sp.an[1] + 1; hinten.push({t: 'l', x1: tx, y1: o, x2: tx, y2: o + h, c: '#333333', w: 0.25}); }
+      }
+      // Fuß
+      if (hatFuss){
+        const ersetze = t => sauber(t).replace(/\{seite\}/g, p + 1).replace(/\{seiten\}/g, seiten.length);
+        if (E.fussLinie) vorne.push({t: 'l', x1: ML, y1: H - 13.5, x2: W - MR, y2: H - 13.5, c: '#555555', w: 0.2});
+        fuss.forEach((t, k) => {
+          if (!t) return;
+          const s2 = ersetze(t), w2 = breite(s2, 'H', 8.5);
+          const fx = k === 0 ? ML : k === 1 ? (W - w2) / 2 : W - MR - w2;
+          vorne.push({t: 'txt', fam: 'H', z: 8.5, c: '#333333', x: fx, y: H - 9, runs: [{s: s2, b: false}]});
+        });
+      }
+      return hinten.concat(vorne);
+    });
+    return {seiten: ausgabe, bloecke: infos, warnungen, maxZeichen};
+  }
+
+  /* ---------- SVG / HTML ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const FAM = {C: "'Courier New','Liberation Mono','Nimbus Mono PS',Courier,monospace", H: "Arial,'Liberation Sans',Helvetica,sans-serif"};
+  const f2 = v => Math.round(v * 100) / 100;
+  function svg(seite){
+    let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm"><rect width="210" height="297" fill="#fff"/>';
+    for (const o of seite){
+      if (o.t === 'r') s += '<rect x="' + f2(o.x) + '" y="' + f2(o.y) + '" width="' + f2(o.w) + '" height="' + f2(o.h) + '" fill="' + esc(o.c) + '"/>';
+      else if (o.t === 'l') s += '<line x1="' + f2(o.x1) + '" y1="' + f2(o.y1) + '" x2="' + f2(o.x2) + '" y2="' + f2(o.y2) + '" stroke="' + esc(o.c) + '" stroke-width="' + o.w + '"/>';
+      else if (o.t === 'img') s += '<image x="' + f2(o.x) + '" y="' + f2(o.y) + '" width="' + f2(o.w) + '" height="' + f2(o.h) + '" href="' + esc(o.src) + '" preserveAspectRatio="xMidYMid meet"/>';
+      else if (o.t === 'txt'){
+        s += '<text x="' + f2(o.x) + '" y="' + f2(o.y) + '" font-family="' + esc(FAM[o.fam]) + '" font-size="' + f2(o.z * PT) + '" fill="' + esc(o.c) + '" xml:space="preserve" style="white-space:pre">';
+        for (const r of o.runs) s += r.b ? '<tspan font-weight="bold">' + esc(r.s) + '</tspan>' : esc(r.s);
+        s += '</text>';
+      }
+    }
+    return s + '</svg>';
+  }
+  function html(doc, erg){
+    return '<!doctype html>\n<html lang="de"><head><meta charset="utf-8"><title>' + esc(doc.titel || 'Abschrift') + '</title>\n<style>@page{size:A4;margin:0}html,body{margin:0;background:#888}' +
+      'svg{display:block;width:210mm;height:297mm;margin:0 auto 8mm;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}' +
+      '@media print{html,body{background:#fff}svg{margin:0;box-shadow:none;break-after:page}svg:last-child{break-after:auto}}</style></head><body>\n' +
+      erg.seiten.map(svg).join('\n') + '\n</body></html>\n';
+  }
+
+  /* ---------- PDF ---------- */
+  function bild(src){
+    return new Promise((ok, nein) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth || 1, h = img.naturalHeight || 1, f = Math.min(1, 1600 / Math.max(w, h));
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          const b64 = c.toDataURL('image/jpeg', 0.9).split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          ok({w: c.width, h: c.height, jpeg: u});
+        } catch (e){ nein(new Error('Bild kann nicht eingebettet werden (fremde Quelle?).')); }
+      };
+      img.onerror = () => nein(new Error('Bild konnte nicht geladen werden.'));
+      img.src = src;
+    });
+  }
+  function farbe(c){
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return '0 0 0';
+    let h = m[1]; if (h.length === 3) h = h.replace(/./g, x => x + x);
+    return [0, 2, 4].map(i => f2(parseInt(h.substr(i, 2), 16) / 255)).join(' ');
+  }
+  function pdf(erg, bilder){
+    bilder = bilder || {};
+    const fehlend = new Set();
+    const pdfText = s => { let o = ''; for (const ch of s){ let c = code(ch); if (c < 0){ fehlend.add(ch); c = 63; } const z = String.fromCharCode(c); o += (z === '(' || z === ')' || z === '\\') ? '\\' + z : z; } return o; };
+    const X = v => f2(v / PT), Y = v => f2((H - v) / PT);
+    const FONT = {C0: '/F1', C1: '/F2', H0: '/F3', H1: '/F4'};
+    const quellen = [...new Set(erg.seiten.flat().filter(o => o.t === 'img' && bilder[o.src]).map(o => o.src))];
+    const bildNr = Object.fromEntries(quellen.map((s, i) => [s, i + 1]));
+    const teile = []; let laenge = 0; const offs = [];
+    const bytes = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
+    const put = x => { const b = typeof x === 'string' ? bytes(x) : x; teile.push(b); laenge += b.length; };
+    const obj = (nr, inhalt) => { offs[nr] = laenge; put(nr + ' 0 obj\n'); (Array.isArray(inhalt) ? inhalt : [inhalt]).forEach(put); put('\nendobj\n'); };
+    put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    const nSeiten = erg.seiten.length, ersteSeite = 7 + quellen.length;
+    const kids = erg.seiten.map((_, i) => (ersteSeite + 2 * i) + ' 0 R').join(' ');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [' + kids + '] /Count ' + nSeiten + ' >>');
+    ['Courier', 'Courier-Bold', 'Helvetica', 'Helvetica-Bold'].forEach((f, i) => obj(3 + i, '<< /Type /Font /Subtype /Type1 /BaseFont /' + f + ' /Encoding /WinAnsiEncoding >>'));
+    quellen.forEach((s, i) => {
+      const b = bilder[s];
+      obj(7 + i, ['<< /Type /XObject /Subtype /Image /Width ' + b.w + ' /Height ' + b.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + b.jpeg.length + ' >>\nstream\n', b.jpeg, '\nendstream']);
+    });
+    const xobj = quellen.length ? ' /XObject << ' + quellen.map((s, i) => '/Im' + (i + 1) + ' ' + (7 + i) + ' 0 R').join(' ') + ' >>' : '';
+    erg.seiten.forEach((seite, i) => {
+      let c = '';
+      for (const o of seite){
+        if (o.t === 'r') c += farbe(o.c) + ' rg ' + X(o.x) + ' ' + Y(o.y + o.h) + ' ' + X(o.w) + ' ' + X(o.h) + ' re f\n';
+        else if (o.t === 'l') c += farbe(o.c) + ' RG ' + f2(o.w / PT) + ' w ' + X(o.x1) + ' ' + Y(o.y1) + ' m ' + X(o.x2) + ' ' + Y(o.y2) + ' l S\n';
+        else if (o.t === 'img' && bildNr[o.src]) c += 'q ' + X(o.w) + ' 0 0 ' + X(o.h) + ' ' + X(o.x) + ' ' + Y(o.y + o.h) + ' cm /Im' + bildNr[o.src] + ' Do Q\n';
+        else if (o.t === 'txt'){
+          let x = o.x; c += 'BT ' + farbe(o.c) + ' rg\n';
+          for (const r of o.runs){
+            c += FONT[o.fam + (r.b ? 1 : 0)] + ' ' + o.z + ' Tf 1 0 0 1 ' + X(x) + ' ' + Y(o.y) + ' Tm (' + pdfText(r.s) + ') Tj\n';
+            x += breite(r.s, o.fam, o.z, r.b);
+          }
+          c += 'ET\n';
+        }
+      }
+      const nr = ersteSeite + 2 * i;
+      obj(nr, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f2(W / PT) + ' ' + f2(H / PT) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>' + xobj + ' >> /Contents ' + (nr + 1) + ' 0 R >>');
+      obj(nr + 1, ['<< /Length ' + c.length + ' >>\nstream\n', c, '\nendstream']);
+    });
+    const anzahl = ersteSeite + 2 * nSeiten, xref = laenge;
+    let x = 'xref\n0 ' + anzahl + '\n0000000000 65535 f \n';
+    for (let i = 1; i < anzahl; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+    put(x + 'trailer\n<< /Size ' + anzahl + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    const out = new Uint8Array(laenge); let p = 0; for (const t of teile){ out.set(t, p); p += t.length; }
+    out.fehlend = [...fehlend];
+    return out;
+  }
+
+  /* ---------- Prompt ---------- */
+  function prompt(o){
+    o = Object.assign({titel: '10-Minuten-Abschrift', thema: '', anschlaege: 2500, niveau: '8. Klasse Realschule', art: 'text', buchstaben: '', abschnitte: 1, zeichen: 64}, o || {});
+    const n = Math.max(1, Math.round(o.abschnitte) || 1), an = Math.max(100, Math.round(o.anschlaege) || 0);
+    const z = Math.round(an / 1.06);
+    const pro = n > 1 ? ' je Abschnitt' : '';
+    const L = [];
+    if (o.art === 'zeilen'){
+      L.push('Erstelle Übungszeilen für Anfänger im Zehnfingerschreiben (' + o.niveau + ').');
+      L.push('Überschrift des Blatts: „' + o.titel + '“');
+      if (o.thema) L.push('Wortschatz / Thema: ' + o.thema);
+      L.push('Erlaubte Zeichen: ' + (o.buchstaben ? 'nur die Buchstaben ' + o.buchstaben + ' (klein; groß nur, wenn ausdrücklich genannt), Leerzeichen, Punkt und Komma' : 'alle Buchstaben einer deutschen Tastatur, Leerzeichen, Punkt und Komma') + '.');
+      L.push('Umfang: ' + n + ' Abschnitt(e), je Abschnitt etwa ' + Math.max(4, Math.round(an / o.zeichen / n)) + ' Zeilen.');
+      L.push('Regeln:');
+      L.push('- jede Zeile höchstens ' + o.zeichen + ' Zeichen, Zeilen mit „\\n“ trennen, nach 2 bis 3 Zeilen eine Leerzeile („\\n\\n“)');
+      L.push('- vom Leichten zum Schweren: Griffübungen (z. B. „fgf fgf gfg“), dann Silben, dann echte deutsche Wörter, am Ende kurze Sätze');
+      L.push('- nur echte, unverfängliche Wörter, keine Namen von Personen oder Marken');
+      L.push('- vor jeder Stufe darf eine Zwischenüberschrift stehen (Block "zwischen"), z. B. „Wortübungen“');
+    } else {
+      L.push('Schreibe einen Übungstext für eine Abschrift im Zehnfingerschreiben (' + o.niveau + ').');
+      L.push('Überschrift des Blatts: „' + o.titel + '“');
+      if (o.thema) L.push('Thema / Schwerpunkt: ' + o.thema);
+      L.push('Umfang: ' + (n > 1 ? n + ' Abschnitte mit je einem eigenen Text, ' : '') + 'etwa ' + an + ' Anschläge' + pro + '. Gezählt wird jede Taste: Ein Großbuchstabe zählt 2 (Umschalttaste), jedes Zeilenende 1. Das sind ungefähr ' + z + ' Zeichen einschließlich Leerzeichen' + pro + '.');
+      L.push('Regeln für den Text:');
+      L.push('- zusammenhängender, sachlich richtiger Fließtext in ganzen Sätzen, für ' + o.niveau + ' verständlich und interessant');
+      L.push('- keine Aufzählungen, keine Überschriften im Text, keine Silbentrennung, keine Emojis, keine Zeilenumbrüche innerhalb eines Absatzes');
+      L.push('- nur Zeichen einer deutschen Tastatur; Zahlen sparsam, typografische Anführungszeichen „…“ und der Gedankenstrich – sind erlaubt');
+      L.push('- Absätze mit einer Leerzeile trennen („\\n\\n“), ein Absatz etwa 4 bis 8 Sätze');
+      L.push('- nenne keine realen Privatpersonen');
+    }
+    L.push('');
+    L.push('Antworte ausschließlich mit gültigem JSON in genau diesem Format, ohne Erklärungen davor oder danach:');
+    const bsp = [];
+    for (let i = 0; i < Math.min(n, 2); i++){
+      bsp.push({nummer: 'Übung ' + (i + 1), titel: '…', zusatz: '',
+        bloecke: o.art === 'zeilen'
+          ? [{art: 'zwischen', text: 'Griffübungen'}, {art: 'zeilen', text: '… Zeile 1\n… Zeile 2\n\n… Zeile 3'}]
+          : [{art: 'info', text: 'Erfasse den Text als Fließtext (10 Minuten).'}, {art: 'text', text: 'Erster Absatz …\n\nZweiter Absatz …'}]});
+    }
+    L.push(JSON.stringify({format: 'abschrift/1', titel: o.titel, abschnitte: bsp}, null, 2));
+    if (n > 2) L.push('(insgesamt ' + n + ' Einträge in „abschnitte“)');
+    return L.join('\n');
+  }
+
+  window.Abschrift = {STANDARD, normalisiere, leer, anschlaege, setzen, svg, html, bild, pdf, prompt};
+})();
+
+</script>
+<style>
+[hidden]{display:none!important}
+.arbeit{display:grid;grid-template-columns:minmax(360px,500px) minmax(0,1fr);gap:12px;height:calc(100vh - 150px);min-height:560px}
+@media (max-width:900px){.arbeit{grid-template-columns:1fr;height:auto}.links,.vorschau{height:80vh}}
+.links{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+details.kasten{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-size:13.5px}
+details.kasten>summary{cursor:pointer;font-weight:700;font-size:14px}
+details.kasten[open]>summary{margin-bottom:8px}
+.reihe{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:5px 0}
+.reihe>label{display:inline-flex;gap:5px;align-items:center}
+.reihe .feld{padding:5px 8px;font-size:13.5px}
+.feld.breit{flex:1;min-width:120px}
+.feld.zahl{width:72px}
+.klein{font-size:12.5px;color:var(--muted)}
+.btn.k{padding:4px 9px;font-size:12.5px}
+input[type=color]{width:34px;height:26px;border:1px solid var(--border);border-radius:6px;background:none;padding:1px;cursor:pointer}
+textarea.feld{width:100%;resize:vertical;font:13px/1.45 var(--mono);background:var(--ed-bg);padding:6px 8px;border-radius:8px}
+.abschnitt{border:1px solid var(--border);border-left:5px solid var(--accent);border-radius:10px;padding:6px 8px;margin:8px 0;background:var(--panel2)}
+.abschnitt .kopf{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.abschnitt .kopf .feld{padding:4px 7px;font-size:13px}
+.block{border-top:1px dashed var(--border);margin-top:6px;padding-top:6px}
+.block .bkopf{display:flex;gap:6px;align-items:center;margin-bottom:4px}
+.block .bkopf select{padding:3px 6px;font-size:12.5px}
+.block .stat{margin-left:auto;font-size:12px;color:var(--muted)}
+.mini{background:none;border:1px solid transparent;border-radius:6px;color:var(--muted);cursor:pointer;padding:1px 5px;font:14px system-ui,sans-serif}
+.mini:hover{color:var(--text);border-color:var(--border)}
+.bildvor{height:22px;max-width:60px;object-fit:contain;background:#fff;border-radius:4px;vertical-align:middle}
+.vorschau{background:#7b8394;border:1px solid var(--border);border-radius:12px;overflow:auto;padding:14px}
+.vorschau svg{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 14px;box-shadow:0 3px 14px rgba(0,0,0,.35)}
+.meldung{font-size:13px;color:var(--muted);min-height:18px;margin:-4px 0 8px}
+.meldung.warn{color:var(--err)}
+pre.format{font:11.5px/1.4 var(--mono);background:var(--panel2);padding:6px 8px;border-radius:8px;overflow:auto;max-height:220px;margin:6px 0}
+body.datei-drueber::after{content:"JSON-Datei hier ablegen";position:fixed;inset:12px;border:4px dashed var(--accent);border-radius:16px;display:flex;align-items:center;justify-content:center;font:700 22px system-ui,sans-serif;color:var(--accent);background:color-mix(in srgb,var(--bg) 80%,transparent);pointer-events:none;z-index:50}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div class="brand">Abschrift<span>-Vorlage</span></div>
+    <button class="btn" id="beispiel" type="button">Beispiel</button>
+    <button class="btn" id="neu" type="button">Neu</button>
+    <button class="btn" id="oeffnen" type="button" title="JSON-Datei öffnen (oder auf die Seite ziehen)">JSON öffnen</button>
+    <input type="file" id="datei" accept=".json,application/json,.txt" hidden>
+    <span class="spacer"></span>
+    <span class="gruppe"><span class="hint">Export</span>
+      <button class="btn" id="alsJson" type="button" title="Ganzes Dokument als JSON (zum Weitergeben und erneuten Import)">JSON</button>
+      <button class="btn" id="alsHtml" type="button" title="Eigenständige HTML-Datei">HTML</button>
+      <button class="btn" id="drucken" type="button" title="Drucken (A4, Ränder „Keine“)">Drucken</button>
+      <button class="btn haupt" id="alsPdf" type="button">PDF</button>
+    </span>
+  </div>
+  <div class="meldung" id="meldung"></div>
+  <div class="arbeit">
+    <div class="links">
+      <details class="kasten" open>
+        <summary>Kopf und Fußzeile</summary>
+        <div class="reihe"><input class="feld breit" id="titel" placeholder="Überschrift" aria-label="Überschrift"></div>
+        <div class="reihe"><input class="feld breit" id="untertitel" placeholder="Unterzeile (z. B. Schriftart: Courier New 12 pt)" aria-label="Unterzeile"></div>
+        <div class="reihe">
+          <span class="klein">Bild/Logo</span> <img class="bildvor" id="logoVor" alt="" hidden>
+          <button class="btn k" id="logoWahl" type="button">Bild wählen</button>
+          <button class="btn k" id="logoWeg" type="button" hidden>entfernen</button>
+          <label class="klein">Position <select class="feld" data-e="logoPos"><option value="links">links</option><option value="rechts">rechts</option></select></label>
+          <input type="file" id="logoDatei" accept="image/*" hidden>
+        </div>
+        <div class="reihe">
+          <label class="klein"><input type="checkbox" data-e="kopfLinie"> Linie unter dem Kopf</label>
+          <label class="klein"><input type="checkbox" data-e="kopfJedeSeite"> Kopf auf jeder Seite</label>
+        </div>
+        <div class="reihe">
+          <input class="feld breit" data-fuss="0" placeholder="Fuß links (z. B. Lehrkraft)" aria-label="Fußzeile links">
+          <input class="feld breit" data-fuss="1" placeholder="Mitte (z. B. Seite {seite})" aria-label="Fußzeile Mitte">
+          <input class="feld breit" data-fuss="2" placeholder="rechts (z. B. Schule)" aria-label="Fußzeile rechts">
+        </div>
+        <div class="reihe"><label class="klein"><input type="checkbox" data-e="fussLinie"> Linie über der Fußzeile</label>
+          <span class="klein">Platzhalter: {seite}, {seiten}</span></div>
+      </details>
+
+      <details class="kasten" open>
+        <summary>Inhalt</summary>
+        <div class="klein">Text einfach einfügen: Er wird als Fließtext auf gleich lange Zeilen umbrochen, Absätze trennt eine Leerzeile. <b>**fett**</b> ist möglich. Ein Abschnitt bekommt einen Balken, sobald Nummer oder Titel gesetzt sind.</div>
+        <div id="abschnitte"></div>
+        <button class="btn k" id="plusAbschnitt" type="button">+ Abschnitt</button>
+      </details>
+
+      <details class="kasten" id="darstellung">
+        <summary>Darstellung</summary>
+        <div class="reihe">
+          <label class="klein">Zeichen je Zeile <input class="feld zahl" type="number" min="20" max="100" data-e="zeichen"> <span id="maxZeichen"></span></label>
+          <label class="klein">Schrift <select class="feld" data-e="schrift"><option value="11">11 pt</option><option value="12">12 pt</option></select></label>
+          <label class="klein">Zeilenabstand <select class="feld" data-e="zeilenabstand"><option value="1">1,0</option><option value="1.1">1,1</option><option value="1.2">1,2</option><option value="1.35">1,35</option><option value="1.5">1,5</option></select></label>
+        </div>
+        <div class="reihe">
+          <label class="klein">Zählweise <select class="feld" data-e="zaehlung"><option value="bsls">BSLS: jede Taste (Großbuchstabe = 2)</option><option value="zeichen">Zeichen mit Leerzeichen</option></select></label>
+        </div>
+        <div class="reihe">
+          <label class="klein">Leerzeile nach je <select class="feld" data-e="block"><option value="0">– (nur Absätze)</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="10">10</option></select> Zeilen</label>
+        </div>
+        <div class="reihe"><b class="klein">Anschläge</b>
+          <select class="feld" data-e="anschlaege"><option value="aus">aus</option><option value="links">links</option><option value="rechts">rechts</option></select>
+          <label class="klein">Schrift <input type="color" data-e="farbeAnschlaege"></label>
+          <label class="klein"><input type="checkbox" data-grund="grundAnschlaege"> Hintergrund <input type="color" data-farbe="grundAnschlaege"></label>
+          <label class="klein">neu je <select class="feld" data-e="anschlaegeNeu"><option value="block">Text</option><option value="abschnitt">Abschnitt</option><option value="dokument">– (durchgehend)</option></select></label>
+        </div>
+        <div class="reihe"><b class="klein">Zeilennummern</b>
+          <select class="feld" data-e="zeilennr"><option value="aus">aus</option><option value="links">links</option><option value="rechts">rechts</option></select>
+          <label class="klein">Schrift <input type="color" data-e="farbeZeilennr"></label>
+          <label class="klein"><input type="checkbox" data-grund="grundZeilennr"> Hintergrund <input type="color" data-farbe="grundZeilennr"></label>
+          <label class="klein">neu je <select class="feld" data-e="zeilennrNeu"><option value="block">Text</option><option value="abschnitt">Abschnitt</option><option value="dokument">– (durchgehend)</option></select></label>
+        </div>
+        <div class="reihe">
+          <label class="klein"><input type="checkbox" data-e="trennstrich"> Strich vor den Anschlägen</label>
+          <label class="klein"><input type="checkbox" data-e="spaltenkopf"> „Anschläge“ über der Spalte</label>
+        </div>
+        <div class="reihe">
+          <label class="klein"><input type="checkbox" data-grund="kasten"> Text hinterlegen <input type="color" data-farbe="kasten"></label>
+          <label class="klein">Balken <input type="color" data-e="balken"></label>
+          <label class="klein">Balkenschrift <input type="color" data-e="balkenText"></label>
+          <button class="btn k" id="standard" type="button">Standard</button>
+        </div>
+      </details>
+
+      <details class="kasten" id="import">
+        <summary>Import (JSON)</summary>
+        <div class="klein">JSON einfügen (z. B. die Antwort einer KI aus dem Prompt-Generator) oder eine Datei öffnen bzw. auf die Seite ziehen. <b>Anhängen</b> fügt die Abschnitte hinten an, so lassen sich mehrere Übungen zu einer PDF zusammenstellen.</div>
+        <textarea class="feld" id="importText" rows="7" spellcheck="false" placeholder='{"format":"abschrift/1", "abschnitte":[ … ]}'></textarea>
+        <div class="reihe">
+          <button class="btn k" id="ersetzen" type="button">Ersetzen</button>
+          <button class="btn k haupt" id="anhaengen" type="button">Anhängen</button>
+        </div>
+        <details><summary class="klein">Format</summary>
+<pre class="format">{
+  "format": "abschrift/1",
+  "titel": "10-Minuten-Abschrift",
+  "untertitel": "Schriftart: Courier New 12 pt",
+  "fusszeile": ["Lehrkraft", "Seite {seite} von {seiten}", "Schule"],
+  "einstellungen": {"zeilennr": "links", "anschlaege": "rechts"},
+  "abschnitte": [
+    {"nummer": "Übung 1", "titel": "Buchstabe g", "zusatz": "Zeigefinger links",
+     "bloecke": [
+       {"art": "info",     "text": "Erfasse die Zeilen im Fließtext."},
+       {"art": "zeilen",   "text": "fgf fgf gfg\nfgf gag\n\ngas gag"},
+       {"art": "zwischen", "text": "Wortübungen"},
+       {"art": "text",     "text": "Fließtext …\n\nNeuer Absatz …"}
+     ]}
+  ]
+}</pre>
+          <div class="klein">Blockarten: <code>text</code> Fließtext, <code>zeilen</code> Übungszeilen wie eingegeben, <code>zwischen</code> Zwischenüberschrift, <code>info</code> Aufgabentext. Bilder (<code>logo</code>, <code>bild</code>) als data:-URL. Fehlende Angaben bekommen Standardwerte.</div>
+        </details>
+      </details>
+
+      <details class="kasten" id="promptKasten">
+        <summary>Prompt-Generator (Text von einer KI)</summary>
+        <div class="reihe"><label class="klein">Art <select class="feld" id="pArt"><option value="text">Fließtext (Abschrift)</option><option value="zeilen">Übungszeilen für Anfänger</option></select></label>
+          <label class="klein">Abschnitte <input class="feld zahl" type="number" id="pAbschnitte" min="1" max="10" value="1"></label></div>
+        <div class="reihe"><label class="klein" id="pAnschlaegeL">Anschläge <input class="feld zahl" type="number" id="pAnschlaege" min="200" max="20000" step="100" value="2500"></label>
+          <label class="klein">Niveau <select class="feld" id="pNiveau"><option>6. Klasse Realschule</option><option>7. Klasse Realschule</option><option selected>8. Klasse Realschule</option><option>9./10. Klasse Realschule</option><option>Berufsschule</option></select></label></div>
+        <div class="reihe"><input class="feld breit" id="pThema" placeholder="Thema / Schwerpunkt (z. B. Ergonomie am Arbeitsplatz, viele Großbuchstaben)"></div>
+        <div class="reihe" id="pBuchstabenR" hidden><input class="feld breit" id="pBuchstaben" placeholder="nur diese Buchstaben (z. B. a s d f j k l ö g h)"></div>
+        <textarea class="feld" id="pAusgabe" rows="9" readonly></textarea>
+        <div class="reihe"><button class="btn k haupt" id="pKopieren" type="button">Prompt kopieren</button>
+          <span class="klein">Die Antwort der KI dann unter „Import“ einfügen.</span></div>
+      </details>
+    </div>
+    <div class="vorschau" id="vorschau" aria-label="Vorschau"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const A = window.Abschrift;
+const SPEICHER = 'abschrift-doc';
+const ls = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const BEISPIEL = {
+  format: 'abschrift/1', titel: 'Übungen zum Tastschreiben', untertitel: 'Schriftart: Courier New 12 pt',
+  fusszeile: ['', 'Seite {seite} von {seiten}', ''],
+  einstellungen: {zeilennr: 'links', anschlaege: 'rechts', kasten: '#ebebeb', zeichen: 60, anschlaegeNeu: 'block', zeilennrNeu: 'dokument'},
+  abschnitte: [
+    {nummer: 'Übung 1', titel: 'Buchstabe „g“', zusatz: 'Zeigefinger links', bloecke: [
+      {art: 'zeilen', text: 'fgf fgf fgf gfg gfg gfg fgf fgf fgf gfg gfg gfg\nagf agf agf gaf gaf gaf sgf sgf sgf dgf dgf dgf\n\ngag gag gas gas lag lag sag sag jag jag kag kag\ngala gala glas glas jagd jagd lage lage sage sage'},
+      {art: 'zwischen', text: 'mal groß – mal klein'},
+      {art: 'zeilen', text: 'gas Gas, lag Lag, sag Sag, jag Jag, glas Glas,\nGala gala, Lage lage, Sage sage, Jagd jagd, Gas,'}]},
+    {nummer: 'Übung 2', titel: 'Abschrift', zusatz: '10 Minuten', bloecke: [
+      {art: 'info', text: '1. Erfasse den Text als **Fließtext** (10 Minuten).\n2. Werte deine Arbeit aus: Anschläge und Fehler.'},
+      {art: 'zwischen', text: 'Text 1 – Die Pause'},
+      {art: 'text', text: 'Wer lange am Bildschirm arbeitet, braucht regelmäßig kurze Pausen. Schon fünf Minuten pro Stunde reichen aus, damit sich Augen, Nacken und Schultern erholen können. Am besten steht man dabei auf, geht ein paar Schritte und schaut aus dem Fenster in die Ferne. So entspannen sich die Augenmuskeln, die beim Blick auf den nahen Bildschirm ständig angespannt sind.\n\nAuch das Trinken sollte man nicht vergessen. Ein Glas Wasser neben der Tastatur erinnert daran und hilft, konzentriert zu bleiben. Wer zusätzlich die Hände ausschüttelt und die Finger streckt, beugt Verspannungen vor. Nach der Pause geht das Schreiben oft schneller und mit weniger Fehlern weiter, als wenn man ohne Unterbrechung durchgearbeitet hätte.'}]}
+  ]
+};
+
+let doc, masse = {}, zeitgeber = 0, erg = null;
+function meldung(t, warn){ const m = $('#meldung'); m.textContent = t || ''; m.classList.toggle('warn', !!warn); }
+function laden(neu){ doc = neu; formular(); abschnitte(); neuZeichnen(true); }
+function speichern(){
+  if (!ls.set(SPEICHER, JSON.stringify(doc))) meldung('Das Dokument ist zu groß für den Browserspeicher (meist wegen Bildern). Speichere es als JSON.', true);
+  window.TrainerSync && TrainerSync.changed();
+}
+function geaendert(){ speichern(); neuZeichnen(); }
+
+/* ---------- Bildgrößen (für das Layout) ---------- */
+function masseHolen(){
+  const quellen = [doc.logo, ...doc.abschnitte.map(a => a.bild)].filter(s => s && !masse[s]);
+  quellen.forEach(src => { masse[src] = {w: 1, h: 1, laedt: true}; const i = new Image(); i.onload = () => { masse[src] = {w: i.naturalWidth || 1, h: i.naturalHeight || 1}; neuZeichnen(true); }; i.src = src; });
+}
+function bildWaehlen(fertig){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => { const f = inp.files[0]; if (f) bildLesen(f, fertig); };
+  inp.click();
+}
+function bildLesen(f, fertig){
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 800, w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.max(w, h) <= max && f.size < 300000){ fertig(r.result); return; }
+      const k = max / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      fertig(c.toDataURL(/png|gif|svg/.test(f.type) ? 'image/png' : 'image/jpeg', 0.9));
+    };
+    img.onerror = () => meldung('Das Bild konnte nicht gelesen werden.', true);
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+}
+
+/* ---------- Vorschau ---------- */
+function neuZeichnen(sofort){
+  clearTimeout(zeitgeber);
+  zeitgeber = setTimeout(() => {
+    masseHolen();
+    erg = A.setzen(doc, masse);
+    $('#vorschau').innerHTML = erg.seiten.map(A.svg).join('');
+    let gesamt = 0;
+    doc.abschnitte.forEach((a, i) => a.bloecke.forEach((b, j) => {
+      const el = document.querySelector('[data-stat="' + i + '.' + j + '"]'), inf = erg.bloecke[i + '.' + j];
+      if (inf) gesamt += inf.anschlaege;
+      if (el) el.textContent = inf ? inf.anschlaege.toLocaleString('de-DE') + ' Anschläge · ' + inf.zeilen + ' Zeilen' : '';
+    }));
+    $('#maxZeichen').textContent = '(höchstens ' + erg.maxZeichen + ')';
+    const s = erg.seiten.length;
+    meldung(erg.warnungen.length ? erg.warnungen.join(' ') : s + (s === 1 ? ' Seite' : ' Seiten') + ' · ' + gesamt.toLocaleString('de-DE') + ' Anschläge (' + (doc.einstellungen.zaehlung === 'bsls' ? 'jede Taste' : 'Zeichen') + ')', erg.warnungen.length > 0);
+  }, sofort ? 0 : 150);
+}
+
+/* ---------- Formular Kopf/Fuß/Darstellung ---------- */
+function formular(){
+  const e = doc.einstellungen;
+  $('#titel').value = doc.titel; $('#untertitel').value = doc.untertitel;
+  $$('[data-fuss]').forEach(el => { el.value = doc.fusszeile[+el.dataset.fuss] || ''; });
+  $$('[data-e]').forEach(el => { const v = e[el.dataset.e]; if (el.type === 'checkbox') el.checked = !!v; else el.value = String(v); });
+  $$('[data-grund]').forEach(el => { const k = el.dataset.grund; el.checked = !!e[k]; const f = $('[data-farbe="' + k + '"]'); f.value = e[k] || f.value || '#ebebeb'; });
+  $('#logoVor').hidden = $('#logoWeg').hidden = !doc.logo; if (doc.logo) $('#logoVor').src = doc.logo;
+}
+$('#titel').addEventListener('input', e => { doc.titel = e.target.value; geaendert(); });
+$('#untertitel').addEventListener('input', e => { doc.untertitel = e.target.value; geaendert(); });
+$$('[data-fuss]').forEach(el => el.addEventListener('input', () => { doc.fusszeile[+el.dataset.fuss] = el.value; geaendert(); }));
+$$('[data-e]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'color' ? 'change' : 'input', () => {
+  const k = el.dataset.e, alt = A.STANDARD[k];
+  let v = el.type === 'checkbox' ? el.checked : el.value;
+  if (typeof alt === 'number'){ v = Number(v); if (!isFinite(v)) return; if (k === 'zeichen') v = Math.min(100, Math.max(20, Math.round(v))); }
+  doc.einstellungen[k] = v; geaendert();
+}));
+$$('[data-e][type=color]').forEach(el => el.addEventListener('input', () => { doc.einstellungen[el.dataset.e] = el.value; geaendert(); }));
+const grund = k => { doc.einstellungen[k] = $('[data-grund="' + k + '"]').checked ? $('[data-farbe="' + k + '"]').value : ''; geaendert(); };
+$$('[data-grund]').forEach(el => el.addEventListener('change', () => grund(el.dataset.grund)));
+$$('[data-farbe]').forEach(el => el.addEventListener('input', () => { const k = el.dataset.farbe; $('[data-grund="' + k + '"]').checked = true; grund(k); }));
+$('#standard').addEventListener('click', () => { doc.einstellungen = Object.assign({}, A.STANDARD); formular(); geaendert(); });
+$('#logoWahl').addEventListener('click', () => bildWaehlen(src => { doc.logo = src; formular(); geaendert(); }));
+$('#logoWeg').addEventListener('click', () => { doc.logo = null; formular(); geaendert(); });
+
+/* ---------- Abschnitte und Blöcke ---------- */
+const ARTNAME = {text: 'Fließtext', zeilen: 'Übungszeilen', zwischen: 'Zwischenüberschrift', info: 'Aufgabentext'};
+function abschnitte(){
+  const box = $('#abschnitte'); box.innerHTML = '';
+  doc.abschnitte.forEach((a, i) => {
+    const d = document.createElement('div'); d.className = 'abschnitt';
+    d.innerHTML = '<div class="kopf"><input class="feld" style="width:82px" data-f="nummer" placeholder="Nummer" aria-label="Nummer">' +
+      '<input class="feld breit" data-f="titel" placeholder="Titel (Balken)" aria-label="Titel">' +
+      '<input class="feld breit" data-f="zusatz" placeholder="Zusatz" aria-label="Zusatz"></div>' +
+      '<div class="kopf" style="margin-top:4px"><span class="klein">Bild im Balken</span>' + (a.bild ? '<img class="bildvor" src="' + esc(a.bild) + '" alt="">' : '') +
+      '<button class="mini" data-t="bild" type="button">' + (a.bild ? 'ändern' : 'wählen') + '</button>' + (a.bild ? '<button class="mini" data-t="bildweg" type="button">entfernen</button>' : '') +
+      '<span class="spacer" style="flex:1"></span><button class="mini" data-t="hoch" title="nach oben" type="button">↑</button><button class="mini" data-t="runter" title="nach unten" type="button">↓</button>' +
+      '<button class="mini" data-t="weg" title="Abschnitt löschen" type="button">✕</button></div>';
+    ['nummer', 'titel', 'zusatz'].forEach(f => { const el = d.querySelector('[data-f="' + f + '"]'); el.value = a[f]; el.addEventListener('input', () => { a[f] = el.value; geaendert(); }); });
+    a.bloecke.forEach((b, j) => {
+      const bd = document.createElement('div'); bd.className = 'block';
+      bd.innerHTML = '<div class="bkopf"><select class="feld" aria-label="Blockart">' + Object.keys(ARTNAME).map(k => '<option value="' + k + '"' + (k === b.art ? ' selected' : '') + '>' + ARTNAME[k] + '</option>').join('') + '</select>' +
+        '<span class="stat" data-stat="' + i + '.' + j + '"></span>' +
+        '<button class="mini" data-b="hoch" type="button" title="nach oben">↑</button><button class="mini" data-b="runter" type="button" title="nach unten">↓</button><button class="mini" data-b="weg" type="button" title="Block löschen">✕</button></div>';
+      const kurz = b.art === 'zwischen';
+      const ta = document.createElement(kurz ? 'input' : 'textarea');
+      ta.className = 'feld' + (kurz ? ' breit' : ''); if (!kurz){ ta.rows = b.art === 'info' ? 2 : 6; ta.spellcheck = true; } else ta.style.width = '100%';
+      ta.value = b.text; ta.placeholder = {text: 'Text hier einfügen …', zeilen: 'Jede Zeile wie eingegeben, Leerzeile = Abstand', zwischen: 'Zwischenüberschrift', info: 'z. B. Erfasse den Text als Fließtext (10 Minuten).'}[b.art];
+      ta.addEventListener('input', () => { b.text = ta.value; geaendert(); });
+      bd.appendChild(ta);
+      bd.querySelector('select').addEventListener('change', e => { b.art = e.target.value; if (b.art === 'zwischen') b.text = b.text.split('\n')[0]; geaendert(); abschnitte(); });
+      bd.querySelector('.bkopf').addEventListener('click', e => {
+        const t = e.target.dataset.b; if (!t) return;
+        if (t === 'weg'){ if (b.text.trim() && !confirm('Block löschen?')) return; a.bloecke.splice(j, 1); }
+        if (t === 'hoch' && j > 0) a.bloecke.splice(j - 1, 0, a.bloecke.splice(j, 1)[0]);
+        if (t === 'runter' && j < a.bloecke.length - 1) a.bloecke.splice(j + 1, 0, a.bloecke.splice(j, 1)[0]);
+        geaendert(); abschnitte();
+      });
+      d.appendChild(bd);
+    });
+    const plus = document.createElement('div'); plus.className = 'reihe';
+    plus.innerHTML = '<span class="klein">+ Block:</span>' + Object.keys(ARTNAME).map(k => '<button class="btn k" type="button" data-plus="' + k + '">' + ARTNAME[k] + '</button>').join('');
+    plus.addEventListener('click', e => { const k = e.target.dataset.plus; if (!k) return; a.bloecke.push({art: k, text: ''}); geaendert(); abschnitte(); });
+    d.appendChild(plus);
+    d.querySelector('.kopf+.kopf').addEventListener('click', e => {
+      const t = e.target.dataset.t; if (!t) return;
+      if (t === 'bild') return bildWaehlen(src => { a.bild = src; geaendert(); abschnitte(); });
+      if (t === 'bildweg') a.bild = null;
+      if (t === 'weg'){ if (!confirm('Abschnitt „' + (a.titel || a.nummer || (i + 1)) + '“ löschen?')) return; doc.abschnitte.splice(i, 1); if (!doc.abschnitte.length) doc.abschnitte.push(A.leer().abschnitte[0]); }
+      if (t === 'hoch' && i > 0) doc.abschnitte.splice(i - 1, 0, doc.abschnitte.splice(i, 1)[0]);
+      if (t === 'runter' && i < doc.abschnitte.length - 1) doc.abschnitte.splice(i + 1, 0, doc.abschnitte.splice(i, 1)[0]);
+      geaendert(); abschnitte();
+    });
+    box.appendChild(d);
+  });
+  neuZeichnen(true);
+}
+$('#plusAbschnitt').addEventListener('click', () => {
+  const n = doc.abschnitte.filter(a => a.nummer).length;
+  doc.abschnitte.push({nummer: n ? 'Übung ' + (n + 1) : '', titel: '', zusatz: '', bild: null, bloecke: [{art: 'text', text: ''}]});
+  geaendert(); abschnitte();
+});
+
+/* ---------- Import ---------- */
+function jsonAus(text){
+  let t = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  const a = t.search(/[\[{]/); if (a > 0) t = t.slice(a);
+  return JSON.parse(t);
+}
+function importieren(anhaengen){
+  const t = $('#importText').value; if (!t.trim()){ meldung('Erst JSON einfügen oder eine Datei öffnen.', true); return; }
+  let r;
+  try { r = A.normalisiere(jsonAus(t)); } catch (e){ meldung('Import nicht möglich: ' + e.message, true); return; }
+  if (anhaengen){
+    const leerer = doc.abschnitte.length === 1 && !doc.abschnitte[0].titel && !doc.abschnitte[0].nummer && doc.abschnitte[0].bloecke.every(b => !b.text.trim());
+    doc.abschnitte = (leerer ? [] : doc.abschnitte).concat(r.doc.abschnitte);
+    speichern(); abschnitte();
+  } else { laden(r.doc); speichern(); }
+  setTimeout(() => meldung('Importiert: ' + r.doc.abschnitte.length + ' Abschnitt(e).' + (r.hinweise.length ? ' Hinweise: ' + r.hinweise.join('; ') : '') + ' ' + $('#meldung').textContent), 20);
+}
+$('#ersetzen').addEventListener('click', () => { if (confirm('Das aktuelle Dokument wird ersetzt. Fortfahren?')) importieren(false); });
+$('#anhaengen').addEventListener('click', () => importieren(true));
+function dateiText(f){ const r = new FileReader(); r.onload = () => { $('#importText').value = r.result; $('#import').open = true; $('#importText').scrollIntoView({block: 'center'}); meldung('„' + f.name + '“ geladen: Ersetzen oder Anhängen wählen.'); }; r.readAsText(f); }
+$('#oeffnen').addEventListener('click', () => $('#datei').click());
+$('#datei').addEventListener('change', e => { const f = e.target.files[0]; if (f) dateiText(f); e.target.value = ''; });
+let ziehen = 0;
+document.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')){ ziehen++; document.body.classList.add('datei-drueber'); } });
+document.addEventListener('dragleave', () => { if (--ziehen <= 0){ ziehen = 0; document.body.classList.remove('datei-drueber'); } });
+document.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  ziehen = 0; document.body.classList.remove('datei-drueber');
+  const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return;
+  e.preventDefault(); if (/^image\//.test(f.type)) return meldung('Bilder über „Bild wählen“ einfügen.', true);
+  dateiText(f);
+});
+
+/* ---------- Export ---------- */
+const name = endung => (doc.titel || 'abschrift').toLowerCase().replace(/[äöüß]/g, c => ({ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss'}[c])).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.' + endung;
+function herunterladen(daten, typ, datei){
+  const url = URL.createObjectURL(new Blob([daten], {type: typ})), a = document.createElement('a');
+  a.href = url; a.download = datei; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const aktuell = () => A.setzen(doc, masse);
+$('#alsJson').addEventListener('click', () => herunterladen(JSON.stringify(doc, null, 2), 'application/json', name('json')));
+$('#alsHtml').addEventListener('click', () => herunterladen(A.html(doc, aktuell()), 'text/html', name('html')));
+$('#drucken').addEventListener('click', () => {
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  f.srcdoc = A.html(doc, aktuell()); document.body.appendChild(f);
+  f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+});
+$('#alsPdf').addEventListener('click', async () => {
+  const e = aktuell(), quellen = [...new Set(e.seiten.flat().filter(o => o.t === 'img').map(o => o.src))], bilder = {}, fehler = [];
+  for (const s of quellen){ try { bilder[s] = await A.bild(s); } catch (x){ fehler.push(x.message); } }
+  const p = A.pdf(e, bilder);
+  herunterladen(p, 'application/pdf', name('pdf'));
+  const hinweis = [];
+  if (p.fehlend.length) hinweis.push('Diese Zeichen gibt es in der PDF-Schrift nicht, sie stehen als „?“: ' + p.fehlend.join(' '));
+  if (fehler.length) hinweis.push(fehler.join(' '));
+  if (hinweis.length) meldung(hinweis.concat(e.warnungen).join(' '), true);
+});
+
+/* ---------- Prompt-Generator ---------- */
+function promptNeu(){
+  const art = $('#pArt').value;
+  $('#pBuchstabenR').hidden = art !== 'zeilen';
+  $('#pAusgabe').value = A.prompt({titel: doc.titel || 'Abschrift', thema: $('#pThema').value.trim(), anschlaege: +$('#pAnschlaege').value,
+    niveau: $('#pNiveau').value, art, buchstaben: $('#pBuchstaben').value.trim(), abschnitte: +$('#pAbschnitte').value, zeichen: doc.einstellungen.zeichen});
+}
+['#pArt', '#pAbschnitte', '#pAnschlaege', '#pNiveau', '#pThema', '#pBuchstaben'].forEach(s => $(s).addEventListener('input', promptNeu));
+$('#promptKasten').addEventListener('toggle', promptNeu);
+$('#titel').addEventListener('input', promptNeu);
+$('#pKopieren').addEventListener('click', async () => {
+  promptNeu();
+  try { await navigator.clipboard.writeText($('#pAusgabe').value); meldung('Prompt kopiert.'); }
+  catch (e){ $('#pAusgabe').select(); document.execCommand('copy'); meldung('Prompt kopiert.'); }
+});
+
+/* ---------- Start ---------- */
+$('#beispiel').addEventListener('click', () => { if (confirm('Das Beispiel ersetzt das aktuelle Dokument. Fortfahren?')){ laden(A.normalisiere(BEISPIEL).doc); speichern(); } });
+$('#neu').addEventListener('click', () => { if (confirm('Neues, leeres Dokument anlegen?')){ laden(A.leer()); speichern(); } });
+let start = null;
+try { const s = ls.get(SPEICHER); if (s) start = A.normalisiere(JSON.parse(s)).doc; } catch (e){ start = null; }
+laden(start || A.normalisiere(BEISPIEL).doc);
+})();
+</script>
+</body>
+</html>

@@ -55,6 +55,11 @@ Gesammelt im Thread „Aufbau der Seite“. Umgesetzt wird erst, wenn die Lehrkr
 
 ## Erledigt
 
+### Version vom 03.12.
+
+78. **Tools: Abschrift-Vorlage** (gewünscht 03.12.)
+    Neue Seite `IT/tools/abschrift.html` (Tool `abschrift`, Gruppe Arbeitsblätter) mit Bibliothek `abschrift.js`. Text eingeben → A4-Vorlage wie 10-Minuten-Abschrift/Fit-for-IT-Übungsblätter: Courier New 12 pt, Umbruch auf feste Zeichenzahl, Anschläge kumuliert (BSLS: jede Taste, Großbuchstabe 2, Zeilenende 1, oder Zeichen) und Zeilennummern links/rechts mit Farben, Abschnitte mit Balken (Nummer, Titel, Zusatz, Bild), Blöcke Fließtext/Übungszeilen/Zwischenüberschrift/Aufgabentext, Logo, Fußzeile mit {seite}/{seiten}, Seitenumbruch. Export PDF (eigener PDF-Schreiber, Standardschriften), HTML, Drucken, JSON; JSON-Import ersetzen/anhängen; Prompt-Generator für KI-Texte im Import-Format.
+
 ### Version vom 01.12.
 
 77. **Excel: WENN verschachtelt** (gewünscht 01.12.)
