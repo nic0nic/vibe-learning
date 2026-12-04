@@ -11,6 +11,7 @@
   Beide liegen im Unterordner lib/ – kein Internet nötig, läuft auch per Doppelklick,
   solange lib/ neben dieser Datei liegt.
   Der Code wird im Browser gespeichert (Schlüssel py-code), über PocketBase pro Schüler.
+  Zahnrad unten rechts im Editor: Optionen (Große Schrift), pro Gerät unter pyed-optionen.
   Variablenmodell „Kommode“ (lib/kommode.js): Schalter „Variablen“, dann klein oben rechts im Editor,
   per ⤢ als Vollbild; dazu Schritt / Abspielen (F10 = nächster Schritt).
   Schalter „Blöcke“ (lib/bloecke.js, Blockly in lib/blockly/): Programmieren mit Blöcken wie bei Scratch (Jgst. 7),
@@ -6367,6 +6368,18 @@ select.btn{padding-right:10px;max-width:175px}
 .CodeMirror-matchingbracket{color:inherit!important;background:var(--sel);outline:1px solid var(--muted)}
 .cm-s-default .cm-keyword{color:var(--kw);font-weight:600} .cm-s-default .cm-string{color:var(--str)} .cm-s-default .cm-number{color:var(--num)}
 .cm-s-default .cm-comment{color:var(--com);font-style:italic} .cm-s-default .cm-def{color:var(--def);font-weight:600}
+/* Zahnrad unten rechts im Editor mit Optionen (wie im HTML-Editor) */
+.py-rad{position:absolute;right:14px;bottom:10px;z-index:8;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--panel2);color:var(--muted);display:grid;place-items:center;cursor:pointer;opacity:.75;padding:0}
+.py-rad:hover,.py-rad[aria-expanded=true]{opacity:1;color:var(--text);border-color:var(--accent)}
+.py-rad svg{width:18px;height:18px}
+.py-opt{position:absolute;right:14px;bottom:48px;z-index:9;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:15px/1.4 system-ui,sans-serif;color:var(--text);display:grid;gap:6px;white-space:nowrap}
+.py-opt[hidden]{display:none}
+.py-opt b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.py-opt label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.py-opt input{width:17px;height:17px;accent-color:var(--accent)}
+.py-gross .CodeMirror{font-size:19px}
+.py-gross #term{font-size:19px}
+.py-gross #pyVorschau{font-size:18px}
 .cm-s-default .cm-builtin{color:var(--builtin)} .cm-s-default .cm-operator{color:var(--op)} .cm-s-default .cm-variable-2{color:var(--def)}
 .cm-s-default .cm-meta{color:var(--num)} .cm-s-default .cm-atom{color:var(--num)} .cm-s-default .cm-property,.cm-s-default .cm-variable{color:var(--text)}
 .cm-s-default .cm-error{color:var(--err)}
@@ -6645,6 +6658,39 @@ const ed = CodeMirror.fromTextArea($('#code'), {
 });
 // Strg+# kommt je nach Browser unterschiedlich an, daher zusätzlich direkt abfangen
 ed.on('keydown', (cm, e) => { if ((e.ctrlKey || e.metaKey) && (e.key === '#' || e.code === 'Backslash')){ e.preventDefault(); cm.toggleComment(); } });
+
+/* Optionen (Zahnrad unten rechts im Editor), gespeichert unter pyed-optionen.
+   Bewusst nicht mit „py-“ beginnend: die Einstellung bleibt pro Gerät und wird nicht über PocketBase abgeglichen. */
+const OPTIONEN = [
+  {id: 'gross', text: 'Große Schrift', an: false, setze: v => { document.body.classList.toggle('py-gross', v); ed.refresh(); }}
+];
+(function(){
+  let o = {};
+  try { o = JSON.parse(localStorage.getItem('pyed-optionen') || '{}') || {}; } catch (e) {}
+  const werte = {};
+  OPTIONEN.forEach(x => { werte[x.id] = typeof o[x.id] === 'boolean' ? o[x.id] : x.an; });
+  const huelle = ed.getWrapperElement();
+  const rad = Object.assign(document.createElement('button'), {type: 'button', className: 'py-rad', title: 'Optionen des Editors',
+    innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'});
+  rad.setAttribute('aria-label', 'Optionen des Editors'); rad.setAttribute('aria-expanded', 'false');
+  const feld = document.createElement('div');
+  feld.className = 'py-opt'; feld.hidden = true;
+  feld.innerHTML = '<b>Editor</b>' + OPTIONEN.map(x => `<label><input type="checkbox" data-o="${x.id}"${werte[x.id] ? ' checked' : ''}>${x.text}</label>`).join('');
+  huelle.appendChild(rad); huelle.appendChild(feld);
+  OPTIONEN.forEach(x => x.setze(werte[x.id]));
+  const zu = () => { feld.hidden = true; rad.setAttribute('aria-expanded', 'false'); };
+  rad.addEventListener('click', e => { e.stopPropagation(); feld.hidden = !feld.hidden; rad.setAttribute('aria-expanded', String(!feld.hidden)); });
+  feld.addEventListener('change', e => {
+    const x = OPTIONEN.find(y => y.id === e.target.dataset.o);
+    if (!x) return;
+    werte[x.id] = e.target.checked;
+    x.setze(werte[x.id]);
+    try { localStorage.setItem('pyed-optionen', JSON.stringify(werte)); } catch (err) {}
+  });
+  ['mousedown', 'touchstart'].forEach(n => { rad.addEventListener(n, e => e.stopPropagation()); feld.addEventListener(n, e => e.stopPropagation()); });
+  document.addEventListener('click', e => { if (!feld.hidden && !feld.contains(e.target)) zu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
+})();
 
 function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
 let saveTimer = null;
