@@ -54,7 +54,7 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
 </div>
 <script>
 'use strict';
-/* Thema: [Nr ('F' = Förderunterricht, 'X' = Stegreifaufgabe; am Ende des Bereichs), Titel, Blätter, Verweis/Hinweis, Online-Übungen]
+/* Thema: [Nr ('F' = Förderunterricht, 'X' = Stegreifaufgabe, 'Ü' = Gesamtübung; am Ende des Bereichs), Titel, Blätter, Verweis/Hinweis, Online-Übungen]
    Blatt: [Titel, Art, Angabe-Datei, Lösungs-Datei | null („ohne Lösung“) | false (Zusammenfassung, kein Hinweis)] – Dateien in blaetter/ */
 const LB = [
   ['LB 1 Unternehmensführung', [
@@ -109,6 +109,11 @@ const LB = [
     ['F', 'Förderunterricht: Finanzierung', [
       ['Merkblatt: Finanzierung', 'Zusammenfassung', 'foerder-15-merkblatt', false],
       ['Übung Finanzierung', 'Übung', 'foerder-15-uebung', 'foerder-15-uebung-loesung']]]
+  ]],
+  ['Gesamtübung', [
+    ['Ü', 'Fit für die 1. Schulaufgabe – Aufgaben auf AP-Niveau', [
+      ['Übungsheft KLANGHOLZ (LB 1 und LB 3)', 'Übung', 'ap-uebung-sa1', 'ap-uebung-sa1-loesung']],
+      'Aufgaben zu allen Themen der Schulaufgabe; die Lösungsblätter L1–L6 gehören je zu einer Aufgabe. Das Stabliniensystem kommt nicht vor.']
   ]]
 ];
 
