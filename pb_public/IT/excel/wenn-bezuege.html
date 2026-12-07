@@ -83,7 +83,9 @@ logikAn();
 const KEY = 'wbz-';
 const TOPICS = [], OV_INTRO = '';
 const SYM4 = ['=', '<', '>', '<=', '>=', '<>', '(', ')', ';', '*', '-', '+', 'WENN('];
-const AC_FN = [{n:'WENN', v:'Wert', d:'Liefert den Dann-Wert, wenn die Bedingung erfüllt ist, sonst den Sonst-Wert.'}];
+const AC_FN = [
+  {n:'WENN',       a:['Wahrheitstest', '[Wert_wenn_wahr]', '[Wert_wenn_falsch]'], d:'Prüft, ob eine Bedingung erfüllt ist, und gibt einen Wert zurück, wenn sie WAHR ist, und einen anderen, wenn sie FALSCH ist.'}
+];
 const HILFE = `<details class="help"><summary>Hilfe: WENN und das $</summary>
 <p><code>=WENN(Bedingung;Dann-Wert;Sonst-Wert)</code> – Texte stehen in Anführungszeichen, z. B. <code>"ja"</code>. Vergleiche: <code>=  &lt;&gt;  &lt;  &gt;  &lt;=  &gt;=</code></p>
 <table class="dl"><tr><th>Bezug</th><th>beim Übertragen nach rechts</th><th>beim Übertragen nach unten</th></tr>
