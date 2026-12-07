@@ -54,7 +54,7 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
 </div>
 <script>
 'use strict';
-/* Thema: [Nr ('F' = Förderunterricht, 'X' = Stegreifaufgabe, 'Ü' = Gesamtübung; am Ende des Bereichs), Titel, Blätter, Verweis/Hinweis, Online-Übungen]
+/* Thema: [Nr ('F' = Förderunterricht, 'X' = Stegreifaufgabe, 'W' = Wiederholung, 'Ü' = Gesamtübung; am Ende des Bereichs), Titel, Blätter, Verweis/Hinweis, Online-Übungen]
    Blatt: [Titel, Art, Angabe-Datei, Lösungs-Datei | null („ohne Lösung“) | false (Zusammenfassung, kein Hinweis)] – Dateien in blaetter/ */
 const LB = [
   ['LB 1 Unternehmensführung', [
@@ -88,9 +88,11 @@ const LB = [
     [11, 'Kreditaufnahme und Schuldendienst', [], 'Heft Finanzierung 101, Kap. 5 (siehe Thema 8).', ['kredite-bank.html', 'Kredite bei der Bank']],
     [12, 'Zinsrechnung', [
       ['Heft Zinsrechnung', 'Selbstlernheft', 'zinsrechnung-heft', 'zinsrechnung-heft-loesung'],
-      ['Merkblatt Zinsrechnung', 'Merkblatt', 'zinsrechnung-merkblatt', null]], null, ['zinsrechnung.html', 'Zinsrechnung']],
+      ['Merkblatt Zinsrechnung', 'Merkblatt', 'zinsrechnung-merkblatt', null],
+      ['Merkblatt Zinsformel und Umstellung (Fragestunde)', 'Merkblatt', 'fs-merkblatt-zinsformel', false]], null, ['zinsrechnung.html', 'Zinsrechnung']],
     [13, 'Disagio und effektiver Zinssatz', [
       ['Merkblatt Effektiver Zinssatz', 'Merkblatt', 'peff-merkblatt', 'peff-merkblatt-loesung'],
+      ['Merkblatt Effektiver Zinssatz und Zusammenhang mit der Zinsformel (Fragestunde)', 'Merkblatt', 'fs-merkblatt-peff-bedeutung', false],
       ['Begleitblatt Effektiver Zinssatz', 'Arbeitsblatt', 'peff-begleitblatt', 'peff-begleitblatt-loesung'],
       ['Heft Effektiver Zinssatz', 'Selbstlernheft', 'peff-heft', 'peff-heft-loesung'],
       ['Expertenblatt Effektiver Zinssatz', 'Arbeitsblatt', 'peff-expertenblatt', 'peff-expertenblatt-loesung'],
@@ -109,6 +111,11 @@ const LB = [
     ['F', 'Förderunterricht: Finanzierung', [
       ['Merkblatt: Finanzierung', 'Zusammenfassung', 'foerder-15-merkblatt', false],
       ['Übung Finanzierung', 'Übung', 'foerder-15-uebung', 'foerder-15-uebung-loesung']]]
+  ]],
+  ['Wiederholung 8. Klasse', [
+    ['W', 'Skonto im Einkauf buchen', [
+      ['Merkblatt Skonto im Einkauf buchen', 'Merkblatt', 'fs-skonto-merkblatt', false],
+      ['Übung Skonto im Einkauf (mit Belegen)', 'Übung', 'fs-skonto-uebung', 'fs-skonto-uebung-loesung']]]
   ]],
   ['Gesamtübung', [
     ['Ü', 'Fit für die 1. Schulaufgabe – Aufgaben auf AP-Niveau', [
