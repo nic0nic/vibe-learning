@@ -167,7 +167,7 @@ code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-rad
 
   /* ---------- Befehle ---------- */
   const BEFEHLE = {
-    move:        {text: 'ein Feld vorwärts fahren'},
+    move:        {text: 'ein Feld vorwärts fahren, move(3): drei Felder'},
     turn_left:   {text: 'nach links drehen'},
     turn_right:  {text: 'nach rechts drehen'},
     harvest:     {text: 'reife Karotte ernten'},
@@ -245,9 +245,9 @@ code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-rad
     {id: '7a', stufe: 7, titel: 'Zwei gleiche Beete', befehle: ['move', 'harvest'], welt: ['>KKK.KKK.S'], ziel: ['ernte', 'schuppen'],
       auftrag: '<p>Zwei gleiche Beete. Schreibe eine eigene Funktion, die ein Beet aberntet, und rufe sie zweimal auf. Danach in den Schuppen.</p><pre>def harvest_bed():\n    …\n\nharvest_bed()</pre>',
       muss: [{re: /\bdef\s+\w+\s*\(/, text: 'Schreibe eine eigene Funktion mit def.'}], zeilen: [14, 12], start: ''},
-    {id: '7b', stufe: 7, titel: 'Wie weit?', befehle: ['move', 'harvest'], welt: ['>..K....K..S'], ziel: ['ernte', 'schuppen'],
-      auftrag: '<p>Die Karotten stehen unterschiedlich weit weg. Schreibe eine Funktion mit <b>Parameter</b>, z. B. <code>go(3)</code> fährt drei Felder.</p><pre>def go(steps):\n    …</pre>',
-      tipps: ['In der Funktion brauchst du einen Zähler und eine while-Schleife.'],
+    {id: '7b', stufe: 7, titel: 'Unterschiedlich lange Beete', befehle: ['move', 'harvest'], welt: ['>KK.KKKK.KKK.S'], ziel: ['ernte', 'schuppen'],
+      auftrag: '<p>Drei Beete, aber jedes ist anders lang. Schreibe eine Funktion mit <b>Parameter</b>: <code>harvest_row(4)</code> erntet vier Karotten hintereinander.</p><pre>def harvest_row(n):\n    …</pre>',
+      tipps: ['In der Funktion brauchst du einen Zähler und eine while-Schleife.', '<code>move(2)</code> fährt zwei Felder – das hilft zwischen den Beeten.'],
       muss: [{re: /\bdef\s+\w+\s*\(\s*\w+/, text: 'Deine Funktion braucht einen Parameter in den Klammern.'}], start: ''},
     {id: '7c', stufe: 7, titel: 'Zähl-Funktion', befehle: ['move', 'can_move', 'is_ripe'], welt: rnd => ['>' + reihe(rnd, 5, 9, 'Kk')], ziel: [], ausgabe: w => zaehle(w, 'K'),
       auftrag: '<p>Wie in „Karotten zählen“ – aber jetzt in einer Funktion mit <b>Rückgabewert</b>:</p><pre>def count_ripe():\n    …\n    return anzahl\n\nprint(count_ripe())</pre>',
@@ -374,14 +374,24 @@ code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-rad
     const neu = {};
     for (const n of L.befehle) {
       neu[n] = new Sk.builtin.func(function () {
-        if (arguments.length) throw new Sk.builtin.TypeError(`${n}() braucht nichts in den Klammern.`);
+        let anzahl = 1;
+        if (n === 'move' && arguments.length === 1) {
+          anzahl = Sk.ffi.remapToJs(arguments[0]);
+          if (!Number.isInteger(anzahl) || anzahl < 1) throw new Sk.builtin.ValueError('In die Klammern von move() gehört eine ganze Zahl ab 1, z. B. move(3).');
+        } else if (arguments.length) throw new Sk.builtin.TypeError(n === 'move' ? 'move() fährt ein Feld, move(3) drei Felder. Mehr passt nicht in die Klammern.' : `${n}() braucht nichts in den Klammern.`);
         if (SENSOR[n]) { const v = SENSOR[n](W); return typeof v === 'boolean' ? (v ? Sk.builtin.bool.true$ : Sk.builtin.bool.false$) : new Sk.builtin.int_(v); }
-        try { AKTION[n](W); } catch (e) { if (e instanceof RoboFehler) { st.fehler = e.robo; throw stopp(); } throw e; }
-        W.akt++;
-        if (W.akt > MAX_AKT) { st.fehler = `Der Roboter hat schon ${MAX_AKT} Aktionen gemacht. Hört deine Schleife nie auf?`; throw stopp(); }
-        if (L.stoppt && zielErreicht(L, W)) st.ziel = true;
-        const weiter = () => { if (st.ziel || opt.abbruch && opt.abbruch()) { st.abbruch = !st.ziel; throw stopp(); } return none; };
-        return opt.anim ? Sk.misceval.promiseToSuspension(opt.anim(W).then(weiter)) : weiter();
+        const tu = () => {          // eine Aktion (bei move(n) ein Feld)
+          try { AKTION[n](W); } catch (e) { if (e instanceof RoboFehler) { st.fehler = e.robo; throw stopp(); } throw e; }
+          W.akt++;
+          if (W.akt > MAX_AKT) { st.fehler = `Der Roboter hat schon ${MAX_AKT} Aktionen gemacht. Hört deine Schleife nie auf?`; throw stopp(); }
+          if (L.stoppt && zielErreicht(L, W)) st.ziel = true;
+        };
+        const halt = () => st.ziel || opt.abbruch && opt.abbruch();
+        const weiter = () => { if (halt()) { st.abbruch = !st.ziel; throw stopp(); } return none; };
+        if (!opt.anim) { for (let i = 0; i < anzahl && !halt(); i++) tu(); return weiter(); }
+        let kette = Promise.resolve();
+        for (let i = 0; i < anzahl; i++) kette = kette.then(() => { if (halt()) return; tu(); return opt.anim(W); });
+        return Sk.misceval.promiseToSuspension(kette.then(weiter));
       });
     }
     Object.keys(BEFEHLE).forEach(n => { delete Sk.builtins[n]; });
@@ -424,6 +434,7 @@ code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-rad
     let m;
     if ((m = /NameError: name '(\w+)' is not defined/.exec(t))) return BEFEHLE[m[1]]
       ? `Den Befehl ${m[1]}() gibt es in diesem Rätsel nicht.` : `Python kennt „${m[1]}“ nicht. Tippfehler? Fehlen Klammern oder Anführungszeichen?`;
+    if ((m = /^(?:TypeError|ValueError): (.*(?:Klammern|move\(\)).*)$/.exec(t.replace(/ on line \d+/, '')))) return m[1];
     if (/IndentationError|expected an indented block/.test(t)) return 'Die Einrückung stimmt nicht. Nach einer Zeile mit : wird eingerückt.';
     if (/SyntaxError/.test(t)) return 'Python versteht diese Zeile nicht (Syntaxfehler). Fehlt ein : oder eine Klammer?';
     return t.replace(/ on line \d+/, '');
