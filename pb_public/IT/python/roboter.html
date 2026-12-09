@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="de" data-trainer="pyrobo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roboter-Garten – vibe learning</title>
+<!--
+  Roboter-Garten (Prototyp, Branch beta): Ein Gartenroboter wird mit Python gesteuert (IT, Modul 2.6.1).
+  Stufen: Reihenfolge → Sequenz → if → Endlosschleife vorgegeben → while True → while mit Bedingung → Funktionen → for.
+  Rätsel stehen unten in LEVEL (Daten). Felder der Welt:
+    .  Erde        #  Stein (nicht befahrbar, ebenso der Gartenrand)    S  Schuppen
+    K  reife Karotte    k  junge Karotte (noch nicht reif)    U  Unkraut    T  trockenes Beet (n = gegossen)
+    > v < ^  Startfeld und Blickrichtung des Roboters
+  Zufall: zufall: {'?': ['K', 'k']} ersetzt jedes ? zufällig; welt darf auch eine Funktion (rnd) → Zeilen sein.
+  Ziele (ziel): ernte (keine reife Karotte mehr), giessen (kein trockenes Beet), unkraut, schuppen (Roboter steht
+  im Schuppen), tankleer; ausgabe: fn(welt) → erwartete Zahl in der letzten print-Zeile.
+  stoppt: true → das Spiel hält den Roboter an, sobald das Ziel erreicht ist (für while True).
+  Geprüft wird durch Ausführen: erst sichtbar im angezeigten Garten, bei Zufall danach still in TESTS weiteren Gärten.
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="lib/codemirror.css">
+<script src="lib/codemirror.min.js"></script>
+<script src="lib/skulpt.min.js"></script>
+<script src="lib/skulpt-stdlib.js"></script>
+<style>
+:root{--bg:#e5e9f0;--panel:#f6f8fb;--panel2:#eceff4;--text:#2e3440;--muted:#5b6578;--border:#cdd3de;
+  --accent:#8a5f84;--accent-bg:#dcc6d8;--err:#a8434d;--ok:#5e8a45;--ok-bg:#dfe9d6;--err-bg:#f1d9db;--warn-bg:#f3e8cc;
+  --term-bg:#eceff4;--ed-bg:#f6f8fb;--gutter:#e5e9f0;--gutter-text:#7b88a1;--active:#e9ecf2;--sel:#d8dee9;--zeile:#f6e7a8;
+  --kw:#8a5f84;--str:#5e8a45;--num:#b0631f;--com:#7b88a1;--def:#4f73a3;--builtin:#3b7f8c;--op:#4c566a;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",monospace}
+[data-theme=dark]{--bg:#2e3440;--panel:#3b4252;--panel2:#434c5e;--text:#eceff4;--muted:#a9b3c4;--border:#4c566a;
+  --accent:#b48ead;--accent-bg:#b48ead;--err:#d4848b;--ok:#a3be8c;--ok-bg:#3e4a45;--err-bg:#4a3c45;--warn-bg:#4d4636;
+  --term-bg:#242933;--ed-bg:#2e3440;--gutter:#2a2f3a;--gutter-text:#616e88;--active:#353b49;--sel:#434c5e;--zeile:#5c5338;
+  --kw:#b48ead;--str:#a3be8c;--num:#d08770;--com:#7b88a1;--def:#88c0d0;--builtin:#8fbcbb;--op:#81a1c1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-radius:5px;font-size:.92em}
+.btn{font:600 15px system-ui,sans-serif;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:7px 14px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.prim{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-theme=dark] .btn.prim{color:#2e3440}
+.iconbtn{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:10px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer}
+.r-wrap{width:min(1400px,100%);margin:0 auto;padding:12px 16px 24px}
+.r-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.r-brand{font:800 20px var(--mono);letter-spacing:-.5px}
+.r-brand span{color:var(--accent)}
+.r-beta{font:700 11px system-ui;background:var(--warn-bg);border-radius:6px;padding:2px 7px;color:var(--text)}
+.r-bar .sp{flex:1}
+.r-grid{display:grid;grid-template-columns:230px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:1100px){.r-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .r-nav{grid-column:1/-1}}
+@media (max-width:760px){.r-grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 6px}
+.card p{margin:0 0 8px} .card p:last-child{margin-bottom:0}
+/* Levelliste */
+.r-nav{padding:8px 10px}
+.r-nav h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin:10px 4px 4px}
+.r-nav h3:first-child{margin-top:2px}
+.r-nav button{display:flex;width:100%;gap:6px;align-items:center;text-align:left;border:0;background:transparent;color:var(--text);font:14px system-ui;padding:4px 6px;border-radius:7px;cursor:pointer}
+.r-nav button:hover{background:var(--panel2)}
+.r-nav button.akt{background:var(--accent-bg);color:#2e3440;font-weight:600}
+.r-nav .st{margin-left:auto;font-size:12px;letter-spacing:-1px;white-space:nowrap}
+.r-nav .ok{color:var(--ok)}
+/* Auftrag */
+.r-stufe{font:700 12px system-ui;color:var(--accent);text-transform:uppercase;letter-spacing:.5px}
+.r-tipps button{font:600 13px system-ui;background:none;border:0;color:var(--accent);cursor:pointer;padding:0}
+.r-tipp{background:var(--panel2);border-radius:8px;padding:6px 10px;margin-top:6px;font-size:15px}
+/* Editor */
+.r-ed{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.CodeMirror{height:auto;min-height:220px;font:15px/1.55 var(--mono);background:var(--ed-bg);color:var(--text)}
+.CodeMirror-scroll{min-height:220px;max-height:440px}
+.CodeMirror-gutters{background:var(--gutter);border-right:1px solid var(--border)}
+.CodeMirror-linenumber{color:var(--gutter-text)}
+.CodeMirror-cursor{border-left:2px solid var(--text)}
+.CodeMirror-activeline-background{background:var(--active)}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:var(--sel)}
+.cm-s-default .cm-keyword{color:var(--kw);font-weight:600} .cm-s-default .cm-string{color:var(--str)} .cm-s-default .cm-number{color:var(--num)}
+.cm-s-default .cm-comment{color:var(--com);font-style:italic} .cm-s-default .cm-def{color:var(--def);font-weight:600}
+.cm-s-default .cm-builtin{color:var(--builtin)} .cm-s-default .cm-operator{color:var(--op)} .cm-s-default .cm-variable-2{color:var(--def)}
+.cm-s-default .cm-property,.cm-s-default .cm-variable{color:var(--text)}
+.robo-zeile{background:var(--zeile)!important}
+.robo-fehler{background:var(--err-bg)!important}
+/* Sortieren */
+.r-sort{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--ed-bg);overflow:hidden}
+.r-sort li{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;border-bottom:1px solid var(--border);font:15px/1.6 var(--mono);cursor:grab;background:var(--ed-bg)}
+.r-sort li:last-child{border-bottom:0}
+.r-sort li .nr{color:var(--gutter-text);width:20px;text-align:right;user-select:none}
+.r-sort li .tx{flex:1;white-space:pre}
+.r-sort li.zieh{opacity:.4}
+.r-sort li.robo-zeile .tx{background:var(--zeile)}
+.r-sort li button{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:6px;width:28px;height:26px;cursor:pointer;font-size:13px}
+/* Steuerung */
+.r-knopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.r-tempo{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin-left:auto}
+.r-meld{border-radius:10px;padding:8px 12px;margin-top:10px}
+.r-meld.ok{background:var(--ok-bg)} .r-meld.no{background:var(--err-bg)} .r-meld.tipp{background:var(--warn-bg)}
+.r-meld .btn{margin-top:6px;margin-right:6px}
+.r-term{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:var(--term-bg);font:14px/1.45 var(--mono);white-space:pre-wrap;min-height:2.2em;max-height:160px;overflow:auto}
+.r-term .sys{color:var(--muted);font-style:italic} .r-term .err{color:var(--err)}
+/* Garten */
+.r-garten{background:#7fa35b;border-radius:12px;padding:10px;display:flex;justify-content:center}
+.r-garten svg{width:100%;height:auto;max-height:440px}
+#robo{transition:transform var(--t,300ms) ease}
+.r-hud{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-top:8px}
+.r-hud b{color:var(--text)}
+.r-bef{display:grid;gap:4px}
+.r-bef button{display:flex;gap:10px;align-items:baseline;text-align:left;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:8px;padding:4px 10px;cursor:pointer;font:14px system-ui}
+.r-bef button:hover{border-color:var(--accent)}
+.r-bef code{background:none;padding:0;font-weight:700;white-space:nowrap}
+.r-bef span{color:var(--muted)}
+</style>
+</head>
+<body>
+<noscript><p>Bitte JavaScript aktivieren.</p></noscript>
+<div class="r-wrap">
+  <div class="r-bar">
+    <div class="r-brand"><span>&gt;&gt;&gt;</span> Roboter-Garten</div>
+    <span class="r-beta">Prototyp</span>
+    <span class="sp"></span>
+    <button class="iconbtn" id="themeBtn" aria-label="Hell/Dunkel umschalten">◐</button>
+  </div>
+  <div class="r-grid">
+    <nav class="card r-nav" id="nav" aria-label="Rätsel"></nav>
+    <div>
+      <div class="card" id="auftrag"></div>
+      <div class="card">
+        <div id="edWrap" class="r-ed"><textarea id="code"></textarea></div>
+        <ol id="sort" class="r-sort" hidden></ol>
+        <div class="r-knopf">
+          <button class="btn prim" id="bLauf">▶ Ausführen</button>
+          <button class="btn" id="bSchritt" title="Eine Zeile weiter">⏭ Schritt</button>
+          <button class="btn" id="bStopp" disabled>⏹ Stopp</button>
+          <button class="btn" id="bReset" title="Code auf den Anfang zurücksetzen">↺ Code</button>
+          <label class="r-tempo">Tempo <input type="range" id="tempo" min="1" max="5" value="3"></label>
+        </div>
+        <div id="meld"></div>
+        <pre class="r-term" id="term" aria-live="polite"></pre>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="r-garten" id="garten"></div>
+        <div class="r-hud" id="hud"></div>
+        <div class="r-knopf"><button class="btn" id="bNeu" title="Neuen Zufallsgarten anzeigen">🎲 Anderer Garten</button></div>
+      </div>
+      <div class="card"><h2>Befehle</h2><p style="font-size:14px;color:var(--muted)">Klick fügt den Befehl im Editor ein.</p><div class="r-bef" id="bef"></div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  const P = 'pyrobo-';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const ls = {
+    get(k){ try { return localStorage.getItem(P + k); } catch (e) { return null; } },
+    set(k, v){ try { localStorage.setItem(P + k, v); } catch (e) {} if (window.TrainerSync) TrainerSync.changed(); }
+  };
+
+  /* ---------- Befehle ---------- */
+  const BEFEHLE = {
+    move:        {text: 'ein Feld vorwärts fahren'},
+    turn_left:   {text: 'nach links drehen'},
+    turn_right:  {text: 'nach rechts drehen'},
+    harvest:     {text: 'reife Karotte ernten'},
+    water:       {text: 'trockenes Beet gießen'},
+    remove_weed: {text: 'Unkraut ausreißen'},
+    can_move:    {text: 'True, wenn vorne frei ist', wert: true},
+    is_ripe:     {text: 'True, wenn hier eine reife Karotte steht', wert: true},
+    is_weed:     {text: 'True, wenn hier Unkraut wächst', wert: true},
+    is_dry:      {text: 'True, wenn das Beet hier trocken ist', wert: true},
+    water_level: {text: 'Wasser im Tank (Zahl)', wert: true}
+  };
+  const GRUND = ['move', 'turn_left', 'turn_right'];
+
+  /* ---------- Rätsel ---------- */
+  const STUFEN = ['Reihenfolge', 'Sequenz', 'if', 'Endlosschleife (vorgegeben)', 'while True', 'while mit Bedingung', 'Funktionen', 'for (Ausblick)'];
+  const reihe = (rnd, min, max, felder) => { const n = min + Math.floor(rnd() * (max - min + 1)); let s = ''; for (let i = 0; i < n; i++) s += felder[Math.floor(rnd() * felder.length)]; return s; };
+  const zaehle = (w, c) => w.start.reduce((n, z) => n + z.filter(x => x === c).length, 0);
+  const LEVEL = [
+    {id: '1a', stufe: 1, titel: 'Die erste Karotte', befehle: ['move', 'harvest'], welt: ['>.K'], ziel: ['ernte'],
+      auftrag: '<p>Der Roboter soll die reife Karotte ernten. Bring die Zeilen in die richtige Reihenfolge (ziehen oder mit ▲▼) und klicke auf <b>Ausführen</b>.</p>',
+      sortieren: ['move()', 'move()', 'harvest()']},
+    {id: '1b', stufe: 1, titel: 'Der Stein im Weg', befehle: ['move', 'turn_left', 'turn_right', 'harvest'], welt: ['>#K', '...'], ziel: ['ernte'],
+      auftrag: '<p>Ein Stein liegt im Weg. Ordne die Zeilen so, dass der Roboter außen herum fährt und die Karotte erntet.</p>',
+      tipps: ['Der Roboter dreht sich auf der Stelle. Erst nach <code>move()</code> ist er auf einem anderen Feld.'],
+      sortieren: ['turn_right()', 'move()', 'turn_left()', 'move()', 'move()', 'turn_left()', 'move()', 'harvest()']},
+    {id: '2a', stufe: 2, titel: 'Drei Karotten', befehle: ['move', 'harvest'], welt: ['>K.K.K'], ziel: ['ernte'],
+      auftrag: '<p>Jetzt schreibst du selbst. Ernte alle drei Karotten.</p>',
+      tipps: ['Jeder Befehl steht in einer eigenen Zeile und endet mit <code>()</code>.'],
+      start: '# Schreibe hier dein Programm.\nmove()\n'},
+    {id: '2b', stufe: 2, titel: 'Zurück zum Schuppen', befehle: [...GRUND, 'harvest'], welt: ['>.#.K', '.....', 'S....'], ziel: ['ernte', 'schuppen'],
+      auftrag: '<p>Ernte die Karotte und fahre danach in den Schuppen (unten links).</p>',
+      tipps: ['Plane den Weg zuerst mit dem Finger auf dem Bildschirm.', 'Probiere mit <b>Schritt</b>, wo der Roboter gerade steht.'],
+      start: ''},
+    {id: '2c', stufe: 2, titel: 'Trockenes Beet', befehle: [...GRUND, 'water'], welt: ['>TTTT', '....T', '....T'], ziel: ['giessen'],
+      auftrag: '<p>Das Beet ist ausgetrocknet. Gieße alle trockenen Felder.</p><p>Merkst du, wie oft sich dieselben Zeilen wiederholen? Später geht das kürzer.</p>',
+      start: ''},
+    {id: '3a', stufe: 3, titel: 'Reif oder nicht?', befehle: ['move', 'harvest', 'is_ripe'], welt: ['>?.S'], zufall: {'?': ['K', 'k']}, ziel: ['ernte', 'schuppen'],
+      auftrag: '<p>Die Karotte ist mal reif, mal nicht – klicke auf 🎲, um es zu sehen. Ernte sie nur, wenn sie reif ist, und fahre dann in den Schuppen.</p><pre>if is_ripe():\n    harvest()</pre>',
+      tipps: ['Nach <code>if …:</code> wird eingerückt (4 Leerzeichen oder Tab).', 'Was nicht eingerückt ist, macht der Roboter immer.'],
+      muss: [{re: /\bif\b/, text: 'Verwende eine if-Abfrage.'}], start: 'move()\n'},
+    {id: '3b', stufe: 3, titel: 'Ernten oder gießen', befehle: ['move', 'harvest', 'water', 'is_ripe'], welt: ['>????S'], zufall: {'?': ['K', 'T']}, ziel: ['ernte', 'giessen', 'schuppen'],
+      auftrag: '<p>Auf jedem Feld steht entweder eine reife Karotte oder es ist trocken. Ernte die Karotten, gieße die anderen Felder und fahre in den Schuppen.</p><pre>if is_ripe():\n    harvest()\nelse:\n    water()</pre>',
+      muss: [{re: /\belse\s*:/, text: 'Verwende if … else.'}], start: ''},
+    {id: '3c', stufe: 3, titel: 'Unkraut!', befehle: ['move', 'harvest', 'remove_weed', 'is_ripe', 'is_weed'], welt: ['>???S'], zufall: {'?': ['K', 'U', 'k']}, ziel: ['ernte', 'unkraut', 'schuppen'],
+      auftrag: '<p>Jetzt gibt es drei Möglichkeiten: reife Karotte (ernten), Unkraut (ausreißen) oder junge Karotte (in Ruhe lassen). Danach in den Schuppen.</p><pre>if …:\n    …\nelif …:\n    …</pre>',
+      muss: [{re: /\belif\b/, text: 'Verwende elif.'}], start: ''},
+    {id: '4a', stufe: 4, titel: 'Die lange Reihe', befehle: ['move', 'harvest'], welt: ['>KKKKKKKKK'], ziel: ['ernte'], stoppt: true,
+      auftrag: '<p>Neun Karotten! <code>while True:</code> wiederholt alles Eingerückte <b>immer wieder</b>. Der Roboter hält an, sobald alles geerntet ist.</p><p>Ersetze <code>pass</code> durch die Befehle, die sich wiederholen.</p>',
+      muss: [{re: /while\s+True\s*:/, text: 'Lass die Zeile while True: stehen.'}], zeilen: [4, 3],
+      start: 'while True:\n    # Was macht der Roboter immer wieder?\n    pass\n'},
+    {id: '4b', stufe: 4, titel: 'Gemischte Reihe', befehle: ['move', 'harvest', 'remove_weed', 'is_ripe', 'is_weed'], welt: ['>?????????'], zufall: {'?': ['K', 'U', 'k']}, ziel: ['ernte', 'unkraut'], stoppt: true,
+      auftrag: '<p>Eine lange Reihe mit reifen und jungen Karotten und Unkraut. Ernte, reiße Unkraut aus, lass junge Karotten stehen.</p>',
+      tipps: ['In der Schleife darf auch eine if-Abfrage stehen – noch weiter eingerückt.'],
+      muss: [{re: /while\s+True\s*:/, text: 'Lass die Zeile while True: stehen.'}],
+      start: 'while True:\n    move()\n    # Was soll der Roboter auf dem Feld tun?\n'},
+    {id: '5a', stufe: 5, titel: 'Gießrunde', befehle: ['move', 'water', 'is_dry'], welt: ['>??????????'], zufall: {'?': ['.', 'T']}, ziel: ['giessen'], stoppt: true,
+      auftrag: '<p>Schreibe die Schleife jetzt selbst: Fahre die Reihe entlang und gieße nur die trockenen Felder. Zu viel Wasser schadet!</p>',
+      muss: [{re: /while\s+True\s*:/, text: 'Verwende while True:'}], zeilen: [5, 4], start: ''},
+    {id: '5b', stufe: 5, titel: 'Der Weg zum Schuppen', befehle: [...GRUND, 'can_move'], welt: ['>....', '####.', '..S#.', '.###.', '.....'], ziel: ['schuppen'], stoppt: true,
+      auftrag: '<p>Der Roboter soll in den Schuppen. Er fährt geradeaus, bis es nicht mehr weitergeht, und dreht sich dann. Das geht ohne lange Befehlsliste!</p>',
+      tipps: ['<code>can_move()</code> ist <code>True</code>, wenn vor dem Roboter frei ist.', 'Schau, in welche Richtung er sich immer drehen muss.'],
+      muss: [{re: /while\s+True\s*:/, text: 'Verwende while True:'}], zeilen: [6, 5], start: ''},
+    {id: '6a', stufe: 6, titel: 'Bis zum Zaun', befehle: ['move', 'harvest', 'can_move'], welt: rnd => ['>' + 'K'.repeat(3 + Math.floor(rnd() * 7))], ziel: ['ernte'],
+      auftrag: '<p>Die Reihe ist jedes Mal anders lang. Jetzt hält das Spiel den Roboter <b>nicht</b> mehr an: Dein Programm muss selbst aufhören.</p><pre>while can_move():\n    …</pre>',
+      tipps: ['Die Schleife läuft, solange die Bedingung <code>True</code> ist.'],
+      muss: [{re: /while\s+(?!True\b)\S/, text: 'Verwende while mit einer Bedingung (nicht True).'}], start: ''},
+    {id: '6b', stufe: 6, titel: 'Wasser marsch', befehle: ['move', 'water', 'water_level'], welt: ['>TTTTTTTTTTT'], tank: rnd => 3 + Math.floor(rnd() * 6), ziel: ['tankleer'],
+      auftrag: '<p>Im Tank ist nicht genug Wasser für alle Beete – wie viel, ist jedes Mal anders. Gieße der Reihe nach, bis der Tank leer ist.</p>',
+      tipps: ['<code>water_level()</code> gibt eine Zahl zurück. Vergleiche sie, z. B. <code>water_level() > 0</code>.'],
+      muss: [{re: /while\s+(?!True\b)\S/, text: 'Verwende while mit einer Bedingung.'}], start: ''},
+    {id: '6c', stufe: 6, titel: 'Karotten zählen', befehle: ['move', 'can_move', 'is_ripe'], welt: rnd => ['>' + reihe(rnd, 5, 9, 'Kk')], ziel: [], ausgabe: w => zaehle(w, 'K'),
+      auftrag: '<p>Der Roboter soll diesmal nicht ernten, sondern zählen: Wie viele <b>reife</b> Karotten stehen in der Reihe? Gib die Zahl am Ende mit <code>print</code> aus.</p>',
+      tipps: ['Eine Variable als Zähler: <code>anzahl = 0</code> vor der Schleife, <code>anzahl = anzahl + 1</code> bei jeder reifen Karotte.'],
+      muss: [{re: /\bprint\s*\(/, text: 'Gib das Ergebnis mit print aus.'}], start: ''},
+    {id: '7a', stufe: 7, titel: 'Zwei gleiche Beete', befehle: ['move', 'harvest'], welt: ['>KKK.KKK.S'], ziel: ['ernte', 'schuppen'],
+      auftrag: '<p>Zwei gleiche Beete. Schreibe eine eigene Funktion, die ein Beet aberntet, und rufe sie zweimal auf. Danach in den Schuppen.</p><pre>def harvest_bed():\n    …\n\nharvest_bed()</pre>',
+      muss: [{re: /\bdef\s+\w+\s*\(/, text: 'Schreibe eine eigene Funktion mit def.'}], zeilen: [14, 12], start: ''},
+    {id: '7b', stufe: 7, titel: 'Wie weit?', befehle: ['move', 'harvest'], welt: ['>..K....K..S'], ziel: ['ernte', 'schuppen'],
+      auftrag: '<p>Die Karotten stehen unterschiedlich weit weg. Schreibe eine Funktion mit <b>Parameter</b>, z. B. <code>go(3)</code> fährt drei Felder.</p><pre>def go(steps):\n    …</pre>',
+      tipps: ['In der Funktion brauchst du einen Zähler und eine while-Schleife.'],
+      muss: [{re: /\bdef\s+\w+\s*\(\s*\w+/, text: 'Deine Funktion braucht einen Parameter in den Klammern.'}], start: ''},
+    {id: '7c', stufe: 7, titel: 'Zähl-Funktion', befehle: ['move', 'can_move', 'is_ripe'], welt: rnd => ['>' + reihe(rnd, 5, 9, 'Kk')], ziel: [], ausgabe: w => zaehle(w, 'K'),
+      auftrag: '<p>Wie in „Karotten zählen“ – aber jetzt in einer Funktion mit <b>Rückgabewert</b>:</p><pre>def count_ripe():\n    …\n    return anzahl\n\nprint(count_ripe())</pre>',
+      muss: [{re: /\bdef\s+\w+\s*\(/, text: 'Schreibe eine Funktion mit def.'}, {re: /\breturn\b/, text: 'Die Funktion soll ihr Ergebnis mit return zurückgeben.'}], start: ''},
+    {id: '8a', stufe: 8, titel: 'Genau fünfmal', befehle: ['move', 'harvest'], welt: ['>KKKKK'], ziel: ['ernte'],
+      auftrag: '<p>Weißt du vorher, wie oft etwas passiert, geht es mit einer <b>for-Schleife</b>:</p><pre>for i in range(5):\n    …</pre>',
+      muss: [{re: /\bfor\s+\w+\s+in\s+range\s*\(/, text: 'Verwende for … in range(…).'}], zeilen: [3, 3], start: ''}
+  ];
+  const TESTS = 10;          // weitere Zufallsgärten beim Prüfen
+  const MAX_AKT = 400, MAX_ZEILEN = 20000;
+  const TEMPO = [0, 750, 450, 260, 130, 50];
+
+  /* ---------- Welt ---------- */
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+  const zufaellig = L => !!(L.zufall || typeof L.welt === 'function' || typeof L.tank === 'function');
+  function erzeuge(L, seed) {
+    const rnd = rng(seed * 7919 + 17);
+    const zeilen = typeof L.welt === 'function' ? L.welt(rnd) : L.welt;
+    const g = zeilen.map(z => [...z]);
+    let r = null;
+    g.forEach((z, y) => z.forEach((c, x) => {
+      const d = '>v<^'.indexOf(c);
+      if (d >= 0) { r = {x, y, d, winkel: d * 90}; z[x] = '.'; }
+      else if (L.zufall && L.zufall[c]) { const a = L.zufall[c]; z[x] = a[Math.floor(rnd() * a.length)]; }
+    }));
+    const tank = typeof L.tank === 'function' ? L.tank(rnd) : (L.tank ?? null);
+    return {g, r, tank, ernte: 0, akt: 0, start: g.map(z => z.slice()), w: Math.max(...g.map(z => z.length)), h: g.length};
+  }
+  const feld = W => W.g[W.r.y][W.r.x];
+  const vorne = W => [W.r.x + DX[W.r.d], W.r.y + DY[W.r.d]];
+  const frei = (W, x, y) => y >= 0 && y < W.h && x >= 0 && x < W.g[y].length && W.g[y][x] !== '#';
+  function RoboFehler(text) { this.robo = text; }
+  const AKTION = {
+    move(W) {
+      const [x, y] = vorne(W);
+      if (!frei(W, x, y)) throw new RoboFehler(y >= 0 && y < W.h && x >= 0 && x < W.g[y].length ? 'Der Roboter ist gegen einen Stein gefahren.' : 'Der Roboter ist an den Gartenzaun gefahren.');
+      W.r.x = x; W.r.y = y;
+    },
+    turn_left(W) { W.r.d = (W.r.d + 3) % 4; W.r.winkel -= 90; },
+    turn_right(W) { W.r.d = (W.r.d + 1) % 4; W.r.winkel += 90; },
+    harvest(W) {
+      const c = feld(W);
+      if (c === 'K') { W.g[W.r.y][W.r.x] = '.'; W.ernte++; return; }
+      throw new RoboFehler(c === 'k' ? 'Die Karotte ist noch nicht reif.' : c === 'U' ? 'Das ist Unkraut, keine Karotte.' : 'Hier gibt es nichts zu ernten.');
+    },
+    water(W) {
+      if (W.tank !== null && W.tank <= 0) throw new RoboFehler('Der Wassertank ist leer.');
+      if (feld(W) !== 'T') throw new RoboFehler('Das Beet hier ist nicht trocken. Zu viel Wasser schadet!');
+      W.g[W.r.y][W.r.x] = 'n'; if (W.tank !== null) W.tank--;
+    },
+    remove_weed(W) {
+      if (feld(W) !== 'U') throw new RoboFehler('Hier ist kein Unkraut.');
+      W.g[W.r.y][W.r.x] = '.';
+    }
+  };
+  const SENSOR = {
+    can_move: W => frei(W, ...vorne(W)),
+    is_ripe: W => feld(W) === 'K',
+    is_weed: W => feld(W) === 'U',
+    is_dry: W => feld(W) === 'T',
+    water_level: W => W.tank ?? 0
+  };
+  const ZIELE = {
+    ernte:    {ok: W => !W.g.some(z => z.includes('K')), text: 'Es stehen noch reife Karotten im Garten.'},
+    giessen:  {ok: W => !W.g.some(z => z.includes('T')), text: 'Es sind noch trockene Beete übrig.'},
+    unkraut:  {ok: W => !W.g.some(z => z.includes('U')), text: 'Es wächst noch Unkraut.'},
+    schuppen: {ok: W => feld(W) === 'S', text: 'Der Roboter steht nicht im Schuppen.'},
+    tankleer: {ok: W => W.tank === 0, text: 'Im Tank ist noch Wasser.'}
+  };
+  const zielErreicht = (L, W) => L.ziel.every(z => ZIELE[z].ok(W));
+
+  /* ---------- Garten zeichnen (SVG) ---------- */
+  const Z = 56;
+  function zelle(c, x, y) {
+    const X = x * Z, Y = y * Z, m = `translate(${X + Z / 2} ${Y + Z / 2})`;
+    let s = `<rect x="${X + 2}" y="${Y + 2}" width="${Z - 4}" height="${Z - 4}" rx="7" fill="${c === 'T' ? '#c9a46c' : c === 'n' ? '#6b4a2e' : '#8a6542'}"/>`;
+    if (c === 'T') s += `<g transform="${m}" stroke="#9c7a45" stroke-width="2" fill="none"><path d="M-14 -8 l8 6 l-3 9 M4 -14 l3 10 l10 3 M-6 12 l9 -4"/></g>`;
+    if (c === 'n') s += `<g transform="${m}" fill="#6fb2e0"><path d="M0 -10 C6 -2 8 2 8 5 A8 8 0 0 1 -8 5 C-8 2 -6 -2 0 -10Z"/></g>`;
+    if (c === 'K') s += `<g transform="${m}"><path d="M-3 -6 L-10 -20 M0 -6 L0 -22 M3 -6 L10 -20" stroke="#3f8f3a" stroke-width="4" stroke-linecap="round"/><path d="M-8 -6 L8 -6 L0 20 Z" fill="#f08a24" stroke="#c4661a" stroke-width="1.5" stroke-linejoin="round"/></g>`;
+    if (c === 'k') s += `<g transform="${m}"><path d="M0 8 L0 -6 M0 0 L-7 -8 M0 0 L7 -8" stroke="#6cbf4f" stroke-width="3.5" stroke-linecap="round"/></g>`;
+    if (c === 'U') s += `<g transform="${m}" stroke="#2f5d22" stroke-width="3.5" stroke-linecap="round"><path d="M0 14 L0 -14 M0 6 L-12 -6 M0 6 L12 -6 M0 -2 L-9 -16 M0 -2 L9 -16 M0 12 L-14 4 M0 12 L14 4"/></g>`;
+    if (c === '#') s = `<g transform="${m}"><path d="M-18 10 C-20 -6 -8 -18 4 -16 C16 -14 20 -2 18 10 Z" fill="#8f949c" stroke="#646973" stroke-width="2"/><path d="M-6 -8 l6 4" stroke="#b6bac1" stroke-width="2"/></g>`;
+    if (c === 'S') s = `<g transform="${m}"><path d="M-22 -2 L0 -22 L22 -2 Z" fill="#a3434c"/><rect x="-18" y="-2" width="36" height="24" fill="#d9b382" stroke="#8a6542" stroke-width="2"/><rect x="-6" y="6" width="12" height="16" fill="#6b4a2e"/></g>`;
+    return s;
+  }
+  function zeichne(W) {
+    const svg = `<svg viewBox="0 0 ${W.w * Z} ${W.h * Z}" role="img" aria-label="Garten">${W.g.map((z, y) => z.map((c, x) => zelle(c, x, y)).join('')).join('')}`
+      + `<g id="robo" style="transform:translate(${W.r.x * Z}px,${W.r.y * Z}px)"><g id="roboDreh" style="transform-origin:${Z / 2}px ${Z / 2}px;transform:rotate(${W.r.winkel}deg);transition:transform var(--t,300ms) ease"><g transform="translate(28 28) scale(.72) translate(-28 -28)" opacity=".92">`
+      + `<rect x="12" y="12" width="32" height="32" rx="8" fill="#e5e9f0" stroke="#2e3440" stroke-width="2.5"/><rect x="34" y="20" width="8" height="16" rx="3" fill="#5e81ac"/>`
+      + `<circle cx="37" cy="24" r="2.5" fill="#fff"/><circle cx="37" cy="32" r="2.5" fill="#fff"/><rect x="14" y="8" width="20" height="6" rx="2" fill="#2e3440"/><rect x="14" y="42" width="20" height="6" rx="2" fill="#2e3440"/></g></g></g></svg>`;
+    $('#garten').innerHTML = svg;
+    hud(W);
+  }
+  function bewege(W) {          // nur Roboter und Felder aktualisieren, damit die Bewegung gleitet
+    const r = $('#robo');
+    if (!r) return zeichne(W);
+    r.style.transform = `translate(${W.r.x * Z}px,${W.r.y * Z}px)`;
+    $('#roboDreh').style.transform = `rotate(${W.r.winkel}deg)`;
+    const svg = $('#garten svg');
+    const alt = svg.querySelectorAll(':scope > :not(#robo)');
+    alt.forEach(e => e.remove());
+    svg.insertAdjacentHTML('afterbegin', W.g.map((z, y) => z.map((c, x) => zelle(c, x, y)).join('')).join(''));
+    hud(W);
+  }
+  const UNTER = {K: 'reife Karotte', k: 'junge Karotte', U: 'Unkraut', T: 'trockenes Beet', n: 'gegossenes Beet', S: 'Schuppen'};
+  function hud(W) {
+    const L = LEVEL[akt];
+    $('#hud').innerHTML = `<span>Unter dem Roboter: <b>${UNTER[feld(W)] || 'Erde'}</b></span><span>Geerntet: <b>${W.ernte}</b></span><span>Aktionen: <b>${W.akt}</b></span>`
+      + (W.tank !== null ? `<span>Wasser im Tank: <b>${W.tank}</b></span>` : '')
+      + (zufaellig(L) ? `<span>Garten Nr. <b>${seed}</b></span>` : '');
+  }
+
+  /* ---------- Python ausführen (Skulpt) ---------- */
+  function lies(f) {
+    if (Sk.builtinFiles === undefined || Sk.builtinFiles.files[f] === undefined) throw "File not found: '" + f + "'";
+    return Sk.builtinFiles.files[f];
+  }
+  // opt: anim(W) → Promise nach jeder Aktion, zeile(nr) → Promise vor jeder Zeile, abbruch() → true = anhalten, aus(text)
+  async function lauf(L, code, W, opt = {}) {
+    const st = {zeile: null, zeilen: 0, fehler: null, ziel: false, abbruch: false, aus: []};
+    const none = Sk.builtin.none.none$;
+    const stopp = () => new Sk.builtin.SystemExit('stopp');
+    const neu = {};
+    for (const n of L.befehle) {
+      neu[n] = new Sk.builtin.func(function () {
+        if (arguments.length) throw new Sk.builtin.TypeError(`${n}() braucht nichts in den Klammern.`);
+        if (SENSOR[n]) { const v = SENSOR[n](W); return typeof v === 'boolean' ? (v ? Sk.builtin.bool.true$ : Sk.builtin.bool.false$) : new Sk.builtin.int_(v); }
+        try { AKTION[n](W); } catch (e) { if (e instanceof RoboFehler) { st.fehler = e.robo; throw stopp(); } throw e; }
+        W.akt++;
+        if (W.akt > MAX_AKT) { st.fehler = `Der Roboter hat schon ${MAX_AKT} Aktionen gemacht. Hört deine Schleife nie auf?`; throw stopp(); }
+        if (L.stoppt && zielErreicht(L, W)) st.ziel = true;
+        const weiter = () => { if (st.ziel || opt.abbruch && opt.abbruch()) { st.abbruch = !st.ziel; throw stopp(); } return none; };
+        return opt.anim ? Sk.misceval.promiseToSuspension(opt.anim(W).then(weiter)) : weiter();
+      });
+    }
+    Object.keys(BEFEHLE).forEach(n => { delete Sk.builtins[n]; });
+    Sk.configure({
+      output: t => { st.aus.push(t); if (opt.aus) opt.aus(t); }, read: lies, __future__: Sk.python3,
+      debugging: true, breakpoints: f => f === '<stdin>.py', execLimit: null
+    });
+    Object.assign(Sk.builtins, neu);
+    const handler = {'Sk.debug': s => {
+      let d = s;
+      while (d.child && d.child.child) d = d.child;
+      if (d.$filename !== '<stdin>.py' || !d.$lineno) return null;
+      st.zeile = d.$lineno;
+      if (++st.zeilen > MAX_ZEILEN) { st.fehler = 'Das Programm läuft und läuft, ohne dass etwas passiert. Ist das eine Endlosschleife?'; throw stopp(); }
+      if (opt.abbruch && opt.abbruch()) { st.abbruch = true; throw stopp(); }
+      if (opt.zeile) return opt.zeile(st.zeile).then(() => { if (opt.abbruch && opt.abbruch()) { st.abbruch = true; throw stopp(); } return s.resume(); });
+      if (st.zeilen % 2000 === 0) return new Promise(r => setTimeout(r, 0)).then(() => s.resume());
+      return null;
+    }};
+    try {
+      await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, code, true), handler);
+    } catch (err) {
+      if (!st.ziel && !st.fehler && !st.abbruch) {
+        st.fehler = pyFehler(err);
+        const tb = err && err.traceback && err.traceback[0];
+        if (tb && tb.lineno) st.zeile = tb.lineno;
+      }
+    }
+    const ziele = L.ziel.filter(z => !ZIELE[z].ok(W)).map(z => ZIELE[z].text);
+    if (L.ausgabe && !st.fehler && !st.abbruch) {
+      const soll = String(L.ausgabe(W)), zeilen = st.aus.join('').split('\n').map(z => z.trim()).filter(Boolean);
+      const m = /(-?\d+)\s*$/.exec(zeilen[zeilen.length - 1] || '');
+      if (!m) ziele.push('Am Ende soll die Anzahl mit print ausgegeben werden.');
+      else if (m[1] !== soll) ziele.push(`Ausgegeben wurde ${m[1]}, richtig wäre ${soll}.`);
+    }
+    return {ok: !st.fehler && !st.abbruch && (st.ziel || !ziele.length), fehler: st.fehler, abbruch: st.abbruch, ziele, zeile: st.zeile};
+  }
+  function pyFehler(err) {
+    const t = String(err && err.toString ? err.toString() : err);
+    let m;
+    if ((m = /NameError: name '(\w+)' is not defined/.exec(t))) return BEFEHLE[m[1]]
+      ? `Den Befehl ${m[1]}() gibt es in diesem Rätsel nicht.` : `Python kennt „${m[1]}“ nicht. Tippfehler? Fehlen Klammern oder Anführungszeichen?`;
+    if (/IndentationError|expected an indented block/.test(t)) return 'Die Einrückung stimmt nicht. Nach einer Zeile mit : wird eingerückt.';
+    if (/SyntaxError/.test(t)) return 'Python versteht diese Zeile nicht (Syntaxfehler). Fehlt ein : oder eine Klammer?';
+    return t.replace(/ on line \d+/, '');
+  }
+
+  /* ---------- Oberfläche ---------- */
+  let akt = 0, seed = 1, welt = null, laeuft = false, pause = false, stoppen = false, warteSchritt = null, markiert = null;
+  let geloest = {};
+  try { geloest = JSON.parse(ls.get('geloest') || '{}'); } catch (e) {}
+  const ed = CodeMirror.fromTextArea($('#code'), {
+    mode: {name: 'python', version: 3}, lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false, styleActiveLine: true,
+    extraKeys: {
+      'Tab': cm => cm.somethingSelected() ? cm.indentSelection('add') : cm.replaceSelection('    ', 'end'),
+      'Shift-Tab': cm => cm.indentSelection('subtract'),
+      'Ctrl-Enter': () => starten(false), 'Cmd-Enter': () => starten(false), 'F10': () => schritt()
+    }
+  });
+  let speicherTimer = null;
+  ed.on('change', () => { if (laeuft) return; markiere(null); clearTimeout(speicherTimer); speicherTimer = setTimeout(() => ls.set('c' + LEVEL[akt].id, ed.getValue()), 500); });
+
+  const sterneText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+  function nav() {
+    let h = '';
+    STUFEN.forEach((s, i) => {
+      h += `<h3>${i + 1}. ${esc(s)}</h3>`;
+      LEVEL.forEach((L, j) => { if (L.stufe !== i + 1) return;
+        const g = geloest[L.id];
+        h += `<button data-i="${j}" class="${j === akt ? 'akt' : ''}">${esc(L.titel)}<span class="st ${g ? 'ok' : ''}">${g ? (L.zeilen ? sterneText(g) : '✓') : ''}</span></button>`;
+      });
+    });
+    $('#nav').innerHTML = h;
+  }
+  $('#nav').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b && !laeuft) zeige(+b.dataset.i); });
+
+  function zeige(i) {
+    akt = i; ls.set('akt', LEVEL[i].id);
+    const L = LEVEL[i];
+    seed = 1;
+    $('#auftrag').innerHTML = `<div class="r-stufe">Stufe ${L.stufe}: ${esc(STUFEN[L.stufe - 1])}</div><h2>${esc(L.titel)}</h2>${L.auftrag}`
+      + (L.zeilen ? `<p style="font-size:14px;color:var(--muted)">★★ mit höchstens ${L.zeilen[0]} Zeilen, ★★★ mit höchstens ${L.zeilen[1]} Zeilen.</p>` : '')
+      + (L.tipps ? `<div class="r-tipps"><button type="button" id="tippBtn">💡 Tipp anzeigen</button><div id="tipps"></div></div>` : '');
+    $('#auftrag').querySelectorAll('pre').forEach(p => { const src = p.textContent; p.textContent = ''; p.className = 'cm-s-default'; p.style.cssText = 'font:14px/1.5 var(--mono);background:var(--panel2);padding:8px 12px;border-radius:8px;margin:6px 0'; CodeMirror.runMode(src, {name: 'python', version: 3}, p); });
+    let tippNr = 0;
+    const tb = $('#tippBtn');
+    if (tb) tb.onclick = () => { $('#tipps').insertAdjacentHTML('beforeend', `<div class="r-tipp">${L.tipps[tippNr++]}</div>`); if (tippNr >= L.tipps.length) tb.remove(); };
+    const sort = !!L.sortieren;
+    $('#edWrap').hidden = sort; $('#sort').hidden = !sort; $('#bReset').textContent = sort ? '↺ Mischen' : '↺ Code';
+    if (sort) zeigeSort(L); else { ed.setValue(ls.get('c' + L.id) ?? L.start ?? ''); setTimeout(() => ed.refresh(), 0); }
+    $('#bNeu').hidden = !zufaellig(L);
+    $('#bef').innerHTML = L.befehle.map(n => `<button type="button" data-n="${n}"><code>${n}()</code><span>${esc(BEFEHLE[n].text)}</span></button>`).join('');
+    meldung('');
+    $('#term').textContent = '';
+    welt = erzeuge(L, seed); zeichne(welt);
+    nav();
+  }
+  $('#bef').addEventListener('click', e => {
+    const b = e.target.closest('button[data-n]');
+    if (!b || laeuft || LEVEL[akt].sortieren) return;
+    const n = b.dataset.n, cur = ed.getCursor(), zeile = ed.getLine(cur.line);
+    if (BEFEHLE[n].wert || zeile.trim()) ed.replaceSelection(n + '()');
+    else { ed.replaceRange(n + '()', cur); ed.execCommand('newlineAndIndent'); }
+    ed.focus();
+  });
+
+  /* Reihenfolge: Zeilen ziehen oder mit ▲▼ verschieben */
+  function mischen(a) {
+    const r = a.slice(), richtig = a.join('\n');
+    for (let k = 0; k < 20 && r.join('\n') === richtig; k++)
+      for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+    return r;
+  }
+  function zeigeSort(L, neu) {
+    let z = null;
+    try { z = JSON.parse(ls.get('c' + L.id)); } catch (e) {}
+    if (neu || !Array.isArray(z) || z.length !== L.sortieren.length) z = mischen(L.sortieren);
+    $('#sort').innerHTML = z.map((t, i) => `<li draggable="true"><span class="nr">${i + 1}</span><span class="tx">${esc(t)}</span><button type="button" data-r="-1" aria-label="nach oben">▲</button><button type="button" data-r="1" aria-label="nach unten">▼</button></li>`).join('');
+    sortSpeichern();
+  }
+  const sortZeilen = () => [...$('#sort').children].map(li => li.querySelector('.tx').textContent);
+  function sortSpeichern() {
+    [...$('#sort').children].forEach((li, i) => { li.querySelector('.nr').textContent = i + 1; });
+    ls.set('c' + LEVEL[akt].id, JSON.stringify(sortZeilen()));
+    markiere(null);
+  }
+  let gezogen = null;
+  $('#sort').addEventListener('click', e => {
+    const b = e.target.closest('button[data-r]'); if (!b || laeuft) return;
+    const li = b.closest('li');
+    if (b.dataset.r === '-1' && li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling);
+    if (b.dataset.r === '1' && li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li);
+    sortSpeichern();
+  });
+  $('#sort').addEventListener('dragstart', e => { if (laeuft) return e.preventDefault(); gezogen = e.target.closest('li'); gezogen.classList.add('zieh'); e.dataTransfer.effectAllowed = 'move'; });
+  $('#sort').addEventListener('dragover', e => {
+    if (!gezogen) return; e.preventDefault();
+    const li = e.target.closest('li'); if (!li || li === gezogen) return;
+    const r = li.getBoundingClientRect();
+    li.parentNode.insertBefore(gezogen, e.clientY > r.top + r.height / 2 ? li.nextSibling : li);
+  });
+  $('#sort').addEventListener('dragend', () => { if (gezogen) gezogen.classList.remove('zieh'); gezogen = null; sortSpeichern(); });
+
+  function code() { return LEVEL[akt].sortieren ? sortZeilen().join('\n') + '\n' : ed.getValue(); }
+  function zeilenZahl(c) { return c.split('\n').filter(z => z.trim() && !z.trim().startsWith('#')).length; }
+  function markiere(nr, art) {
+    if (markiert !== null) {
+      if (LEVEL[akt].sortieren) $('#sort').querySelectorAll('li').forEach(li => li.classList.remove('robo-zeile', 'robo-fehler'));
+      else { ed.removeLineClass(markiert, 'background', 'robo-zeile'); ed.removeLineClass(markiert, 'background', 'robo-fehler'); }
+      markiert = null;
+    }
+    if (!nr) return;
+    markiert = nr - 1;
+    const kl = art === 'fehler' ? 'robo-fehler' : 'robo-zeile';
+    if (LEVEL[akt].sortieren) { const li = $('#sort').children[markiert]; if (li) li.classList.add(kl); }
+    else { ed.addLineClass(markiert, 'background', kl); ed.scrollIntoView({line: markiert, ch: 0}, 40); }
+  }
+  function meldung(html, art) { $('#meld').innerHTML = html ? `<div class="r-meld ${art || ''}">${html}</div>` : ''; }
+  function term(text, kl) { const s = document.createElement('span'); if (kl) s.className = kl; s.textContent = text; $('#term').appendChild(s); $('#term').scrollTop = 1e9; }
+  const tempoMs = () => TEMPO[+$('#tempo').value];
+  function knoepfe() {
+    $('#bLauf').textContent = !laeuft ? '▶ Ausführen' : pause ? '▶ Weiter' : '⏸ Pause';
+    $('#bStopp').disabled = !laeuft; $('#bReset').disabled = laeuft; $('#bNeu').disabled = laeuft;
+    ed.setOption('readOnly', laeuft);
+  }
+
+  async function starten(schrittweise) {
+    if (laeuft) return;
+    const L = LEVEL[akt], c = code();
+    const ohne = c.replace(/#.*$/gm, '').replace(/(["'])(?:\\.|(?!\1).)*\1/g, '""');
+    for (const m of L.muss || []) if (!m.re.test(ohne)) return meldung(esc(m.text), 'tipp');
+    const nackt = new RegExp(`^\\s*(${L.befehle.join('|')})\\s*$`, 'm').exec(ohne);
+    if (nackt) return meldung(`Bei <code>${esc(nackt[1])}</code> fehlen die Klammern: <code>${esc(nackt[1])}()</code>`, 'tipp');
+    laeuft = true; pause = schrittweise; stoppen = false; knoepfe();
+    meldung(''); $('#term').textContent = '';
+    welt = erzeuge(L, seed); zeichne(welt);
+    document.documentElement.style.setProperty('--t', tempoMs() + 'ms');
+    const r = await lauf(L, c, welt, {
+      aus: t => term(t),
+      abbruch: () => stoppen,
+      zeile: nr => { markiere(nr); if (!pause) return Promise.resolve(); return new Promise(res => { warteSchritt = res; }); },
+      anim: W => { document.documentElement.style.setProperty('--t', tempoMs() + 'ms'); bewege(W); return new Promise(res => setTimeout(res, pause ? 120 : tempoMs() + 30)); }
+    });
+    warteSchritt = null;
+    hud(welt);
+    if (r.abbruch) { laeuft = false; knoepfe(); markiere(null); return meldung('Angehalten.'); }
+    if (!r.ok) {
+      laeuft = false; knoepfe();
+      if (r.fehler) { markiere(r.zeile, 'fehler'); term((r.zeile ? `Zeile ${r.zeile}: ` : '') + r.fehler + '\n', 'err'); return meldung(`${r.zeile ? `<b>Zeile ${r.zeile}:</b> ` : ''}${esc(r.fehler)}`, 'no'); }
+      markiere(null);
+      return meldung('Das Programm ist fertig, aber das Ziel ist noch nicht erreicht:<br>' + r.ziele.map(esc).join('<br>'), 'no');
+    }
+    markiere(null);
+    // weitere Zufallsgärten still prüfen
+    if (zufaellig(L)) {
+      meldung('Geschafft! Ich probiere dein Programm noch in anderen Gärten aus …');
+      for (let t = 1; t <= TESTS; t++) {
+        const s = seed + t * 101, W = erzeuge(L, s);
+        const rt = await lauf(L, c, W);
+        if (!rt.ok) {
+          laeuft = false; knoepfe();
+          meldung(`In diesem Garten hat es geklappt, aber in Garten Nr. ${s} nicht: ${esc(rt.fehler || rt.ziele.join(' '))}<br><button class="btn" id="zeigFail">Garten Nr. ${s} anzeigen</button>`, 'no');
+          $('#zeigFail').onclick = () => { seed = s; welt = erzeuge(L, seed); zeichne(welt); meldung('Hier ist der Garten. Klicke auf Ausführen oder Schritt.'); };
+          return;
+        }
+      }
+    }
+    laeuft = false; knoepfe();
+    geschafft(L, c);
+  }
+  function geschafft(L, c) {
+    const n = zeilenZahl(c);
+    const sterne = L.zeilen ? 1 + (n <= L.zeilen[0]) + (n <= L.zeilen[1]) : 3;
+    const erstmals = !geloest[L.id];
+    if (erstmals || sterne > geloest[L.id]) { geloest[L.id] = sterne; ls.set('geloest', JSON.stringify(geloest)); }
+    if (window.TrainerSync) TrainerSync.event({modus: 'uebungen', stufe: L.stufe, aufgabe: L.id, titel: L.titel, gesamt: LEVEL.filter(x => x.stufe === L.stufe).length, erstmals});
+    nav();
+    const weiter = akt < LEVEL.length - 1;
+    meldung(`<b>Rätsel gelöst!</b> ${L.zeilen ? `${sterneText(sterne)} (${n} Zeilen)` : ''}${zufaellig(L) ? ` Dein Programm klappt in ${TESTS + 1} verschiedenen Gärten.` : ''}`
+      + (weiter ? '<br><button class="btn prim" id="weiter">Nächstes Rätsel →</button>' : ''), 'ok');
+    if (weiter) $('#weiter').onclick = () => zeige(akt + 1);
+  }
+  function schritt() {
+    if (!laeuft) return starten(true);
+    pause = true; knoepfe();
+    if (warteSchritt) { const w = warteSchritt; warteSchritt = null; w(); }
+  }
+  $('#bLauf').onclick = () => {
+    if (!laeuft) return starten(false);
+    pause = !pause; knoepfe();
+    if (!pause && warteSchritt) { const w = warteSchritt; warteSchritt = null; w(); }
+  };
+  $('#bSchritt').onclick = schritt;
+  $('#bStopp').onclick = () => { stoppen = true; if (warteSchritt) { const w = warteSchritt; warteSchritt = null; w(); } };
+  $('#bReset').onclick = () => {
+    const L = LEVEL[akt];
+    if (L.sortieren) return zeigeSort(L, true);
+    if (confirm('Code auf den Anfang zurücksetzen? Dein Programm geht verloren.')) ed.setValue(L.start || '');
+  };
+  $('#bNeu').onclick = () => { seed = seed % 9999 + 1 + Math.floor(Math.random() * 50); welt = erzeuge(LEVEL[akt], seed); zeichne(welt); meldung(''); };
+  $('#tempo').oninput = () => document.documentElement.style.setProperty('--t', tempoMs() + 'ms');
+  $('#themeBtn').onclick = () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('wenn-theme', t); } catch (e) {}
+  };
+
+  const start = LEVEL.findIndex(L => L.id === ls.get('akt'));
+  zeige(start >= 0 ? start : 0);
+  knoepfe();
+  window.ROBOTER = {LEVEL, erzeuge, lauf};   // für Tests
+})();
+</script>
+</body>
+</html>

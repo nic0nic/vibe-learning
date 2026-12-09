@@ -53,6 +53,10 @@ Gesammelt im Thread „Aufbau der Seite“. Umgesetzt wird erst, wenn die Lehrkr
     `vorlage-editor.js`: Ziel wird vor dem Ausblenden bestimmt; Lücken zwischen Aufgaben und die freie Fläche des Schritts zählen als Ablagestelle (nach der Höhe des Zeigers); statt zwei Strichen an den Karten gibt es eine Marke `.z-marke` genau zwischen den Nachbarn (auch bei Teilen einer Kombi und Zeilen im Formular); am Fensterrand rollt die Seite mit. CSS: Die Zone „Teil 2 anhängen“ liegt beim Ziehen über der rechten unteren Ecke der Karte, nichts verschiebt sich mehr.
     Getestet in Chromium: Baustein und vorhandene Aufgabe auf die Zone am Ende, in die Lücke, vor die erste Aufgabe, untere Hälfte von Karte 1 und obere Hälfte von Karte 2 (dieselbe Marke, dasselbe Ergebnis), „Teil 2 anhängen“ ergibt eine Kombi, Zeilen umsortieren. Nicht getestet: Touch, Mitrollen bei langen Listen.
 
+79. **Python: Roboter-Garten (Prototyp)** (gewünscht 09.12., Branch `beta`, noch nicht auf `main`)
+    Rätselumgebung zu IT 2.6.1, Konzept in `~/austausch/Python-Roboter Konzepte.md` (Konzept A Gartenroboter, englische Befehle, for erst am Ende). Seite `IT/python/roboter.html`, alles in der Seite (Rätsel als Daten in LEVEL). 19 Rätsel in 8 Stufen: Reihenfolge (Zeilen sortieren), Sequenz, if/else/elif, while True vorgegeben (Spiel stoppt bei Ziel), while True selbst, while mit Bedingung (Programm muss selbst enden, Zähler mit print), Funktionen (ohne/mit Parameter, mit return), for. Ab if Zufallsgärten: nach dem sichtbaren Lauf wird still in 10 weiteren Gärten geprüft, ein fehlschlagender Garten lässt sich anzeigen. Schritt (F10), Pause, Stopp, Tempo, aktuelle Zeile markiert, Fehlerzeile rot, Sterne nach Zeilenzahl.
+    Getestet in Chromium: Musterlösungen aller Rätsel in 15 Gärten, falsche Lösungen scheitern, Ausführen/Schritt/Weiter über die Oberfläche. Offen: Kommode einbinden, Touch beim Sortieren (▲▼ geht), Eintrag in katalog.js nur auf beta.
+
 ## Erledigt
 
 ### Version vom 03.12.
