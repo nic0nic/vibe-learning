@@ -624,6 +624,8 @@ kommode.js – Variablenmodell „Kommode“ für Python (Skulpt), Bereich IT/py
       halt(nr)  nur an Zeilen anhalten, für die das true liefert (andere laufen ohne Halt durch)
       namen     {pythonName: Anzeigename} für Post-its und Texte
       bloecke   true: Texte sprechen vom „markierten Block“ statt von Zeilen
+      frei(nr)  (Debugger) true: Zeile nr ohne Halt und ohne Kommode-Animation ausführen, z. B. bis zum
+                nächsten Stopppunkt; beim nächsten Halt zeigt die Kommode den Stand ohne Animation
 
   Hilfen:
     Kommode.analyse(text)     → {lesen: [...], ziele: [...], fuer: [...]} welche Namen eine Zeile liest/setzt

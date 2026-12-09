@@ -10,10 +10,14 @@
   Beide liegen im Unterordner lib/ – kein Internet nötig, läuft auch per Doppelklick,
   solange lib/ neben dieser Datei liegt.
   Der Code wird im Browser gespeichert (Schlüssel py-code), über PocketBase pro Schüler.
-  Zahnrad unten rechts im Editor: Optionen (Große Schrift), pro Gerät unter pyed-optionen.
-  Variablenmodell „Kommode“ (lib/kommode.js): Schalter „Variablen“, dann klein oben rechts im Editor,
-  per ⤢ als Vollbild; dazu Schritt / Abspielen (F10 = nächster Schritt).
-  Schalter „Blöcke“ (lib/bloecke.js, Blockly in lib/blockly/): Programmieren mit Blöcken wie bei Scratch (Jgst. 7),
+  Zahnrad unten rechts im Editor: Optionen, pro Gerät unter pyed-optionen (Große Schrift, Vorschläge beim Tippen
+  mit lib/codemirror-hint.js, Anordnung untereinander/nebeneinander, Debugger, Blöcke-Schalter) und „Beispiel laden“.
+  Variablenmodell „Kommode“ (lib/kommode.js): Zahnrad → „Variablen als Kommode“ (gespeichert unter py-kommode),
+  dann klein oben rechts im Editor, per ⤢ als Vollbild; Schritt / Weiter / Abspielen in der Debugger-Zeile.
+  Debugger: Klick auf eine Zeilennummer setzt einen Stopppunkt; „Ausführen“ hält dort an (Kommode.lauf mit frei).
+  Strg+L markiert die Zeile (weiter drücken: nächste Zeile dazu).
+  Blöcke (lib/bloecke.js, Blockly in lib/blockly/): Zahnrad → „Zu Blöcken wechseln“ zeigt den Schalter „Blöcke“;
+  Programmieren mit Blöcken wie bei Scratch (Jgst. 7),
   übersetzt nach Python; gespeichert unter py-bloecke, Modus unter py-modus. Beim Umschalten wird das Programm
   umgewandelt (Blöcke → Python immer, Python → Blöcke nur, was es als Block gibt; sonst Nachfrage).
 -->
@@ -28,6 +32,8 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
 <script src="lib/codemirror.min.js"></script>
 <script src="lib/skulpt.min.js"></script>
 <script src="lib/skulpt-stdlib.js"></script>
+<link rel="stylesheet" href="lib/codemirror-hint.css">
+<script src="lib/codemirror-hint.js"></script>
 <link rel="stylesheet" href="lib/kommode.css">
 <script src="lib/kommode.js"></script>
 <script src="lib/blockly/blockly_compressed.js"></script>
@@ -50,9 +56,13 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
   --kw:#b48ead; --str:#a3be8c; --num:#d08770; --com:#7b88a1; --def:#88c0d0; --builtin:#8fbcbb; --op:#81a1c1;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
-.wrap{flex:1;display:flex;flex-direction:column;min-height:0;width:min(1400px,100%);margin:0 auto;padding:12px 16px 16px;gap:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* Editor und Terminal füllen das Fenster unter dem Menü; Impressum/Datenschutz liegen darunter (scrollen) */
+.wrap{height:calc(100vh - var(--nav-h,0px));min-height:420px;display:flex;flex-direction:column;width:min(1400px,100%);margin:0 auto;padding:10px 16px 8px;gap:0}
+.panes{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.panes.neben{flex-direction:row}
+.panes>.pane{min-width:0}
 
 /* Werkzeugleiste */
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
@@ -61,6 +71,7 @@ body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-syste
 .btn{font:600 15px system-ui,sans-serif;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:7px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{border-color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:default;border-color:var(--border)}
+.btn[hidden]{display:none}
 .btn.run{background:var(--accent);border-color:var(--accent);color:#fff}
 [data-theme=dark] .btn.run{color:#2e3440}
 .btn.run:hover{filter:brightness(1.08)}
@@ -77,7 +88,9 @@ select.btn{padding-right:10px;max-width:175px}
 .pane-head .status{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
 .status.laeuft{color:var(--accent)} .status.fehler{color:var(--err)} .status.ok{color:var(--ok)}
 #edPane{flex:3 1 0}
-#termPane{flex:2 1 0}
+#termPane{flex:2 1 0;position:relative}
+.term-leeren{position:absolute;right:14px;bottom:10px;z-index:4;font:600 13px system-ui,sans-serif;background:var(--panel2);color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:3px 12px;cursor:pointer;opacity:.8}
+.term-leeren:hover{opacity:1;color:var(--text);border-color:var(--accent)}
 .CodeMirror{flex:1;height:auto;min-height:0;font:15px/1.5 var(--mono);background:var(--ed-bg);color:var(--text)}
 .CodeMirror-gutters{background:var(--gutter);border-right:1px solid var(--border)}
 .CodeMirror-linenumber{color:var(--gutter-text)}
@@ -95,7 +108,18 @@ select.btn{padding-right:10px;max-width:175px}
 .py-opt[hidden]{display:none}
 .py-opt b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .py-opt label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.py-opt label.aus{opacity:.45;cursor:default}
 .py-opt input{width:17px;height:17px;accent-color:var(--accent)}
+.py-opt b:not(:first-child){margin-top:6px}
+.py-opt .reihe{display:flex;align-items:center;gap:8px}
+.py-opt .seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.py-opt .seg button{font:600 13px system-ui,sans-serif;border:0;background:var(--panel2);color:var(--text);padding:3px 10px;cursor:pointer}
+.py-opt .seg button+button{border-left:1px solid var(--border)}
+.py-opt .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+[data-theme=dark] .py-opt .seg button[aria-pressed=true]{color:#2e3440}
+.py-opt select{font:15px system-ui,sans-serif;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text)}
+.bl-modus .py-rad{right:auto;left:14px;z-index:80}
+.bl-modus .py-opt{right:auto;left:14px;z-index:81}
 .py-gross .CodeMirror{font-size:19px}
 .py-gross #term{font-size:19px}
 .py-gross #pyVorschau{font-size:18px}
@@ -107,6 +131,8 @@ select.btn{padding-right:10px;max-width:175px}
 /* Trenner zum Ziehen */
 .split{height:12px;cursor:row-resize;display:grid;place-items:center;flex:none;touch-action:none}
 .split::after{content:"";width:48px;height:4px;border-radius:2px;background:var(--border)}
+.neben>.split{height:auto;width:12px;cursor:col-resize}
+.neben>.split::after{width:4px;height:48px}
 .split:hover::after{background:var(--accent)}
 
 .term-body{flex:1;display:flex;min-height:0}
@@ -129,6 +155,21 @@ select.btn{padding-right:10px;max-width:175px}
 .step-naechste{background:color-mix(in srgb,#ebcb8b 30%,transparent)!important}
 .step-aktiv{background:color-mix(in srgb,#ebcb8b 62%,transparent)!important}
 .CodeMirror-linenumber.step-pfeil{color:var(--accent);font-weight:800}
+/* Debugger: eigene Zeile unter der Werkzeugleiste, Stopppunkte vor den Zeilennummern */
+.dbg-bar{margin-top:-4px;padding:6px 10px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+.dbg-bar[hidden]{display:none}
+.dbg-titel{font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:4px}
+.py-bp{width:16px}
+.CodeMirror-linenumbers,.py-bp{cursor:pointer}
+.bp-punkt{width:11px;height:11px;border-radius:50%;background:#bf616a;margin:5px 0 0 3px;box-shadow:0 0 0 2px color-mix(in srgb,#bf616a 30%,transparent)}
+.py-gross .bp-punkt{margin-top:8px}
+.bp-zeile{background:color-mix(in srgb,#bf616a 13%,transparent)}
+/* Vorschläge beim Tippen */
+.CodeMirror-hints{z-index:30;font:14px/1.5 var(--mono);background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);padding:3px 0;max-height:16em}
+.CodeMirror-hint{color:var(--text);padding:1px 12px;border-radius:0}
+li.CodeMirror-hint-active{background:var(--accent);color:#fff}
+[data-theme=dark] li.CodeMirror-hint-active{color:#2e3440}
+.py-gross .CodeMirror-hints{font-size:18px}
 
 /* Kommode klein oben rechts im Editor */
 #edPane{position:relative}
@@ -215,31 +256,33 @@ dialog.blocklyDialog::backdrop{background:rgba(20,24,32,.45)}
 <div class="wrap">
   <div class="bar">
     <div class="brand"><span>&gt;&gt;&gt;</span> Python</div>
-    <button class="btn" id="blockBtn" aria-pressed="false" title="Mit Blöcken programmieren (wie Scratch)">
+    <button class="btn" id="blockBtn" hidden aria-pressed="false" title="Mit Blöcken programmieren (wie Scratch)">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5a2 2 0 0 1 2-2h4l1.5 1.5h3L15 3h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4l-1.5 1.5h-3L9 11H5a2 2 0 0 1-2-2zM3 15a2 2 0 0 1 2-2h4l1.5 1.5h3L15 13h4a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" opacity=".9"/></svg>Blöcke</button>
     <button class="btn run" id="runBtn" title="Ausführen (Strg+Enter)">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>Ausführen</button>
     <button class="btn" id="stopBtn" disabled title="Programm abbrechen (Strg+C im Terminal)">
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stopp</button>
-    <button class="btn" id="kmBtn" aria-pressed="false" title="Variablenmodell (Kommode) ein/aus">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="16" rx="1.5"/><path d="M3.5 8.5h17M3.5 14h17M11 6h2M11 11.2h2M11 16.6h2M6 19v2M18 19v2"/></svg>Variablen</button>
-    <span class="schritt-gruppe" id="schrittLeiste" hidden>
-      <button class="btn" id="schrittBtn" title="Nächster Schritt (F10)">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>Schritt</button>
-      <button class="btn" id="playBtn" title="Schritte automatisch abspielen"></button>
-      <label class="tempo" title="Tempo der Schritte und Animationen">Tempo <input type="range" id="tempo" min="0.5" max="4" step="0.25" value="1"></label>
-    </span>
-    <button class="btn" id="clearBtn" title="Terminal leeren">Terminal leeren</button>
-    <select class="btn" id="beispiel" aria-label="Beispiel laden">
-      <option value="">Beispiel laden …</option>
-    </select>
     <span class="spacer"></span>
     <button class="btn" id="openBtn" title=".py-Datei öffnen">Öffnen</button>
     <button class="btn" id="saveBtn" title="Als .py-Datei herunterladen">Speichern</button>
     <input type="file" id="fileIn" accept=".py,.txt,text/plain" hidden>
     <button class="iconbtn" id="themeBtn" aria-label="Hell/Dunkel umschalten"></button>
   </div>
+  <div class="bar dbg-bar" id="dbgZeile" hidden>
+    <span class="dbg-titel" id="dbgTitel">Debugger</span>
+    <span class="schritt-gruppe" id="schrittLeiste">
+      <button class="btn" id="schrittBtn" title="Nächste Zeile (F10)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l9-7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>Schritt</button>
+      <button class="btn" id="weiterBtn" title="Weiterlaufen bis zum nächsten Stopppunkt (F8)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5v14l11-7z"/></svg>Weiter</button>
+      <button class="btn" id="playBtn" title="Schritte automatisch abspielen"></button>
+      <label class="tempo" title="Tempo der Schritte und Animationen">Tempo <input type="range" id="tempo" min="0.5" max="4" step="0.25" value="1"></label>
+    </span>
+    <span class="hint" id="dbgHinweis">Klick auf eine Zeilennummer setzt einen Stopppunkt.</span>
+    <button class="btn" id="bpWeg" hidden>Stopppunkte löschen</button>
+  </div>
 
+  <div class="panes" id="panes">
   <section class="pane" id="edPane">
     <div class="pane-head"><span id="paneName">programm.py</span>
       <button class="ph-knopf" id="pyZeigen" hidden aria-pressed="false" title="Den Python-Code zu den Blöcken anzeigen">Python anzeigen</button>
@@ -264,7 +307,9 @@ dialog.blocklyDialog::backdrop{background:rgba(20,24,32,.45)}
       <pre id="term" tabindex="0" aria-live="polite"></pre>
       <div id="turtleBox"><div id="turtle"></div></div>
     </div>
+    <button type="button" class="term-leeren" id="clearBtn" title="Terminal leeren">Leeren</button>
   </section>
+  </div>
 </div>
 
 <dialog class="km-dialog" id="kmDialog" aria-label="Variablenmodell Kommode">
@@ -367,7 +412,9 @@ const ed = CodeMirror.fromTextArea($('#code'), {
   mode: {name: 'python', version: 3},
   lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false,
   matchBrackets: true, autoCloseBrackets: true, styleActiveLine: true,
+  gutters: ['py-bp', 'CodeMirror-linenumbers'],
   extraKeys: {
+    'Ctrl-L': cm => zeileMarkieren(cm), 'Cmd-L': cm => zeileMarkieren(cm),
     'Tab': cm => cm.somethingSelected() ? cm.indentSelection('add') : cm.replaceSelection('    ', 'end'),
     'Shift-Tab': cm => cm.indentSelection('subtract'),
     'Ctrl-Enter': () => run(), 'Cmd-Enter': () => run(),
@@ -378,38 +425,70 @@ const ed = CodeMirror.fromTextArea($('#code'), {
 // Strg+# kommt je nach Browser unterschiedlich an, daher zusätzlich direkt abfangen
 ed.on('keydown', (cm, e) => { if ((e.ctrlKey || e.metaKey) && (e.key === '#' || e.code === 'Backslash')){ e.preventDefault(); cm.toggleComment(); } });
 
-/* Optionen (Zahnrad unten rechts im Editor), gespeichert unter pyed-optionen.
-   Bewusst nicht mit „py-“ beginnend: die Einstellung bleibt pro Gerät und wird nicht über PocketBase abgeglichen. */
-const OPTIONEN = [
-  {id: 'gross', text: 'Große Schrift', an: false, setze: v => { document.body.classList.toggle('py-gross', v); ed.refresh(); }}
+// Strg+L: ganze Zeile markieren, jedes weitere Strg+L nimmt die nächste Zeile dazu (wie in VS Code)
+function zeileMarkieren(cm){
+  cm.setSelections(cm.listSelections().map(r => {
+    const a = r.from(), b = r.to(), ende = b.line + 1;
+    return {anchor: {line: a.line, ch: 0}, head: ende > cm.lastLine() ? {line: cm.lastLine(), ch: cm.getLine(cm.lastLine()).length} : {line: ende, ch: 0}};
+  }));
+}
+
+/* ---------- Vorschläge beim Tippen (Zahnrad → Vorschläge) ----------
+   | im Text = Stelle des Cursors nach dem Einfügen. Tab übernimmt, ↑↓ wählt, Esc schließt, Enter = neue Zeile. */
+const VORSCHLAEGE = [
+  ['while', 'while |:'], ['if', 'if |:'], ['elif', 'elif |:'], ['else', 'else:|'], ['for', 'for | in range():'],
+  ['def', 'def |():'], ['return', 'return |'], ['import', 'import |'], ['from', 'from | import '], ['try', 'try:|'], ['except', 'except |:'],
+  ['print', 'print(|)'], ['input', 'input("|")'], ['int', 'int(|)'], ['float', 'float(|)'], ['str', 'str(|)'], ['len', 'len(|)'],
+  ['range', 'range(|)'], ['round', 'round(|)'], ['abs', 'abs(|)'], ['min', 'min(|)'], ['max', 'max(|)'], ['sum', 'sum(|)'], ['list', 'list(|)'],
+  ['True', 'True|'], ['False', 'False|'], ['None', 'None|'], ['and', 'and |'], ['or', 'or |'], ['not', 'not |'], ['break', 'break|'],
+  ['continue', 'continue|'], ['pass', 'pass|'], ['global', 'global |'], ['lambda', 'lambda |:']
 ];
-(function(){
-  let o = {};
-  try { o = JSON.parse(localStorage.getItem('pyed-optionen') || '{}') || {}; } catch (e) {}
-  const werte = {};
-  OPTIONEN.forEach(x => { werte[x.id] = typeof o[x.id] === 'boolean' ? o[x.id] : x.an; });
-  const huelle = ed.getWrapperElement();
-  const rad = Object.assign(document.createElement('button'), {type: 'button', className: 'py-rad', title: 'Optionen des Editors',
-    innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'});
-  rad.setAttribute('aria-label', 'Optionen des Editors'); rad.setAttribute('aria-expanded', 'false');
-  const feld = document.createElement('div');
-  feld.className = 'py-opt'; feld.hidden = true;
-  feld.innerHTML = '<b>Editor</b>' + OPTIONEN.map(x => `<label><input type="checkbox" data-o="${x.id}"${werte[x.id] ? ' checked' : ''}>${x.text}</label>`).join('');
-  huelle.appendChild(rad); huelle.appendChild(feld);
-  OPTIONEN.forEach(x => x.setze(werte[x.id]));
-  const zu = () => { feld.hidden = true; rad.setAttribute('aria-expanded', 'false'); };
-  rad.addEventListener('click', e => { e.stopPropagation(); feld.hidden = !feld.hidden; rad.setAttribute('aria-expanded', String(!feld.hidden)); });
-  feld.addEventListener('change', e => {
-    const x = OPTIONEN.find(y => y.id === e.target.dataset.o);
-    if (!x) return;
-    werte[x.id] = e.target.checked;
-    x.setze(werte[x.id]);
-    try { localStorage.setItem('pyed-optionen', JSON.stringify(werte)); } catch (err) {}
-  });
-  ['mousedown', 'touchstart'].forEach(n => { rad.addEventListener(n, e => e.stopPropagation()); feld.addEventListener(n, e => e.stopPropagation()); });
-  document.addEventListener('click', e => { if (!feld.hidden && !feld.contains(e.target)) zu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
-})();
+const PUNKT = {
+  random: ['randint(|)', 'choice(|)', 'random()|', 'shuffle(|)', 'uniform(|)'],
+  math: ['sqrt(|)', 'pi|', 'floor(|)', 'ceil(|)', 'pow(|)', 'e|'],
+  time: ['sleep(|)', 'time()|'],
+  '': ['append(|)', 'upper()|', 'lower()|', 'strip()|', 'split(|)', 'replace(|)', 'join(|)', 'count(|)', 'index(|)', 'insert(|)',
+    'pop(|)', 'remove(|)', 'sort()|', 'startswith(|)', 'endswith(|)', 'format(|)', 'isdigit()|',
+    'forward(|)', 'backward(|)', 'left(|)', 'right(|)', 'penup()|', 'pendown()|', 'color(|)', 'speed(|)', 'goto(|)', 'circle(|)']
+};
+// Anzeige in der Liste: Platzhalter als …, am Wortende ohne (True|, else:|)
+const anzeige = v => /[^\s("]\|$/.test(v) ? v.replace('|', '') : v.replace('|', '…');
+function einsetzen(cm, d, c){
+  const i = c.vorlage.indexOf('|'), t = c.vorlage.replace('|', '');
+  cm.replaceRange(t, d.from, d.to, 'complete');
+  const pos = cm.indexFromPos(d.from) + (i < 0 ? t.length : i);
+  cm.setCursor(cm.posFromIndex(pos));
+}
+function pyVorschlaege(cm){
+  const cur = cm.getCursor(), zeile = cm.getLine(cur.line), vor = zeile.slice(0, cur.ch);
+  const m = /([A-Za-z_][\w]*)?$/.exec(vor), wort = m[1] || '', von = cur.ch - wort.length;
+  const punkt = /([A-Za-z_]\w*)?\.$/.exec(vor.slice(0, von));
+  let liste = [];
+  const passt = t => t.toLowerCase().startsWith(wort.toLowerCase()) && t !== wort;
+  if (punkt){
+    liste = (PUNKT[punkt[1]] || PUNKT['']).filter(v => passt(v.replace(/[(|].*$/, '')))
+      .map(v => ({text: v.replace('|', ''), displayText: anzeige(v), vorlage: v, hint: einsetzen}));
+  } else {
+    if (wort.length < 2) return null;
+    const seen = new Set();
+    VORSCHLAEGE.forEach(([w, v]) => { if (passt(w)){ seen.add(w); liste.push({text: w, displayText: anzeige(v), vorlage: v, hint: einsetzen}); } });
+    // Namen aus dem eigenen Programm (Variablen, Funktionen)
+    const namen = new Set(cm.getValue().replace(/#.*$/gm, '').replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').match(/[A-Za-z_]\w{2,}/g) || []);
+    [...namen].sort().forEach(n => { if (passt(n) && !seen.has(n)) liste.push({text: n, vorlage: n + '|', hint: einsetzen}); });
+  }
+  if (!liste.length) return null;
+  return {list: liste.slice(0, 30), from: CodeMirror.Pos(cur.line, von), to: cur};
+}
+let vorschlaegeAn = false;
+ed.on('inputRead', (cm, ch) => {
+  if (!vorschlaegeAn || cm.state.completionActive || ch.origin !== '+input') return;
+  const t = ch.text.join('');
+  if (!/^[\w.]$/.test(t)) return;
+  const tok = cm.getTokenAt(cm.getCursor());
+  if (/string|comment/.test(tok.type || '')) return;
+  cm.showHint({hint: pyVorschlaege, completeSingle: false, closeCharacters: /[\s()\[\]{};:>,=+\-*\/]/,
+    extraKeys: {Enter: (c, h) => { h.close(); return CodeMirror.Pass; }}});
+});
 
 function load(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
 let saveTimer = null;
@@ -431,10 +510,11 @@ window.addEventListener('beforeunload', () => { if (saveTimer){ clearTimeout(sav
 
 function fuelleBeispiele(){
   const sel = $('#beispiel');
+  if (!sel) return;
   while (sel.options.length > 1) sel.remove(1);
   Object.keys(bloeckeAn ? Bloecke.BEISPIELE : BEISPIELE).forEach(n => sel.add(new Option(n, n)));
 }
-$('#beispiel').addEventListener('change', e => {
+function beispielGewaehlt(e){
   const n = e.target.value; e.target.value = '';
   if (!n) return;
   if (bloeckeAn){
@@ -445,7 +525,7 @@ $('#beispiel').addEventListener('change', e => {
   const alt = ed.getValue().trim();
   if (alt && !Object.values(BEISPIELE).some(b => b.trim() === alt) && !confirm('Dein bisheriger Code wird ersetzt. Weiter?')) return;
   ed.setValue(BEISPIELE[n]); ed.focus();
-});
+}
 
 /* Datei öffnen / speichern (Blöcke: .bloecke.json, Python: .py) */
 $('#saveBtn').addEventListener('click', () => {
@@ -505,6 +585,8 @@ function setzeModus(an){
   $('#blockBtn').setAttribute('aria-pressed', an);
   ed.getWrapperElement().style.display = an ? 'none' : '';
   $('#blockBox').hidden = !an;
+  $('#edPane').classList.toggle('bl-modus', an);
+  if (an) $('#blockBtn').hidden = false;
   $('#pyZeigen').hidden = !an;
   $('#paneName').textContent = an ? 'Blöcke' : 'programm.py';
   $('#openBtn').title = an ? 'Blöcke öffnen (.bloecke.json) oder Python-Datei (.py)' : '.py-Datei öffnen';
@@ -513,6 +595,7 @@ function setzeModus(an){
   fuelleBeispiele();
   if (an){ blockFlaeche(); bl.groesse(); pyVorschau(); }
   else ed.refresh();
+  renderDbg();
 }
 // Wechsel: dasselbe Programm in der anderen Form zeigen
 function zuPython(){
@@ -652,16 +735,14 @@ $('#tempo').addEventListener('input', e => {
   try { localStorage.setItem(KM_KEY + '-tempo', e.target.value); } catch (err) {}
 });
 function renderKm(){
-  $('#kmBtn').setAttribute('aria-pressed', kmAn);
   $('#kmEcke').hidden = !kmAn;
-  $('#schrittLeiste').hidden = !kmAn;
+  renderDbg();
 }
-$('#kmBtn').addEventListener('click', () => {
-  kmAn = !kmAn;
+function setzeKommode(an){
+  kmAn = an;
   try { localStorage.setItem(KM_KEY, kmAn ? '1' : '0'); } catch (e) {}
-  if (!kmAn && lauf && lauf.schritte) lauf.abspielen(true);   // ausgeblendet: Schritte ohne Halt zu Ende laufen lassen
   renderKm(); setButtons();
-});
+}
 $('#kmKlein').addEventListener('click', () => {
   const zu = $('#kmEcke').classList.toggle('zu');
   $('#kmKlein').textContent = zu ? '+' : '–';
@@ -724,7 +805,7 @@ $('#kmGross').addEventListener('click', () => {
 });
 dlg.addEventListener('close', () => {
   $('#kmPlatz').appendChild(kommode.el); kommode.groesse('mini');
-  $('#clearBtn').before($('#schrittLeiste'));
+  $('#dbgTitel').after($('#schrittLeiste'));
   $('#termPane .term-body').prepend(term);
   if ($('#kdBlock').contains($('#blocklyDiv'))){ $('#blockBox').prepend($('#blocklyDiv')); bl.groesse(); bl.zoom(.8); }
   term.scrollTop = term.scrollHeight;
@@ -732,6 +813,34 @@ dlg.addEventListener('close', () => {
 });
 $('#kdZu').addEventListener('click', () => dlg.close());
 $('#kdStop').addEventListener('click', () => stop());
+
+/* ---------- Debugger: Stopppunkte und eigene Zeile ---------- */
+let dbgAn = false, einzel = false;          // einzel: vor jeder Zeile halten (Schritt), sonst bis zum nächsten Stopppunkt
+const stopppunkte = new Set();              // LineHandles, wandern beim Bearbeiten mit
+function bpZeichnen(h, an){
+  ed.setGutterMarker(h, 'py-bp', an ? Object.assign(document.createElement('div'), {className: 'bp-punkt', title: 'Stopppunkt'}) : null);
+  ed[an ? 'addLineClass' : 'removeLineClass'](h, 'wrap', 'bp-zeile');
+}
+function bpUmschalten(zeile){
+  const h = ed.getLineHandle(zeile);
+  if (stopppunkte.has(h)){ stopppunkte.delete(h); bpZeichnen(h, false); }
+  else { stopppunkte.add(h); bpZeichnen(h, true); }
+  renderDbg();
+}
+ed.on('gutterClick', (cm, zeile) => { if (!bloeckeAn) bpUmschalten(zeile); });
+function bpZeilen(){
+  const z = new Set();
+  stopppunkte.forEach(h => { const n = ed.getLineNumber(h); if (n === null) stopppunkte.delete(h); else z.add(n + 1); });
+  return z;
+}
+$('#bpWeg').addEventListener('click', () => { stopppunkte.forEach(h => bpZeichnen(h, false)); stopppunkte.clear(); renderDbg(); });
+function renderDbg(){
+  const angehalten = !!(running && lauf && lauf.schritte);
+  $('#dbgZeile').hidden = !(dbgAn || kmAn || angehalten || (!bloeckeAn && stopppunkte.size));
+  $('#bpWeg').hidden = bloeckeAn || !stopppunkte.size;
+  $('#dbgHinweis').textContent = bloeckeAn ? 'Schritt für Schritt durch die Blöcke.'
+    : stopppunkte.size ? 'Ausführen hält am Stopppunkt an. Weiter läuft bis zum nächsten.' : 'Klick auf eine Zeilennummer setzt einen Stopppunkt.';
+}
 
 /* ---------- Ausführen ---------- */
 let running = false, stopRequested = false, runId = 0, abortRun = null, lauf = null;
@@ -758,7 +867,10 @@ function run(modus){
     extra = {halt: nr => nr in p.bloecke, namen: p.namen, bloecke: true};
     $('#blockBox').classList.add('gesperrt'); $('#kdBlock').classList.add('gesperrt');
   }
-  const schritte = !!modus;
+  const bps = laufBloecke ? new Set() : bpZeilen();
+  const schritte = !!modus || bps.size > 0;          // Stopppunkte: mit Debugger laufen, frei bis zum Stopppunkt
+  einzel = !!modus;
+  extra.frei = nr => !einzel && !(lauf && lauf.auto) && !bps.has(nr);
   const turtle = /^\s*(import\s+turtle|from\s+turtle\s+import)/m.test(code);
   $('#turtleBox').classList.toggle('an', turtle);
   nl();
@@ -792,7 +904,7 @@ function run(modus){
     abbruch: () => { if (id !== runId || stopRequested) throw ABBRUCH; }
   });
   lauf.schritte = schritte;
-  lauf.onwarten = () => setButtons();
+  lauf.onwarten = b => { if (b && !(lauf && lauf.auto)) setStatus('angehalten', 'laeuft'); else if (running && !pendingInput) setStatus('läuft …', 'laeuft'); setButtons(); };
   Sk.TurtleGraphics.width = Math.max(300, Math.min(480, h));
   Sk.TurtleGraphics.height = Math.max(300, Math.min(480, h));
   setButtons();
@@ -828,41 +940,54 @@ function setButtons(){
   $('#runBtn').disabled = running;
   $('#stopBtn').disabled = $('#kdStop').disabled = !running;
   $('#schrittBtn').disabled = running && !(schritte && lauf.bereit);
+  $('#weiterBtn').disabled = !(running && schritte && lauf.bereit) && running;
   $('#playBtn').disabled = running && !schritte;
   $('#playBtn').innerHTML = schritte && lauf.auto ? PAUSE : PLAY;
-  $('#kmBtn').disabled = $('#blockBtn').disabled = running;
+  $('#blockBtn').disabled = running;
+  document.querySelectorAll('.py-opt [data-sperre]').forEach(i => { i.disabled = running; i.closest('label').classList.toggle('aus', running); });
+  renderDbg();
 }
 function schritt(){
+  einzel = true;
   if (!running) run('schritt');
   else if (lauf && lauf.schritte){ if (lauf.auto) lauf.abspielen(false); lauf.schritt(); }
+}
+function weiter(){
+  if (!running) return run();
+  if (lauf && lauf.schritte && lauf.bereit){ einzel = false; if (lauf.auto) lauf.abspielen(false); lauf.schritt(); }
 }
 
 $('#runBtn').addEventListener('click', () => run());
 $('#stopBtn').addEventListener('click', stop);
 $('#schrittBtn').addEventListener('click', schritt);
+$('#weiterBtn').addEventListener('click', weiter);
 $('#playBtn').addEventListener('click', () => {
+  einzel = true;
   if (!running) run('auto');
   else if (lauf && lauf.schritte){ lauf.abspielen(!lauf.auto); setButtons(); }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && running && !dlg.open) stop();
-  if (e.key === 'F10' && kmAn){ e.preventDefault(); if (!$('#schrittBtn').disabled) schritt(); }
+  if (e.key === 'F10'){ e.preventDefault(); if (!$('#schrittBtn').disabled) schritt(); }
+  if (e.key === 'F8' && running){ e.preventDefault(); weiter(); }
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && bloeckeAn){ e.preventDefault(); run(); }
 });
 
 /* ---------- Trenner Editor/Terminal ---------- */
 (function(){
   const sp = $('#split'), a = $('#edPane'), b = $('#termPane');
-  let saved = 0; try { saved = parseFloat(sessionStorage.getItem('py-split-local')); } catch (e) {}
-  function apply(r){ r = Math.min(.85, Math.max(.15, r)); a.style.flex = r + ' 1 0'; b.style.flex = (1 - r) + ' 1 0'; ed.refresh(); return r; }
-  if (saved) apply(saved);
+  const neben = () => $('#panes').classList.contains('neben');
+  const key = () => 'py-split-local' + (neben() ? '-neben' : '');
+  function apply(r){ r = Math.min(.85, Math.max(.15, r)); a.style.flex = r + ' 1 0'; b.style.flex = (1 - r) + ' 1 0'; ed.refresh(); if (bl) bl.groesse(); return r; }
+  window.splitLaden = () => { let v = 0; try { v = parseFloat(sessionStorage.getItem(key())); } catch (e) {} a.style.flex = b.style.flex = ''; if (v) apply(v); else { ed.refresh(); if (bl) bl.groesse(); } };
   sp.addEventListener('pointerdown', e => {
     e.preventDefault(); sp.setPointerCapture(e.pointerId);
-    const top = a.getBoundingClientRect().top, total = b.getBoundingClientRect().bottom - top - sp.offsetHeight;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), nb = neben();
+    const start = nb ? ra.left : ra.top, total = (nb ? rb.right : rb.bottom) - start - (nb ? sp.offsetWidth : sp.offsetHeight);
     let r = null;
-    const move = ev => { r = apply((ev.clientY - top) / total); };
+    const move = ev => { r = apply(((nb ? ev.clientX : ev.clientY) - start) / total); };
     const up = () => { sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up);
-      if (r) try { sessionStorage.setItem('py-split-local', r); } catch (e) {} };
+      if (r) try { sessionStorage.setItem(key(), r); } catch (e) {} };
     sp.addEventListener('pointermove', move); sp.addEventListener('pointerup', up);
   });
 })();
@@ -882,7 +1007,73 @@ $('#themeBtn').addEventListener('click', () => {
 });
 renderTheme();
 
-out('Schreibe oben deinen Code und klicke auf „Ausführen“.\nTastenkürzel: Strg+Enter ausführen · F10 nächster Schritt · Esc abbrechen · Strg+# Kommentar an/aus\n', 'sys');
+/* ---------- Zahnrad: Optionen und Beispiele ----------
+   Gespeichert unter pyed-optionen, bewusst nicht mit „py-“: gilt pro Gerät, kein Abgleich über PocketBase.
+   Ausnahme Kommode: wie bisher unter py-kommode. */
+const OPT_KEY = 'pyed-optionen';
+const OPTIONEN = [
+  {id: 'gross', gruppe: 'Editor', text: 'Große Schrift', an: false, setze: v => { document.body.classList.toggle('py-gross', v); ed.refresh(); }},
+  {id: 'vorschlaege', gruppe: 'Editor', text: 'Vorschläge beim Tippen (Tab übernimmt)', an: false, setze: v => { vorschlaegeAn = v; if (!v && ed.state.completionActive) ed.state.completionActive.close(); }},
+  {id: 'kommode', gruppe: 'Erweitert', text: 'Variablen als Kommode', sperre: true, wert: () => kmAn, setze: v => setzeKommode(v)},
+  {id: 'debugger', gruppe: 'Erweitert', text: 'Debugger (Schritt für Schritt)', an: false, setze: v => { dbgAn = v; renderDbg(); }},
+  {id: 'bloecke', gruppe: 'Erweitert', text: 'Zu Blöcken wechseln (Schalter zeigen)', an: false, sperre: true, setze: v => {
+    if (!v && bloeckeAn){ zuPython(); if (bloeckeAn) return false; }    // Wechsel abgebrochen: Option bleibt an
+    $('#blockBtn').hidden = !v;
+  }}
+];
+(function(){
+  let o = {};
+  try { o = JSON.parse(localStorage.getItem(OPT_KEY) || '{}') || {}; } catch (e) {}
+  const werte = {layout: o.layout === 'neben' ? 'neben' : 'unten'};
+  OPTIONEN.forEach(x => { werte[x.id] = x.wert ? x.wert() : typeof o[x.id] === 'boolean' ? o[x.id] : x.an; });
+  if (bloeckeAn) werte.bloecke = true;
+  const speichern = () => { const w = {...werte}; delete w.kommode; try { localStorage.setItem(OPT_KEY, JSON.stringify(w)); } catch (e) {} };
+  const pane = $('#edPane');
+  const rad = Object.assign(document.createElement('button'), {type: 'button', className: 'py-rad', title: 'Optionen und Beispiele',
+    innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'});
+  rad.setAttribute('aria-label', 'Optionen und Beispiele'); rad.setAttribute('aria-expanded', 'false');
+  const feld = document.createElement('div');
+  feld.className = 'py-opt'; feld.hidden = true;
+  const box = x => `<label><input type="checkbox" data-o="${x.id}"${x.sperre ? ' data-sperre' : ''}${werte[x.id] ? ' checked' : ''}>${x.text}</label>`;
+  feld.innerHTML = '<b>Editor</b>' + OPTIONEN.filter(x => x.gruppe === 'Editor').map(box).join('')
+    + '<div class="reihe">Anordnung <span class="seg" role="group" aria-label="Anordnung von Editor und Terminal"><button type="button" data-l="unten">untereinander</button><button type="button" data-l="neben">nebeneinander</button></span></div>'
+    + '<b>Erweitert</b>' + OPTIONEN.filter(x => x.gruppe === 'Erweitert').map(box).join('')
+    + '<b>Beispiel laden</b><select id="beispiel" aria-label="Beispiel laden"><option value="">Beispiel wählen …</option></select>';
+  pane.appendChild(rad); pane.appendChild(feld);
+  function layout(l){
+    werte.layout = l;
+    $('#panes').classList.toggle('neben', l === 'neben');
+    feld.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
+    window.splitLaden();
+  }
+  feld.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { layout(b.dataset.l); speichern(); }));
+  layout(werte.layout);
+  OPTIONEN.forEach(x => { if (!x.wert) x.setze(werte[x.id]); });
+  $('#beispiel').addEventListener('change', e => { zu(); beispielGewaehlt(e); });
+  const zu = () => { feld.hidden = true; rad.setAttribute('aria-expanded', 'false'); };
+  rad.addEventListener('click', e => { e.stopPropagation(); feld.hidden = !feld.hidden; rad.setAttribute('aria-expanded', String(!feld.hidden)); });
+  feld.addEventListener('change', e => {
+    const x = OPTIONEN.find(y => y.id === e.target.dataset.o);
+    if (!x) return;
+    if (x.setze(e.target.checked) === false){ e.target.checked = !e.target.checked; return; }
+    werte[x.id] = e.target.checked;
+    speichern();
+  });
+  ['mousedown', 'touchstart', 'pointerdown'].forEach(n => { rad.addEventListener(n, e => e.stopPropagation()); feld.addEventListener(n, e => e.stopPropagation()); });
+  document.addEventListener('click', e => { if (!feld.hidden && !feld.contains(e.target)) zu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
+})();
+
+// Höhe: Editor und Terminal bis zum unteren Fensterrand (Menü von nav.js abziehen)
+function hoehe(){
+  const n = document.querySelector('.pf-nav');
+  document.documentElement.style.setProperty('--nav-h', (n ? n.offsetHeight : 0) + 'px');
+}
+hoehe();
+window.addEventListener('resize', hoehe);
+window.addEventListener('load', () => { hoehe(); ed.refresh(); });
+
+out('Schreibe oben deinen Code und klicke auf „Ausführen“.\nTastenkürzel: Strg+Enter ausführen · F10 nächster Schritt · F8 weiter · Esc abbrechen · Strg+L Zeile markieren · Strg+# Kommentar an/aus\nZahnrad unten rechts im Editor: Optionen, Debugger, Variablen-Kommode, Beispiele.\n', 'sys');
 renderKm();
 setzeModus(bloeckeAn);
 setButtons();

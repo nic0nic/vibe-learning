@@ -42,6 +42,8 @@
       halt(nr)  nur an Zeilen anhalten, für die das true liefert (andere laufen ohne Halt durch)
       namen     {pythonName: Anzeigename} für Post-its und Texte
       bloecke   true: Texte sprechen vom „markierten Block“ statt von Zeilen
+      frei(nr)  (Debugger) true: Zeile nr ohne Halt und ohne Kommode-Animation ausführen, z. B. bis zum
+                nächsten Stopppunkt; beim nächsten Halt zeigt die Kommode den Stand ohne Animation
 
   Hilfen:
     Kommode.analyse(text)     → {lesen: [...], ziele: [...], fuer: [...]} welche Namen eine Zeile liest/setzt
@@ -460,7 +462,9 @@
     const pauseMs = () => Math.round(900 / Math.max(.25, k ? k.tempo : 1));
     const liste = names => names.map(n => '„' + n + '“').join(names.length > 2 ? ', ' : ' und ');
 
-    let vorher = new Map(), gbl = null, letzteZeile = 0, zieleOffen = false, letzteModul = 0, warten = null;
+    let vorher = new Map(), gbl = null, letzteZeile = 0, zieleOffen = false, letzteModul = 0, warten = null, warFrei = false;
+    // nach freiem Lauf: Kommode ohne Animation auf den aktuellen Stand bringen
+    function still() { vorher = sicht(gbl); if (k) k.zustand(vorher); letzteZeile = letzteModul = 0; zieleOffen = false; }
     const self = {auto: !!o.auto, bereit: false, onwarten: null};
     function setzeBereit(b) { self.bereit = b; if (self.onwarten) self.onwarten(b); }
 
@@ -537,8 +541,11 @@
         if (d.$filename !== '<stdin>.py' || !d.$lineno) { pruefe(); return null; }
         const nr = d.$lineno, modul = d.$loc === d.$gbl;
         gbl = d.$gbl;
+        // Debugger „Weiter“: bis zum nächsten Stopppunkt ohne Halt und ohne Anzeige laufen
+        if (o.frei && o.frei(nr)) { warFrei = true; pruefe(); return null; }
         return (async () => {
           pruefe();
+          if (warFrei) { warFrei = false; still(); }
           const anders = await nachher(modul);
           pruefe();
           // for-Kopf: der nächste Wert ist schon gesetzt (oben als Teilschritt gezeigt), hier nicht anhalten
@@ -582,7 +589,7 @@
     const p = Sk.misceval.asyncToPromise(() => Sk.importMainWithBody('<stdin>', false, o.code, true), handler);
     self.promise = p.then(async r => {
       if (k) {
-        if (o.schritte) { gbl = hauptNamensraum() || gbl; await nachher(true); await schleifenEnde(null); zeile(null); k.info('Programm beendet.'); }
+        if (o.schritte) { gbl = hauptNamensraum() || gbl; if (warFrei) still(); else { await nachher(true); await schleifenEnde(null); } zeile(null); k.info('Programm beendet.'); }
         else k.zustand(sicht(hauptNamensraum()));
       }
       return r;
