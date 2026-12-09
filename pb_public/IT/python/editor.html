@@ -10,7 +10,8 @@
   Beide liegen im Unterordner lib/ – kein Internet nötig, läuft auch per Doppelklick,
   solange lib/ neben dieser Datei liegt.
   Der Code wird im Browser gespeichert (Schlüssel py-code), über PocketBase pro Schüler.
-  Zahnrad unten rechts im Editor: Optionen, pro Gerät unter pyed-optionen (Große Schrift, Vorschläge beim Tippen
+  Turtle: Bei Programmen mit turtle erscheint im Terminal der Umschalter Text | Turtle, die Zeichnung füllt die Fläche.
+  Zahnrad unten rechts im Editor: Optionen, pro Gerät unter pyed-optionen (Große Schrift, ganze Breite, Vorschläge beim Tippen
   mit lib/codemirror-hint.js, Anordnung untereinander/nebeneinander, Debugger, Blöcke-Schalter) und „Beispiel laden“.
   Variablenmodell „Kommode“ (lib/kommode.js): Zahnrad → „Variablen als Kommode“,
   dann klein oben rechts im Editor, per ⤢ als Vollbild; Schritt / Weiter / Abspielen in der Debugger-Zeile.
@@ -142,9 +143,20 @@ select.btn{padding-right:10px;max-width:175px}
 #term .tip{color:var(--muted)}
 #term .inp{color:var(--term-in)}
 #term input{font:inherit;color:var(--term-in);background:transparent;border:0;outline:0;padding:0;margin:0;min-width:2ch;width:60%;caret-color:var(--term-in)}
-#turtleBox{display:none;border-left:1px solid var(--border);background:#fff;overflow:auto;flex:none}
-#turtleBox.an{display:block}
+/* Turtle: eigene Ansicht im Terminal-Fenster, umschaltbar Terminal | Turtle */
+#turtleBox{display:none;flex:1;min-width:0;min-height:0;background:#fff;overflow:auto;place-items:center}
+#termPane.zeigt-turtle #turtleBox{display:grid}
+#termPane.zeigt-turtle #term,#termPane.zeigt-turtle .term-leeren{display:none}
 #turtleBox canvas{display:block}
+#turtle{position:relative}
+.term-seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;text-transform:none;letter-spacing:0}
+.term-seg[hidden]{display:none}
+.term-seg button{font:600 12px system-ui,sans-serif;border:0;background:var(--panel);color:var(--text);padding:1px 10px;cursor:pointer;position:relative}
+.term-seg button+button{border-left:1px solid var(--border)}
+.term-seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+[data-theme=dark] .term-seg button[aria-pressed=true]{color:#2e3440}
+.term-seg button.neu::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--err)}
+.py-breit .wrap{width:100%}
 
 /* Variablenmodell: Schalter, Schritt-Leiste, Zeilenmarkierung */
 .btn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel2))}
@@ -248,7 +260,6 @@ dialog.blocklyDialog::backdrop{background:rgba(20,24,32,.45)}
 @media (max-width:700px){
   .hint{display:none}
   .term-body{flex-direction:column}
-  #turtleBox{border-left:0;border-top:1px solid var(--border)}
 }
 </style>
 </head>
@@ -302,7 +313,9 @@ dialog.blocklyDialog::backdrop{background:rgba(20,24,32,.45)}
   <div class="split" id="split" role="separator" aria-label="Größe von Editor und Terminal ändern"></div>
 
   <section class="pane" id="termPane">
-    <div class="pane-head">Terminal<span class="status" id="status">bereit</span></div>
+    <div class="pane-head">Terminal
+      <span class="term-seg" id="termSchalter" role="group" aria-label="Ansicht" hidden><button type="button" data-t="term" title="Ausgaben und Eingaben">Text</button><button type="button" data-t="turtle" title="Turtle-Grafik">Turtle</button></span>
+      <span class="status" id="status">bereit</span></div>
     <div class="term-body">
       <pre id="term" tabindex="0" aria-live="polite"></pre>
       <div id="turtleBox"><div id="turtle"></div></div>
@@ -635,6 +648,7 @@ window.addEventListener('resize', () => { if (bl) bl.groesse(); });
 const term = $('#term');
 function out(text, cls){
   if (!text) return;
+  if (ansicht === 'turtle') $('#termSchalter [data-t=term]').classList.add('neu');
   const pend = term.querySelector('input');
   const node = cls ? Object.assign(document.createElement('span'), {className: cls, textContent: text}) : document.createTextNode(text);
   term.insertBefore(node, pend || null);
@@ -648,9 +662,23 @@ function setStatus(text, cls){ const s = $('#status'); s.textContent = text; s.c
 $('#clearBtn').addEventListener('click', () => { [...term.childNodes].forEach(n => { if (n.tagName !== 'INPUT') n.remove(); }); });
 term.addEventListener('click', () => { const i = term.querySelector('input'); if (i && !getSelection().toString()) i.focus(); });
 
+/* Ansicht im Terminal-Fenster: Text oder Turtle (Umschalter nur bei Programmen mit turtle) */
+let ansicht = 'term';
+function zeigeAnsicht(a){
+  ansicht = a;
+  $('#termPane').classList.toggle('zeigt-turtle', a === 'turtle');
+  document.querySelectorAll('#termSchalter [data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === a)));
+  if (a === 'term'){ $('#termSchalter [data-t=term]').classList.remove('neu'); term.scrollTop = term.scrollHeight; }
+}
+document.querySelectorAll('#termSchalter [data-t]').forEach(b => b.addEventListener('click', () => {
+  zeigeAnsicht(b.dataset.t);
+  const i = term.querySelector('input'); if (i && ansicht === 'term') i.focus();
+}));
 let pendingInput = null;        // {resolve, reject, el} solange input() auf eine Eingabe wartet
 function askInput(prompt){
   return new Promise((resolve, reject) => {
+    const vorher = ansicht;
+    zeigeAnsicht('term');           // input() braucht das Terminal, danach zurück zur Turtle
     if (prompt) out(String(prompt));
     const el = document.createElement('input');
     el.setAttribute('aria-label', 'Eingabe');
@@ -664,6 +692,7 @@ function askInput(prompt){
       if (e.key === 'Enter'){
         const v = el.value; el.remove(); pendingInput = null;
         out(v, 'inp'); out('\n');
+        if (vorher === 'turtle') zeigeAnsicht('turtle');
         setStatus('läuft …', 'laeuft');
         resolve(v);
       } else if (e.key === 'c' && e.ctrlKey && !el.selectionEnd){ e.preventDefault(); stop(); }
@@ -690,6 +719,7 @@ const TIPPS = {
 let errMark = null;
 function clearErrLine(){ if (errMark != null){ ed.removeLineClass(errMark, 'background', 'err-line'); errMark = null; } }
 function showError(err){
+  zeigeAnsicht('term');
   nl();
   let text = String(err), name = '', line = 0;
   if (err instanceof Sk.builtin.BaseException){
@@ -871,7 +901,8 @@ function run(modus){
   einzel = !!modus;
   extra.frei = nr => !einzel && !(lauf && lauf.auto) && !bps.has(nr);
   const turtle = /^\s*(import\s+turtle|from\s+turtle\s+import)/m.test(code);
-  $('#turtleBox').classList.toggle('an', turtle);
+  $('#termSchalter').hidden = !turtle;
+  zeigeAnsicht(turtle ? 'turtle' : 'term');
   nl();
   const was = laufBloecke ? 'Blöcke werden' : 'programm.py wird';
   out(schritte ? `>>> ${was} Schritt für Schritt ausgeführt\n` : `>>> ${was} ausgeführt\n`, 'sys');
@@ -882,8 +913,11 @@ function run(modus){
   const t0 = performance.now();
   kommode.leeren();
 
-  const h = $('#termPane').clientHeight - 40;
+  const tb = $('#turtleBox');      // Zeichenfläche = ganze Fläche des Terminal-Fensters
   (Sk.TurtleGraphics || (Sk.TurtleGraphics = {})).target = 'turtle';
+  // Größe vor dem Start setzen: turtle berechnet beim Import daraus den Mittelpunkt
+  Sk.TurtleGraphics.width = Math.max(200, tb.clientWidth - 4);
+  Sk.TurtleGraphics.height = Math.max(200, tb.clientHeight - 4);
   // Stopp beendet sofort; ein noch laufender Rest (z. B. Turtle-Animation) bricht beim nächsten Schritt ab
   const abgebrochen = new Promise((_, reject) => { abortRun = () => reject(ABBRUCH); });
   lauf = Kommode.lauf({
@@ -904,8 +938,6 @@ function run(modus){
   });
   lauf.schritte = schritte;
   lauf.onwarten = b => { if (b && !(lauf && lauf.auto)) setStatus('angehalten', 'laeuft'); else if (running && !pendingInput) setStatus('läuft …', 'laeuft'); setButtons(); };
-  Sk.TurtleGraphics.width = Math.max(300, Math.min(480, h));
-  Sk.TurtleGraphics.height = Math.max(300, Math.min(480, h));
   setButtons();
 
   Promise.race([abgebrochen, lauf.promise]).then(() => {
@@ -1012,6 +1044,7 @@ renderTheme();
 const OPT_KEY = 'pyed-optionen';
 const OPTIONEN = [
   {id: 'gross', gruppe: 'Editor', text: 'Große Schrift', an: false, setze: v => { document.body.classList.toggle('py-gross', v); ed.refresh(); }},
+  {id: 'breit', gruppe: 'Editor', text: 'Ganze Bildschirmbreite nutzen', an: false, setze: v => { document.body.classList.toggle('py-breit', v); ed.refresh(); if (bl) bl.groesse(); }},
   {id: 'vorschlaege', gruppe: 'Editor', text: 'Vorschläge beim Tippen (Tab übernimmt)', an: false, setze: v => { vorschlaegeAn = v; if (!v && ed.state.completionActive) ed.state.completionActive.close(); }},
   {id: 'kommode', gruppe: 'Erweitert', text: 'Variablen als Kommode', an: false, sperre: true, setze: v => setzeKommode(v)},
   {id: 'debugger', gruppe: 'Erweitert', text: 'Debugger (Schritt für Schritt)', an: false, setze: v => { dbgAn = v; renderDbg(); }},
