@@ -12,7 +12,7 @@
   Der Code wird im Browser gespeichert (Schlüssel py-code), über PocketBase pro Schüler.
   Zahnrad unten rechts im Editor: Optionen, pro Gerät unter pyed-optionen (Große Schrift, Vorschläge beim Tippen
   mit lib/codemirror-hint.js, Anordnung untereinander/nebeneinander, Debugger, Blöcke-Schalter) und „Beispiel laden“.
-  Variablenmodell „Kommode“ (lib/kommode.js): Zahnrad → „Variablen als Kommode“ (gespeichert unter py-kommode),
+  Variablenmodell „Kommode“ (lib/kommode.js): Zahnrad → „Variablen als Kommode“,
   dann klein oben rechts im Editor, per ⤢ als Vollbild; Schritt / Weiter / Abspielen in der Debugger-Zeile.
   Debugger: Klick auf eine Zeilennummer setzt einen Stopppunkt; „Ausführen“ hält dort an (Kommode.lauf mit frei).
   Strg+L markiert die Zeile (weiter drücken: nächste Zeile dazu).
@@ -727,7 +727,7 @@ function showError(err){
 const kommode = Kommode.erzeugen($('#kmPlatz'));
 kommode.groesse('mini');
 const KM_KEY = 'py-kommode';
-let kmAn = load(KM_KEY) === '1';
+let kmAn = false;                 // Option im Zahnrad (pyed-optionen), Standard aus
 kommode.tempo = parseFloat(load(KM_KEY + '-tempo')) || 1;
 $('#tempo').value = kommode.tempo;
 $('#tempo').addEventListener('input', e => {
@@ -740,7 +740,6 @@ function renderKm(){
 }
 function setzeKommode(an){
   kmAn = an;
-  try { localStorage.setItem(KM_KEY, kmAn ? '1' : '0'); } catch (e) {}
   renderKm(); setButtons();
 }
 $('#kmKlein').addEventListener('click', () => {
@@ -1009,12 +1008,12 @@ renderTheme();
 
 /* ---------- Zahnrad: Optionen und Beispiele ----------
    Gespeichert unter pyed-optionen, bewusst nicht mit „py-“: gilt pro Gerät, kein Abgleich über PocketBase.
-   Ausnahme Kommode: wie bisher unter py-kommode. */
+   Standard: alle Haken aus. Ohne Haken bei „Blöcke“ startet der Editor immer mit Python (die Blöcke bleiben gespeichert). */
 const OPT_KEY = 'pyed-optionen';
 const OPTIONEN = [
   {id: 'gross', gruppe: 'Editor', text: 'Große Schrift', an: false, setze: v => { document.body.classList.toggle('py-gross', v); ed.refresh(); }},
   {id: 'vorschlaege', gruppe: 'Editor', text: 'Vorschläge beim Tippen (Tab übernimmt)', an: false, setze: v => { vorschlaegeAn = v; if (!v && ed.state.completionActive) ed.state.completionActive.close(); }},
-  {id: 'kommode', gruppe: 'Erweitert', text: 'Variablen als Kommode', sperre: true, wert: () => kmAn, setze: v => setzeKommode(v)},
+  {id: 'kommode', gruppe: 'Erweitert', text: 'Variablen als Kommode', an: false, sperre: true, setze: v => setzeKommode(v)},
   {id: 'debugger', gruppe: 'Erweitert', text: 'Debugger (Schritt für Schritt)', an: false, setze: v => { dbgAn = v; renderDbg(); }},
   {id: 'bloecke', gruppe: 'Erweitert', text: 'Zu Blöcken wechseln (Schalter zeigen)', an: false, sperre: true, setze: v => {
     if (!v && bloeckeAn){ zuPython(); if (bloeckeAn) return false; }    // Wechsel abgebrochen: Option bleibt an
@@ -1025,9 +1024,9 @@ const OPTIONEN = [
   let o = {};
   try { o = JSON.parse(localStorage.getItem(OPT_KEY) || '{}') || {}; } catch (e) {}
   const werte = {layout: o.layout === 'neben' ? 'neben' : 'unten'};
-  OPTIONEN.forEach(x => { werte[x.id] = x.wert ? x.wert() : typeof o[x.id] === 'boolean' ? o[x.id] : x.an; });
-  if (bloeckeAn) werte.bloecke = true;
-  const speichern = () => { const w = {...werte}; delete w.kommode; try { localStorage.setItem(OPT_KEY, JSON.stringify(w)); } catch (e) {} };
+  OPTIONEN.forEach(x => { werte[x.id] = typeof o[x.id] === 'boolean' ? o[x.id] : x.an; });
+  if (!werte.bloecke) bloeckeAn = false;
+  const speichern = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(werte)); } catch (e) {} };
   const pane = $('#edPane');
   const rad = Object.assign(document.createElement('button'), {type: 'button', className: 'py-rad', title: 'Optionen und Beispiele',
     innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'});
@@ -1048,7 +1047,7 @@ const OPTIONEN = [
   }
   feld.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { layout(b.dataset.l); speichern(); }));
   layout(werte.layout);
-  OPTIONEN.forEach(x => { if (!x.wert) x.setze(werte[x.id]); });
+  OPTIONEN.forEach(x => x.setze(werte[x.id]));
   $('#beispiel').addEventListener('change', e => { zu(); beispielGewaehlt(e); });
   const zu = () => { feld.hidden = true; rad.setAttribute('aria-expanded', 'false'); };
   rad.addEventListener('click', e => { e.stopPropagation(); feld.hidden = !feld.hidden; rad.setAttribute('aria-expanded', String(!feld.hidden)); });
