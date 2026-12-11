@@ -545,8 +545,24 @@ PYKURS = {
   }]
 }
 
+Zahnrad unten rechts im Editor: Große Schrift, Vorschläge beim Tippen, Aufgabe ausblenden
+(Editor und Terminal auf ganzer Breite). Gilt pro Gerät für alle geführten Übungen (localStorage pykurs-optionen).
+Für die Vorschläge zusätzlich codemirror-hint.css, codemirror-hint.js und pyvorschlaege.js vor dieser Datei einbinden;
+fehlen sie, gibt es die Option nicht.
+
 Verglichen wird ohne Groß-/Kleinschreibung, Satzzeichen und doppelte Leerzeichen,
 ä/ö/ü/ß zählen wie ae/oe/ue/ss. Texte in input("…") gehören nicht zur Ausgabe.
+```
+
+### IT/python/lib/pyvorschlaege.js – Python: Vorschläge beim Tippen für CodeMirror
+
+```text
+vibe learning – Python: Vorschläge beim Tippen für einen CodeMirror-Editor
+
+Braucht codemirror.min.js und codemirror-hint.js (+ codemirror-hint.css).
+  PyVorschlaege.an(ed, () => boolean)   hängt die Vorschläge an den Editor; die Funktion sagt, ob sie gerade eingeschaltet sind
+Tab übernimmt, ↑↓ wählt, Esc schließt, Enter = neue Zeile. Im Text einer Vorlage steht | für die Cursorstelle.
+Genutzt vom Python-Editor (editor.html) und von den geführten Übungen (pykurs.js).
 ```
 
 ### IT/python/lib/bloecke.js – Python: Programmieren mit Blöcken (Blockly, Darstellung wie Scratch, Jgst. 7), übersetzt nach Python für Kommode.lauf
