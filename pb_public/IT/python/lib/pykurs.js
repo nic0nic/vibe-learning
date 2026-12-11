@@ -23,6 +23,11 @@
  *   }]
  * }
  *
+ * Zahnrad unten rechts im Editor: Große Schrift, Vorschläge beim Tippen, Aufgabe ausblenden
+ * (Editor und Terminal auf ganzer Breite). Gilt pro Gerät für alle geführten Übungen (localStorage pykurs-optionen).
+ * Für die Vorschläge zusätzlich codemirror-hint.css, codemirror-hint.js und pyvorschlaege.js vor dieser Datei einbinden;
+ * fehlen sie, gibt es die Option nicht.
+ *
  * Verglichen wird ohne Groß-/Kleinschreibung, Satzzeichen und doppelte Leerzeichen,
  * ä/ö/ü/ß zählen wie ae/oe/ue/ss. Texte in input("…") gehören nicht zur Ausgabe.
  */
@@ -135,7 +140,34 @@ table.k-tab{border-collapse:collapse;font-size:14px;margin:0 0 10px}
 #term .res td.m{font-family:var(--mono);white-space:pre-wrap}
 #term input{font:inherit;color:var(--term-in);background:transparent;border:0;outline:0;padding:0;margin:0;min-width:2ch;width:60%;caret-color:var(--term-in)}
 .k-done{background:var(--ok-bg);border-color:var(--ok)}
+/* Zahnrad mit Optionen (wie im Python-Editor) */
+#kEd{position:relative}
+.k-rad{position:absolute;right:14px;bottom:10px;z-index:8;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--panel2);color:var(--muted);display:grid;place-items:center;cursor:pointer;opacity:.75;padding:0}
+.k-rad:hover,.k-rad[aria-expanded=true]{opacity:1;color:var(--text);border-color:var(--accent)}
+.k-rad svg{width:18px;height:18px}
+.k-opt{position:absolute;right:14px;bottom:48px;z-index:9;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:15px/1.4 system-ui,sans-serif;color:var(--text);display:grid;gap:6px;white-space:nowrap}
+.k-opt[hidden]{display:none}
+.k-opt b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.k-opt label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.k-opt input{width:17px;height:17px;accent-color:var(--accent)}
+.k-gross .CodeMirror,.k-gross #term{font-size:19px}
+.k-gross .CodeMirror-hints{font-size:18px}
+/* Vorschläge beim Tippen */
+.CodeMirror-hints{z-index:30;font:14px/1.5 var(--mono);background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);padding:3px 0;max-height:16em}
+.CodeMirror-hint{color:var(--text);padding:1px 12px;border-radius:0}
+li.CodeMirror-hint-active{background:var(--accent);color:#fff}
+[data-theme=dark] li.CodeMirror-hint-active{color:#2e3440}
+/* Aufgabe ausgeblendet: schmale Leiste links, Editor und Terminal auf ganzer Breite */
+.k-auf{display:none;writing-mode:vertical-rl;transform:rotate(180deg);font:600 14px system-ui,sans-serif;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px 0;cursor:pointer;align-items:center;gap:8px;justify-content:flex-start}
+.k-auf:hover{border-color:var(--accent)}
+.k-auf svg{width:16px;height:16px;transform:rotate(180deg)}
+.k-breit .k-wrap{width:100%}
+.k-breit .k-main{grid-template-columns:40px 1fr}
+.k-breit .k-left{display:none}
+.k-breit .k-auf{display:flex}
 @media (max-width:900px){
+  .k-breit .k-auf{writing-mode:horizontal-tb;transform:none;width:100%;padding:8px 14px;margin-bottom:12px}
+  .k-breit .k-auf svg{transform:none}
   body{height:auto} html{height:auto}
   .k-main{display:block}
   .k-right{height:85vh}
@@ -153,6 +185,7 @@ table.k-tab{border-collapse:collapse;font-size:14px;margin:0 0 10px}
     <button class="iconbtn" id="themeBtn" aria-label="Hell/Dunkel umschalten"></button>
   </div>
   <div class="k-main">
+    <button class="k-auf" id="kAuf" type="button" title="Aufgabe wieder einblenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>Aufgabe einblenden</button>
     <div class="k-left" id="kLeft"></div>
     <div class="k-right">
       <div class="k-tools">
@@ -180,6 +213,43 @@ table.k-tab{border-collapse:collapse;font-size:14px;margin:0 0 10px}
       'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment'
     }
   });
+  /* ---------- Zahnrad: Optionen ----------
+     Pro Gerät unter pykurs-optionen (ohne Seitenpräfix, gilt für alle geführten Übungen), kein Abgleich über PocketBase. */
+  const OPT_KEY = 'pykurs-optionen';
+  let vorschlaegeAn = false;
+  const OPTIONEN = [
+    {id: 'gross', text: 'Große Schrift', setze: v => document.body.classList.toggle('k-gross', v)},
+    {id: 'vorschlaege', text: 'Vorschläge beim Tippen (Tab übernimmt)', nur: !!(window.PyVorschlaege && CodeMirror.prototype.showHint),
+      setze: v => { vorschlaegeAn = v; if (!v && ed.state.completionActive) ed.state.completionActive.close(); }},
+    {id: 'breit', text: 'Aufgabe ausblenden (ganze Breite)', setze: v => document.body.classList.toggle('k-breit', v)}
+  ].filter(x => x.nur !== false);
+  if (window.PyVorschlaege) PyVorschlaege.an(ed, () => vorschlaegeAn);
+  const optWerte = (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+  function setzeOption(id, v){
+    optWerte[id] = v;
+    try { localStorage.setItem(OPT_KEY, JSON.stringify(optWerte)); } catch (e) {}
+    OPTIONEN.find(x => x.id === id).setze(v);
+    const box = document.querySelector(`.k-opt [data-o="${id}"]`); if (box) box.checked = v;
+    ed.refresh();
+  }
+  (function(){
+    const rad = Object.assign(document.createElement('button'), {type: 'button', className: 'k-rad', title: 'Optionen',
+      innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'});
+    rad.setAttribute('aria-label', 'Optionen'); rad.setAttribute('aria-expanded', 'false');
+    const feld = Object.assign(document.createElement('div'), {className: 'k-opt', hidden: true});
+    feld.innerHTML = '<b>Optionen</b>' + OPTIONEN.map(x => `<label><input type="checkbox" data-o="${x.id}"${optWerte[x.id] ? ' checked' : ''}>${x.text}</label>`).join('');
+    $('#kEd').append(rad, feld);
+    const zu = () => { feld.hidden = true; rad.setAttribute('aria-expanded', 'false'); };
+    rad.addEventListener('click', e => { e.stopPropagation(); feld.hidden = !feld.hidden; rad.setAttribute('aria-expanded', String(!feld.hidden)); });
+    feld.addEventListener('change', e => { if (e.target.dataset.o) setzeOption(e.target.dataset.o, e.target.checked); });
+    feld.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', () => { if (!feld.hidden) zu(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
+    $('#kAuf').addEventListener('click', () => setzeOption('breit', false));
+    OPTIONEN.forEach(x => x.setze(!!optWerte[x.id]));
+    ed.refresh();
+  })();
+
   ed.on('keydown', (cm, e) => { if ((e.ctrlKey || e.metaKey) && (e.key === '#' || e.code === 'Backslash')){ e.preventDefault(); cm.toggleComment(); } });
   let saveTimer = null, laden = false;
   function speichereCode(){

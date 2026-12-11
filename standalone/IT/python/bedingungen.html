@@ -1458,6 +1458,643 @@ function(e){"object"==typeof exports&&"object"==typeof module?e(require("../../l
 // Distributed under an MIT license: https://codemirror.net/5/LICENSE
 function(e){"object"==typeof exports&&"object"==typeof module?e(require("../../lib/codemirror")):"function"==typeof define&&define.amd?define(["../../lib/codemirror"],e):e(CodeMirror)}((function(e){"use strict";e.runMode=function(t,n,r,i){var o=e.getMode(e.defaults,n),l=i&&i.tabSize||e.defaults.tabSize;if(r.appendChild){var a=/MSIE \d/.test(navigator.userAgent)&&(null==document.documentMode||document.documentMode<9),s=r,u=0;s.textContent="",r=function(e,t){if("\n"==e)return s.appendChild(document.createTextNode(a?"\r":e)),void(u=0);for(var n="",r=0;;){var i=e.indexOf("\t",r);if(-1==i){n+=e.slice(r),u+=e.length-r;break}u+=i-r,n+=e.slice(r,i);var o=l-u%l;u+=o;for(var c=0;c<o;++c)n+=" ";r=i+1}if(t){var f=s.appendChild(document.createElement("span"));f.className="cm-"+t.replace(/ +/g," cm-"),f.appendChild(document.createTextNode(n))}else s.appendChild(document.createTextNode(n))}}for(var c=e.splitLines(t),f=i&&i.state||e.startState(o),h=0,d=c.length;h<d;++h){h&&r("\n");var p=new e.StringStream(c[h],null,{lookAhead:function(e){return c[h+e]},baseToken:function(){}});for(!p.string&&o.blankLine&&o.blankLine(f);!p.eol();){var g=o.token(p,f);r(p.current(),g,h,p.start,f,o),p.start=p.pos}}}}));
 </script>
+<style>/* lib/codemirror-hint.css */
+.CodeMirror-hints {
+  position: absolute;
+  z-index: 10;
+  overflow: hidden;
+  list-style: none;
+
+  margin: 0;
+  padding: 2px;
+
+  -webkit-box-shadow: 2px 3px 5px rgba(0,0,0,.2);
+  -moz-box-shadow: 2px 3px 5px rgba(0,0,0,.2);
+  box-shadow: 2px 3px 5px rgba(0,0,0,.2);
+  border-radius: 3px;
+  border: 1px solid silver;
+
+  background: white;
+  font-size: 90%;
+  font-family: monospace;
+
+  max-height: 20em;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.CodeMirror-hint {
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 2px;
+  white-space: pre;
+  color: black;
+  cursor: pointer;
+}
+
+li.CodeMirror-hint-active {
+  background: #08f;
+  color: white;
+}
+
+</style>
+<script>/* lib/codemirror-hint.js */
+// CodeMirror 5.65.16 addon/hint/show-hint.js (MIT, siehe LICENSE-codemirror.txt) – Vorschlagsliste für den Python-Editor
+// CodeMirror, copyright (c) by Marijn Haverbeke and others
+// Distributed under an MIT license: https://codemirror.net/5/LICENSE
+
+// declare global: DOMRect
+
+(function(mod) {
+  if (typeof exports == "object" && typeof module == "object") // CommonJS
+    mod(require("../../lib/codemirror"));
+  else if (typeof define == "function" && define.amd) // AMD
+    define(["../../lib/codemirror"], mod);
+  else // Plain browser env
+    mod(CodeMirror);
+})(function(CodeMirror) {
+  "use strict";
+
+  var HINT_ELEMENT_CLASS        = "CodeMirror-hint";
+  var ACTIVE_HINT_ELEMENT_CLASS = "CodeMirror-hint-active";
+
+  // This is the old interface, kept around for now to stay
+  // backwards-compatible.
+  CodeMirror.showHint = function(cm, getHints, options) {
+    if (!getHints) return cm.showHint(options);
+    if (options && options.async) getHints.async = true;
+    var newOpts = {hint: getHints};
+    if (options) for (var prop in options) newOpts[prop] = options[prop];
+    return cm.showHint(newOpts);
+  };
+
+  CodeMirror.defineExtension("showHint", function(options) {
+    options = parseOptions(this, this.getCursor("start"), options);
+    var selections = this.listSelections()
+    if (selections.length > 1) return;
+    // By default, don't allow completion when something is selected.
+    // A hint function can have a `supportsSelection` property to
+    // indicate that it can handle selections.
+    if (this.somethingSelected()) {
+      if (!options.hint.supportsSelection) return;
+      // Don't try with cross-line selections
+      for (var i = 0; i < selections.length; i++)
+        if (selections[i].head.line != selections[i].anchor.line) return;
+    }
+
+    if (this.state.completionActive) this.state.completionActive.close();
+    var completion = this.state.completionActive = new Completion(this, options);
+    if (!completion.options.hint) return;
+
+    CodeMirror.signal(this, "startCompletion", this);
+    completion.update(true);
+  });
+
+  CodeMirror.defineExtension("closeHint", function() {
+    if (this.state.completionActive) this.state.completionActive.close()
+  })
+
+  function Completion(cm, options) {
+    this.cm = cm;
+    this.options = options;
+    this.widget = null;
+    this.debounce = 0;
+    this.tick = 0;
+    this.startPos = this.cm.getCursor("start");
+    this.startLen = this.cm.getLine(this.startPos.line).length - this.cm.getSelection().length;
+
+    if (this.options.updateOnCursorActivity) {
+      var self = this;
+      cm.on("cursorActivity", this.activityFunc = function() { self.cursorActivity(); });
+    }
+  }
+
+  var requestAnimationFrame = window.requestAnimationFrame || function(fn) {
+    return setTimeout(fn, 1000/60);
+  };
+  var cancelAnimationFrame = window.cancelAnimationFrame || clearTimeout;
+
+  Completion.prototype = {
+    close: function() {
+      if (!this.active()) return;
+      this.cm.state.completionActive = null;
+      this.tick = null;
+      if (this.options.updateOnCursorActivity) {
+        this.cm.off("cursorActivity", this.activityFunc);
+      }
+
+      if (this.widget && this.data) CodeMirror.signal(this.data, "close");
+      if (this.widget) this.widget.close();
+      CodeMirror.signal(this.cm, "endCompletion", this.cm);
+    },
+
+    active: function() {
+      return this.cm.state.completionActive == this;
+    },
+
+    pick: function(data, i) {
+      var completion = data.list[i], self = this;
+      this.cm.operation(function() {
+        if (completion.hint)
+          completion.hint(self.cm, data, completion);
+        else
+          self.cm.replaceRange(getText(completion), completion.from || data.from,
+                               completion.to || data.to, "complete");
+        CodeMirror.signal(data, "pick", completion);
+        self.cm.scrollIntoView();
+      });
+      if (this.options.closeOnPick) {
+        this.close();
+      }
+    },
+
+    cursorActivity: function() {
+      if (this.debounce) {
+        cancelAnimationFrame(this.debounce);
+        this.debounce = 0;
+      }
+
+      var identStart = this.startPos;
+      if(this.data) {
+        identStart = this.data.from;
+      }
+
+      var pos = this.cm.getCursor(), line = this.cm.getLine(pos.line);
+      if (pos.line != this.startPos.line || line.length - pos.ch != this.startLen - this.startPos.ch ||
+          pos.ch < identStart.ch || this.cm.somethingSelected() ||
+          (!pos.ch || this.options.closeCharacters.test(line.charAt(pos.ch - 1)))) {
+        this.close();
+      } else {
+        var self = this;
+        this.debounce = requestAnimationFrame(function() {self.update();});
+        if (this.widget) this.widget.disable();
+      }
+    },
+
+    update: function(first) {
+      if (this.tick == null) return
+      var self = this, myTick = ++this.tick
+      fetchHints(this.options.hint, this.cm, this.options, function(data) {
+        if (self.tick == myTick) self.finishUpdate(data, first)
+      })
+    },
+
+    finishUpdate: function(data, first) {
+      if (this.data) CodeMirror.signal(this.data, "update");
+
+      var picked = (this.widget && this.widget.picked) || (first && this.options.completeSingle);
+      if (this.widget) this.widget.close();
+
+      this.data = data;
+
+      if (data && data.list.length) {
+        if (picked && data.list.length == 1) {
+          this.pick(data, 0);
+        } else {
+          this.widget = new Widget(this, data);
+          CodeMirror.signal(data, "shown");
+        }
+      }
+    }
+  };
+
+  function parseOptions(cm, pos, options) {
+    var editor = cm.options.hintOptions;
+    var out = {};
+    for (var prop in defaultOptions) out[prop] = defaultOptions[prop];
+    if (editor) for (var prop in editor)
+      if (editor[prop] !== undefined) out[prop] = editor[prop];
+    if (options) for (var prop in options)
+      if (options[prop] !== undefined) out[prop] = options[prop];
+    if (out.hint.resolve) out.hint = out.hint.resolve(cm, pos)
+    return out;
+  }
+
+  function getText(completion) {
+    if (typeof completion == "string") return completion;
+    else return completion.text;
+  }
+
+  function buildKeyMap(completion, handle) {
+    var baseMap = {
+      Up: function() {handle.moveFocus(-1);},
+      Down: function() {handle.moveFocus(1);},
+      PageUp: function() {handle.moveFocus(-handle.menuSize() + 1, true);},
+      PageDown: function() {handle.moveFocus(handle.menuSize() - 1, true);},
+      Home: function() {handle.setFocus(0);},
+      End: function() {handle.setFocus(handle.length - 1);},
+      Enter: handle.pick,
+      Tab: handle.pick,
+      Esc: handle.close
+    };
+
+    var mac = /Mac/.test(navigator.platform);
+
+    if (mac) {
+      baseMap["Ctrl-P"] = function() {handle.moveFocus(-1);};
+      baseMap["Ctrl-N"] = function() {handle.moveFocus(1);};
+    }
+
+    var custom = completion.options.customKeys;
+    var ourMap = custom ? {} : baseMap;
+    function addBinding(key, val) {
+      var bound;
+      if (typeof val != "string")
+        bound = function(cm) { return val(cm, handle); };
+      // This mechanism is deprecated
+      else if (baseMap.hasOwnProperty(val))
+        bound = baseMap[val];
+      else
+        bound = val;
+      ourMap[key] = bound;
+    }
+    if (custom)
+      for (var key in custom) if (custom.hasOwnProperty(key))
+        addBinding(key, custom[key]);
+    var extra = completion.options.extraKeys;
+    if (extra)
+      for (var key in extra) if (extra.hasOwnProperty(key))
+        addBinding(key, extra[key]);
+    return ourMap;
+  }
+
+  function getHintElement(hintsElement, el) {
+    while (el && el != hintsElement) {
+      if (el.nodeName.toUpperCase() === "LI" && el.parentNode == hintsElement) return el;
+      el = el.parentNode;
+    }
+  }
+
+  function Widget(completion, data) {
+    this.id = "cm-complete-" + Math.floor(Math.random(1e6))
+    this.completion = completion;
+    this.data = data;
+    this.picked = false;
+    var widget = this, cm = completion.cm;
+    var ownerDocument = cm.getInputField().ownerDocument;
+    var parentWindow = ownerDocument.defaultView || ownerDocument.parentWindow;
+
+    var hints = this.hints = ownerDocument.createElement("ul");
+    hints.setAttribute("role", "listbox")
+    hints.setAttribute("aria-expanded", "true")
+    hints.id = this.id
+    var theme = completion.cm.options.theme;
+    hints.className = "CodeMirror-hints " + theme;
+    this.selectedHint = data.selectedHint || 0;
+
+    var completions = data.list;
+    for (var i = 0; i < completions.length; ++i) {
+      var elt = hints.appendChild(ownerDocument.createElement("li")), cur = completions[i];
+      var className = HINT_ELEMENT_CLASS + (i != this.selectedHint ? "" : " " + ACTIVE_HINT_ELEMENT_CLASS);
+      if (cur.className != null) className = cur.className + " " + className;
+      elt.className = className;
+      if (i == this.selectedHint) elt.setAttribute("aria-selected", "true")
+      elt.id = this.id + "-" + i
+      elt.setAttribute("role", "option")
+      if (cur.render) cur.render(elt, data, cur);
+      else elt.appendChild(ownerDocument.createTextNode(cur.displayText || getText(cur)));
+      elt.hintId = i;
+    }
+
+    var container = completion.options.container || ownerDocument.body;
+    var pos = cm.cursorCoords(completion.options.alignWithWord ? data.from : null);
+    var left = pos.left, top = pos.bottom, below = true;
+    var offsetLeft = 0, offsetTop = 0;
+    if (container !== ownerDocument.body) {
+      // We offset the cursor position because left and top are relative to the offsetParent's top left corner.
+      var isContainerPositioned = ['absolute', 'relative', 'fixed'].indexOf(parentWindow.getComputedStyle(container).position) !== -1;
+      var offsetParent = isContainerPositioned ? container : container.offsetParent;
+      var offsetParentPosition = offsetParent.getBoundingClientRect();
+      var bodyPosition = ownerDocument.body.getBoundingClientRect();
+      offsetLeft = (offsetParentPosition.left - bodyPosition.left - offsetParent.scrollLeft);
+      offsetTop = (offsetParentPosition.top - bodyPosition.top - offsetParent.scrollTop);
+    }
+    hints.style.left = (left - offsetLeft) + "px";
+    hints.style.top = (top - offsetTop) + "px";
+
+    // If we're at the edge of the screen, then we want the menu to appear on the left of the cursor.
+    var winW = parentWindow.innerWidth || Math.max(ownerDocument.body.offsetWidth, ownerDocument.documentElement.offsetWidth);
+    var winH = parentWindow.innerHeight || Math.max(ownerDocument.body.offsetHeight, ownerDocument.documentElement.offsetHeight);
+    container.appendChild(hints);
+    cm.getInputField().setAttribute("aria-autocomplete", "list")
+    cm.getInputField().setAttribute("aria-owns", this.id)
+    cm.getInputField().setAttribute("aria-activedescendant", this.id + "-" + this.selectedHint)
+
+    var box = completion.options.moveOnOverlap ? hints.getBoundingClientRect() : new DOMRect();
+    var scrolls = completion.options.paddingForScrollbar ? hints.scrollHeight > hints.clientHeight + 1 : false;
+
+    // Compute in the timeout to avoid reflow on init
+    var startScroll;
+    setTimeout(function() { startScroll = cm.getScrollInfo(); });
+
+    var overlapY = box.bottom - winH;
+    if (overlapY > 0) { // Does not fit below
+      var height = box.bottom - box.top, spaceAbove = box.top - (pos.bottom - pos.top) - 2
+      if (winH - box.top < spaceAbove) { // More room at the top
+        if (height > spaceAbove) hints.style.height = (height = spaceAbove) + "px";
+        hints.style.top = ((top = pos.top - height) + offsetTop) + "px";
+        below = false;
+      } else {
+        hints.style.height = (winH - box.top - 2) + "px";
+      }
+    }
+    var overlapX = box.right - winW;
+    if (scrolls) overlapX += cm.display.nativeBarWidth;
+    if (overlapX > 0) {
+      if (box.right - box.left > winW) {
+        hints.style.width = (winW - 5) + "px";
+        overlapX -= (box.right - box.left) - winW;
+      }
+      hints.style.left = (left = Math.max(pos.left - overlapX - offsetLeft, 0)) + "px";
+    }
+    if (scrolls) for (var node = hints.firstChild; node; node = node.nextSibling)
+      node.style.paddingRight = cm.display.nativeBarWidth + "px"
+
+    cm.addKeyMap(this.keyMap = buildKeyMap(completion, {
+      moveFocus: function(n, avoidWrap) { widget.changeActive(widget.selectedHint + n, avoidWrap); },
+      setFocus: function(n) { widget.changeActive(n); },
+      menuSize: function() { return widget.screenAmount(); },
+      length: completions.length,
+      close: function() { completion.close(); },
+      pick: function() { widget.pick(); },
+      data: data
+    }));
+
+    if (completion.options.closeOnUnfocus) {
+      var closingOnBlur;
+      cm.on("blur", this.onBlur = function() { closingOnBlur = setTimeout(function() { completion.close(); }, 100); });
+      cm.on("focus", this.onFocus = function() { clearTimeout(closingOnBlur); });
+    }
+
+    cm.on("scroll", this.onScroll = function() {
+      var curScroll = cm.getScrollInfo(), editor = cm.getWrapperElement().getBoundingClientRect();
+      if (!startScroll) startScroll = cm.getScrollInfo();
+      var newTop = top + startScroll.top - curScroll.top;
+      var point = newTop - (parentWindow.pageYOffset || (ownerDocument.documentElement || ownerDocument.body).scrollTop);
+      if (!below) point += hints.offsetHeight;
+      if (point <= editor.top || point >= editor.bottom) return completion.close();
+      hints.style.top = newTop + "px";
+      hints.style.left = (left + startScroll.left - curScroll.left) + "px";
+    });
+
+    CodeMirror.on(hints, "dblclick", function(e) {
+      var t = getHintElement(hints, e.target || e.srcElement);
+      if (t && t.hintId != null) {widget.changeActive(t.hintId); widget.pick();}
+    });
+
+    CodeMirror.on(hints, "click", function(e) {
+      var t = getHintElement(hints, e.target || e.srcElement);
+      if (t && t.hintId != null) {
+        widget.changeActive(t.hintId);
+        if (completion.options.completeOnSingleClick) widget.pick();
+      }
+    });
+
+    CodeMirror.on(hints, "mousedown", function() {
+      setTimeout(function(){cm.focus();}, 20);
+    });
+
+    // The first hint doesn't need to be scrolled to on init
+    var selectedHintRange = this.getSelectedHintRange();
+    if (selectedHintRange.from !== 0 || selectedHintRange.to !== 0) {
+      this.scrollToActive();
+    }
+
+    CodeMirror.signal(data, "select", completions[this.selectedHint], hints.childNodes[this.selectedHint]);
+    return true;
+  }
+
+  Widget.prototype = {
+    close: function() {
+      if (this.completion.widget != this) return;
+      this.completion.widget = null;
+      if (this.hints.parentNode) this.hints.parentNode.removeChild(this.hints);
+      this.completion.cm.removeKeyMap(this.keyMap);
+      var input = this.completion.cm.getInputField()
+      input.removeAttribute("aria-activedescendant")
+      input.removeAttribute("aria-owns")
+
+      var cm = this.completion.cm;
+      if (this.completion.options.closeOnUnfocus) {
+        cm.off("blur", this.onBlur);
+        cm.off("focus", this.onFocus);
+      }
+      cm.off("scroll", this.onScroll);
+    },
+
+    disable: function() {
+      this.completion.cm.removeKeyMap(this.keyMap);
+      var widget = this;
+      this.keyMap = {Enter: function() { widget.picked = true; }};
+      this.completion.cm.addKeyMap(this.keyMap);
+    },
+
+    pick: function() {
+      this.completion.pick(this.data, this.selectedHint);
+    },
+
+    changeActive: function(i, avoidWrap) {
+      if (i >= this.data.list.length)
+        i = avoidWrap ? this.data.list.length - 1 : 0;
+      else if (i < 0)
+        i = avoidWrap ? 0  : this.data.list.length - 1;
+      if (this.selectedHint == i) return;
+      var node = this.hints.childNodes[this.selectedHint];
+      if (node) {
+        node.className = node.className.replace(" " + ACTIVE_HINT_ELEMENT_CLASS, "");
+        node.removeAttribute("aria-selected")
+      }
+      node = this.hints.childNodes[this.selectedHint = i];
+      node.className += " " + ACTIVE_HINT_ELEMENT_CLASS;
+      node.setAttribute("aria-selected", "true")
+      this.completion.cm.getInputField().setAttribute("aria-activedescendant", node.id)
+      this.scrollToActive()
+      CodeMirror.signal(this.data, "select", this.data.list[this.selectedHint], node);
+    },
+
+    scrollToActive: function() {
+      var selectedHintRange = this.getSelectedHintRange();
+      var node1 = this.hints.childNodes[selectedHintRange.from];
+      var node2 = this.hints.childNodes[selectedHintRange.to];
+      var firstNode = this.hints.firstChild;
+      if (node1.offsetTop < this.hints.scrollTop)
+        this.hints.scrollTop = node1.offsetTop - firstNode.offsetTop;
+      else if (node2.offsetTop + node2.offsetHeight > this.hints.scrollTop + this.hints.clientHeight)
+        this.hints.scrollTop = node2.offsetTop + node2.offsetHeight - this.hints.clientHeight + firstNode.offsetTop;
+    },
+
+    screenAmount: function() {
+      return Math.floor(this.hints.clientHeight / this.hints.firstChild.offsetHeight) || 1;
+    },
+
+    getSelectedHintRange: function() {
+      var margin = this.completion.options.scrollMargin || 0;
+      return {
+        from: Math.max(0, this.selectedHint - margin),
+        to: Math.min(this.data.list.length - 1, this.selectedHint + margin),
+      };
+    }
+  };
+
+  function applicableHelpers(cm, helpers) {
+    if (!cm.somethingSelected()) return helpers
+    var result = []
+    for (var i = 0; i < helpers.length; i++)
+      if (helpers[i].supportsSelection) result.push(helpers[i])
+    return result
+  }
+
+  function fetchHints(hint, cm, options, callback) {
+    if (hint.async) {
+      hint(cm, callback, options)
+    } else {
+      var result = hint(cm, options)
+      if (result && result.then) result.then(callback)
+      else callback(result)
+    }
+  }
+
+  function resolveAutoHints(cm, pos) {
+    var helpers = cm.getHelpers(pos, "hint"), words
+    if (helpers.length) {
+      var resolved = function(cm, callback, options) {
+        var app = applicableHelpers(cm, helpers);
+        function run(i) {
+          if (i == app.length) return callback(null)
+          fetchHints(app[i], cm, options, function(result) {
+            if (result && result.list.length > 0) callback(result)
+            else run(i + 1)
+          })
+        }
+        run(0)
+      }
+      resolved.async = true
+      resolved.supportsSelection = true
+      return resolved
+    } else if (words = cm.getHelper(cm.getCursor(), "hintWords")) {
+      return function(cm) { return CodeMirror.hint.fromList(cm, {words: words}) }
+    } else if (CodeMirror.hint.anyword) {
+      return function(cm, options) { return CodeMirror.hint.anyword(cm, options) }
+    } else {
+      return function() {}
+    }
+  }
+
+  CodeMirror.registerHelper("hint", "auto", {
+    resolve: resolveAutoHints
+  });
+
+  CodeMirror.registerHelper("hint", "fromList", function(cm, options) {
+    var cur = cm.getCursor(), token = cm.getTokenAt(cur)
+    var term, from = CodeMirror.Pos(cur.line, token.start), to = cur
+    if (token.start < cur.ch && /\w/.test(token.string.charAt(cur.ch - token.start - 1))) {
+      term = token.string.substr(0, cur.ch - token.start)
+    } else {
+      term = ""
+      from = cur
+    }
+    var found = [];
+    for (var i = 0; i < options.words.length; i++) {
+      var word = options.words[i];
+      if (word.slice(0, term.length) == term)
+        found.push(word);
+    }
+
+    if (found.length) return {list: found, from: from, to: to};
+  });
+
+  CodeMirror.commands.autocomplete = CodeMirror.showHint;
+
+  var defaultOptions = {
+    hint: CodeMirror.hint.auto,
+    completeSingle: true,
+    alignWithWord: true,
+    closeCharacters: /[\s()\[\]{};:>,]/,
+    closeOnPick: true,
+    closeOnUnfocus: true,
+    updateOnCursorActivity: true,
+    completeOnSingleClick: true,
+    container: null,
+    customKeys: null,
+    extraKeys: null,
+    paddingForScrollbar: true,
+    moveOnOverlap: true,
+  };
+
+  CodeMirror.defineOption("hintOptions", null);
+});
+
+</script>
+<script>/* lib/pyvorschlaege.js */
+/* vibe learning – Python: Vorschläge beim Tippen für einen CodeMirror-Editor
+ *
+ * Braucht codemirror.min.js und codemirror-hint.js (+ codemirror-hint.css).
+ *   PyVorschlaege.an(ed, () => boolean)   hängt die Vorschläge an den Editor; die Funktion sagt, ob sie gerade eingeschaltet sind
+ * Tab übernimmt, ↑↓ wählt, Esc schließt, Enter = neue Zeile. Im Text einer Vorlage steht | für die Cursorstelle.
+ * Inhalt wie im Python-Editor (editor.html), der noch eine eigene Kopie hat.
+ */
+(function () {
+  'use strict';
+  const VORSCHLAEGE = [
+    ['while', 'while |:'], ['if', 'if |:'], ['elif', 'elif |:'], ['else', 'else:|'], ['for', 'for | in range():'],
+    ['def', 'def |():'], ['return', 'return |'], ['import', 'import |'], ['from', 'from | import '], ['try', 'try:|'], ['except', 'except |:'],
+    ['print', 'print(|)'], ['input', 'input("|")'], ['int', 'int(|)'], ['float', 'float(|)'], ['str', 'str(|)'], ['len', 'len(|)'],
+    ['range', 'range(|)'], ['round', 'round(|)'], ['abs', 'abs(|)'], ['min', 'min(|)'], ['max', 'max(|)'], ['sum', 'sum(|)'], ['list', 'list(|)'],
+    ['True', 'True|'], ['False', 'False|'], ['None', 'None|'], ['and', 'and |'], ['or', 'or |'], ['not', 'not |'], ['break', 'break|'],
+    ['continue', 'continue|'], ['pass', 'pass|'], ['global', 'global |'], ['lambda', 'lambda |:']
+  ];
+  const PUNKT = {
+    random: ['randint(|)', 'choice(|)', 'random()|', 'shuffle(|)', 'uniform(|)'],
+    math: ['sqrt(|)', 'pi|', 'floor(|)', 'ceil(|)', 'pow(|)', 'e|'],
+    time: ['sleep(|)', 'time()|'],
+    '': ['append(|)', 'upper()|', 'lower()|', 'strip()|', 'split(|)', 'replace(|)', 'join(|)', 'count(|)', 'index(|)', 'insert(|)',
+      'pop(|)', 'remove(|)', 'sort()|', 'startswith(|)', 'endswith(|)', 'format(|)', 'isdigit()|',
+      'forward(|)', 'backward(|)', 'left(|)', 'right(|)', 'penup()|', 'pendown()|', 'color(|)', 'speed(|)', 'goto(|)', 'circle(|)']
+  };
+  // Anzeige in der Liste: Platzhalter als …, am Wortende ohne (True|, else:|)
+  const anzeige = v => /[^\s("]\|$/.test(v) ? v.replace('|', '') : v.replace('|', '…');
+  function einsetzen(cm, d, c){
+    const i = c.vorlage.indexOf('|'), t = c.vorlage.replace('|', '');
+    cm.replaceRange(t, d.from, d.to, 'complete');
+    const pos = cm.indexFromPos(d.from) + (i < 0 ? t.length : i);
+    cm.setCursor(cm.posFromIndex(pos));
+  }
+  function pyVorschlaege(cm){
+    const cur = cm.getCursor(), zeile = cm.getLine(cur.line), vor = zeile.slice(0, cur.ch);
+    const m = /([A-Za-z_][\w]*)?$/.exec(vor), wort = m[1] || '', von = cur.ch - wort.length;
+    const punkt = /([A-Za-z_]\w*)?\.$/.exec(vor.slice(0, von));
+    let liste = [];
+    const passt = t => t.toLowerCase().startsWith(wort.toLowerCase()) && t !== wort;
+    if (punkt){
+      liste = (PUNKT[punkt[1]] || PUNKT['']).filter(v => passt(v.replace(/[(|].*$/, '')))
+        .map(v => ({text: v.replace('|', ''), displayText: anzeige(v), vorlage: v, hint: einsetzen}));
+    } else {
+      if (wort.length < 2) return null;
+      const seen = new Set();
+      VORSCHLAEGE.forEach(([w, v]) => { if (passt(w)){ seen.add(w); liste.push({text: w, displayText: anzeige(v), vorlage: v, hint: einsetzen}); } });
+      // Namen aus dem eigenen Programm (Variablen, Funktionen)
+      const namen = new Set(cm.getValue().replace(/#.*$/gm, '').replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').match(/[A-Za-z_]\w{2,}/g) || []);
+      [...namen].sort().forEach(n => { if (passt(n) && !seen.has(n)) liste.push({text: n, vorlage: n + '|', hint: einsetzen}); });
+    }
+    if (!liste.length) return null;
+    return {list: liste.slice(0, 30), from: CodeMirror.Pos(cur.line, von), to: cur};
+  }
+  window.PyVorschlaege = {
+    an(ed, eingeschaltet){
+      ed.on('inputRead', (cm, ch) => {
+        if (!eingeschaltet() || cm.state.completionActive || ch.origin !== '+input') return;
+        const t = ch.text.join('');
+        if (!/^[\w.]$/.test(t)) return;
+        const tok = cm.getTokenAt(cm.getCursor());
+        if (/string|comment/.test(tok.type || '')) return;
+        cm.showHint({hint: pyVorschlaege, completeSingle: false, closeCharacters: /[\s()\[\]{};:>,=+\-*\/]/,
+          extraKeys: {Enter: (c, h) => { h.close(); return CodeMirror.Pass; }}});
+      });
+    }
+  };
+})();
+
+</script>
 <script>/* lib/skulpt.min.js */
 (function(){'use strict';var $jscomp=$jscomp||{};$jscomp.scope={};$jscomp.ASSUME_ES5=!1;$jscomp.ASSUME_NO_NATIVE_MAP=!1;$jscomp.ASSUME_NO_NATIVE_SET=!1;$jscomp.SIMPLE_FROUND_POLYFILL=!1;$jscomp.defineProperty=$jscomp.ASSUME_ES5||"function"==typeof Object.defineProperties?Object.defineProperty:function(m,q,a){m!=Array.prototype&&m!=Object.prototype&&(m[q]=a.value)};$jscomp.getGlobal=function(m){return"undefined"!=typeof window&&window===m?m:"undefined"!=typeof global&&null!=global?global:m};$jscomp.global=$jscomp.getGlobal(this);
 $jscomp.polyfill=function(m,q,a,c){if(q){a=$jscomp.global;m=m.split(".");for(c=0;c<m.length-1;c++){var b=m[c];b in a||(a[b]={});a=a[b]}m=m[m.length-1];c=a[m];q=q(c);q!=c&&null!=q&&$jscomp.defineProperty(a,m,{configurable:!0,writable:!0,value:q})}};$jscomp.polyfill("Array.prototype.includes",function(m){return m?m:function(m,a){var c=this;c instanceof String&&(c=String(c));var b=c.length;a=a||0;for(0>a&&(a=Math.max(a+b,0));a<b;a++){var e=c[a];if(e===m||Object.is(e,m))return!0}return!1}},"es7","es3");
@@ -2815,6 +3452,11 @@ else:
  *   }]
  * }
  *
+ * Zahnrad unten rechts im Editor: Große Schrift, Vorschläge beim Tippen, Aufgabe ausblenden
+ * (Editor und Terminal auf ganzer Breite). Gilt pro Gerät für alle geführten Übungen (localStorage pykurs-optionen).
+ * Für die Vorschläge zusätzlich codemirror-hint.css, codemirror-hint.js und pyvorschlaege.js vor dieser Datei einbinden;
+ * fehlen sie, gibt es die Option nicht.
+ *
  * Verglichen wird ohne Groß-/Kleinschreibung, Satzzeichen und doppelte Leerzeichen,
  * ä/ö/ü/ß zählen wie ae/oe/ue/ss. Texte in input("…") gehören nicht zur Ausgabe.
  */
@@ -2927,7 +3569,34 @@ table.k-tab{border-collapse:collapse;font-size:14px;margin:0 0 10px}
 #term .res td.m{font-family:var(--mono);white-space:pre-wrap}
 #term input{font:inherit;color:var(--term-in);background:transparent;border:0;outline:0;padding:0;margin:0;min-width:2ch;width:60%;caret-color:var(--term-in)}
 .k-done{background:var(--ok-bg);border-color:var(--ok)}
+/* Zahnrad mit Optionen (wie im Python-Editor) */
+#kEd{position:relative}
+.k-rad{position:absolute;right:14px;bottom:10px;z-index:8;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--panel2);color:var(--muted);display:grid;place-items:center;cursor:pointer;opacity:.75;padding:0}
+.k-rad:hover,.k-rad[aria-expanded=true]{opacity:1;color:var(--text);border-color:var(--accent)}
+.k-rad svg{width:18px;height:18px}
+.k-opt{position:absolute;right:14px;bottom:48px;z-index:9;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:15px/1.4 system-ui,sans-serif;color:var(--text);display:grid;gap:6px;white-space:nowrap}
+.k-opt[hidden]{display:none}
+.k-opt b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.k-opt label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.k-opt input{width:17px;height:17px;accent-color:var(--accent)}
+.k-gross .CodeMirror,.k-gross #term{font-size:19px}
+.k-gross .CodeMirror-hints{font-size:18px}
+/* Vorschläge beim Tippen */
+.CodeMirror-hints{z-index:30;font:14px/1.5 var(--mono);background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.2);padding:3px 0;max-height:16em}
+.CodeMirror-hint{color:var(--text);padding:1px 12px;border-radius:0}
+li.CodeMirror-hint-active{background:var(--accent);color:#fff}
+[data-theme=dark] li.CodeMirror-hint-active{color:#2e3440}
+/* Aufgabe ausgeblendet: schmale Leiste links, Editor und Terminal auf ganzer Breite */
+.k-auf{display:none;writing-mode:vertical-rl;transform:rotate(180deg);font:600 14px system-ui,sans-serif;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px 0;cursor:pointer;align-items:center;gap:8px;justify-content:flex-start}
+.k-auf:hover{border-color:var(--accent)}
+.k-auf svg{width:16px;height:16px;transform:rotate(180deg)}
+.k-breit .k-wrap{width:100%}
+.k-breit .k-main{grid-template-columns:40px 1fr}
+.k-breit .k-left{display:none}
+.k-breit .k-auf{display:flex}
 @media (max-width:900px){
+  .k-breit .k-auf{writing-mode:horizontal-tb;transform:none;width:100%;padding:8px 14px;margin-bottom:12px}
+  .k-breit .k-auf svg{transform:none}
   body{height:auto} html{height:auto}
   .k-main{display:block}
   .k-right{height:85vh}
@@ -2945,6 +3614,7 @@ table.k-tab{border-collapse:collapse;font-size:14px;margin:0 0 10px}
     <button class="iconbtn" id="themeBtn" aria-label="Hell/Dunkel umschalten"></button>
   </div>
   <div class="k-main">
+    <button class="k-auf" id="kAuf" type="button" title="Aufgabe wieder einblenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>Aufgabe einblenden</button>
     <div class="k-left" id="kLeft"></div>
     <div class="k-right">
       <div class="k-tools">
@@ -2972,6 +3642,43 @@ table.k-tab{border-collapse:collapse;font-size:14px;margin:0 0 10px}
       'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment'
     }
   });
+  /* ---------- Zahnrad: Optionen ----------
+     Pro Gerät unter pykurs-optionen (ohne Seitenpräfix, gilt für alle geführten Übungen), kein Abgleich über PocketBase. */
+  const OPT_KEY = 'pykurs-optionen';
+  let vorschlaegeAn = false;
+  const OPTIONEN = [
+    {id: 'gross', text: 'Große Schrift', setze: v => document.body.classList.toggle('k-gross', v)},
+    {id: 'vorschlaege', text: 'Vorschläge beim Tippen (Tab übernimmt)', nur: !!(window.PyVorschlaege && CodeMirror.prototype.showHint),
+      setze: v => { vorschlaegeAn = v; if (!v && ed.state.completionActive) ed.state.completionActive.close(); }},
+    {id: 'breit', text: 'Aufgabe ausblenden (ganze Breite)', setze: v => document.body.classList.toggle('k-breit', v)}
+  ].filter(x => x.nur !== false);
+  if (window.PyVorschlaege) PyVorschlaege.an(ed, () => vorschlaegeAn);
+  const optWerte = (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+  function setzeOption(id, v){
+    optWerte[id] = v;
+    try { localStorage.setItem(OPT_KEY, JSON.stringify(optWerte)); } catch (e) {}
+    OPTIONEN.find(x => x.id === id).setze(v);
+    const box = document.querySelector(`.k-opt [data-o="${id}"]`); if (box) box.checked = v;
+    ed.refresh();
+  }
+  (function(){
+    const rad = Object.assign(document.createElement('button'), {type: 'button', className: 'k-rad', title: 'Optionen',
+      innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'});
+    rad.setAttribute('aria-label', 'Optionen'); rad.setAttribute('aria-expanded', 'false');
+    const feld = Object.assign(document.createElement('div'), {className: 'k-opt', hidden: true});
+    feld.innerHTML = '<b>Optionen</b>' + OPTIONEN.map(x => `<label><input type="checkbox" data-o="${x.id}"${optWerte[x.id] ? ' checked' : ''}>${x.text}</label>`).join('');
+    $('#kEd').append(rad, feld);
+    const zu = () => { feld.hidden = true; rad.setAttribute('aria-expanded', 'false'); };
+    rad.addEventListener('click', e => { e.stopPropagation(); feld.hidden = !feld.hidden; rad.setAttribute('aria-expanded', String(!feld.hidden)); });
+    feld.addEventListener('change', e => { if (e.target.dataset.o) setzeOption(e.target.dataset.o, e.target.checked); });
+    feld.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', () => { if (!feld.hidden) zu(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
+    $('#kAuf').addEventListener('click', () => setzeOption('breit', false));
+    OPTIONEN.forEach(x => x.setze(!!optWerte[x.id]));
+    ed.refresh();
+  })();
+
   ed.on('keydown', (cm, e) => { if ((e.ctrlKey || e.metaKey) && (e.key === '#' || e.code === 'Backslash')){ e.preventDefault(); cm.toggleComment(); } });
   let saveTimer = null, laden = false;
   function speichereCode(){
