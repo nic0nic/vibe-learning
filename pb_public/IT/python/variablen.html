@@ -57,6 +57,26 @@ Tage
       muss: [{re: /print\(\s*365\s*\)/, text: 'Gib 365 als Zahl aus, also ohne Anführungszeichen.'}]
     },
     {
+      titel: 'Alles in einer Zeile', stufe: 1,
+      wissen: `
+<p>In ein <code>print</code> kannst du mehrere Werte schreiben, getrennt durch ein <b>Komma</b>. Python setzt zwischen die Werte automatisch ein Leerzeichen.</p>
+<pre class="py">
+print("Eine Woche hat", 7, "Tage")
+</pre>
+<p>Text und Zahlen darfst du dabei mischen: Text in Anführungszeichen, Zahlen ohne.</p>`,
+      auftrag: `
+<p>Gib den Satz aus Aufgabe 1 jetzt mit <b>einem einzigen</b> <code>print</code> in einer Zeile aus:</p>
+<pre>
+Ein Jahr hat 365 Tage
+</pre>
+<p>Die 365 bleibt eine <b>Zahl</b>.</p>`,
+      start: `# Nur ein print\n`,
+      tipps: ['Drei Werte, durch Kommas getrennt: ein Text, eine Zahl, ein Text.', 'Die Leerzeichen setzt Python selbst, du brauchst sie nicht in den Anführungszeichen.'],
+      tests: [{ein: [], aus: ['Ein Jahr hat 365 Tage']}],
+      muss: [{re: /print\([^\n]*,\s*365\s*,/, text: 'Schreibe 365 als Zahl zwischen zwei Kommas.'}],
+      nicht: [{re: /print[\s\S]*print/, text: 'Verwende nur ein einziges print.'}]
+    },
+    {
       titel: 'Drei Fehler', stufe: 1,
       wissen: `
 <p>Python ist genau: Schon ein fehlendes Zeichen führt zu einer Fehlermeldung. Typische Fehler bei <code>print</code>:</p>
@@ -108,9 +128,9 @@ print(jahr)
              {re: /print\(\s*alter\s*\)/, text: 'Gib die Variable alter aus: print(alter)'}]
     },
     {
-      titel: 'Mehrere Werte in einer Zeile', stufe: 2,
+      titel: 'Text und Variablen mischen', stufe: 2,
       wissen: `
-<p>In ein <code>print</code> kannst du mehrere Werte schreiben, getrennt durch ein <b>Komma</b>. Python setzt zwischen die Werte automatisch ein Leerzeichen.</p>
+<p>Mit dem <b>Komma</b> im <code>print</code> kannst du auch Text und Variablen mischen. Die Variable steht ohne Anführungszeichen, ausgegeben wird ihr Inhalt.</p>
 <pre class="py">
 tier = "Bello"
 alter = 4
@@ -169,6 +189,26 @@ Hobby: Reiten
       tipps: ['Du brauchst drei Variablen, z. B. <code>name</code>, <code>ort</code> und <code>hobby</code>.', 'Ausgabe z. B. <code>print("Name:", name)</code>'],
       tests: [{ein: ['Anna', 'Augsburg', 'Reiten'], aus: ['Name: Anna', 'Wohnort: Augsburg', 'Hobby: Reiten']},
               {ein: ['Tom', 'Bad Tölz', 'Gitarre spielen'], aus: ['Name: Tom', 'Wohnort: Bad Tölz', 'Hobby: Gitarre spielen']}]
+    },
+    {
+      titel: 'Vor- und Nachname', stufe: 2,
+      wissen: `
+<p>Auch Variablen aus <code>input</code> kannst du mit Kommas in <b>ein</b> <code>print</code> schreiben, so oft du willst:</p>
+<pre class="py">
+stadt = input("Stadt: ")
+land = input("Land: ")
+print("Stadt:", stadt, "Land:", land)
+</pre>`,
+      auftrag: `
+<p>Schreibe ein Programm, das nach dem <b>Vornamen</b> und dem <b>Nachnamen</b> fragt und beides mit <b>einem einzigen</b> <code>print</code> in einer Zeile ausgibt, z. B.:</p>
+<pre>
+Vorname: Anna Nachname: Müller
+</pre>`,
+      start: `# Fragen\n\n\n# Ein print\n`,
+      tipps: ['Zwei Variablen, z. B. <code>vorname</code> und <code>nachname</code>.', 'Im print wechseln sich Text und Variable ab: <code>"Vorname:", vorname, …</code>'],
+      tests: [{ein: ['Anna', 'Müller'], aus: ['Vorname: Anna Nachname: Müller']}, {ein: ['Tom', 'Bauer'], aus: ['Vorname: Tom Nachname: Bauer']}],
+      muss: [{re: /=\s*input\([\s\S]*=\s*input\(/, text: 'Speichere beide Eingaben in Variablen.'}],
+      nicht: [{re: /print[\s\S]*print/, text: 'Verwende nur ein einziges print.'}]
     },
     {
       titel: 'Früher und heute', stufe: 3,
