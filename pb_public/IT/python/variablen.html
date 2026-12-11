@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="de" data-trainer="pyvar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ausgabe, Variablen, Eingabe – vibe learning</title>
+<!--
+  Geführte Übung zu print, Variablen und input (nach der 1. Doppelstunde) mit automatischer Prüfung.
+  Aufgaben stehen unten in PYKURS, die Technik steckt in lib/pykurs.js (Aufbau dort oben beschrieben).
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="lib/codemirror.css">
+<script src="lib/codemirror.min.js"></script>
+<script src="lib/skulpt.min.js"></script>
+<script src="lib/skulpt-stdlib.js"></script>
+</head>
+<body>
+<noscript><p>Bitte JavaScript aktivieren.</p></noscript>
+<script>
+const ENDE_UNVERAENDERT = {re: /print\([^\n]*\ba\s*\)\s*\n\s*print\([^\n]*\bb\s*\)\s*$/, text: 'Lass die beiden print-Zeilen am Ende unverändert stehen.'};
+
+window.PYKURS = {
+  id: 'pyvar',
+  titel: 'Ausgabe, Variablen, Eingabe',
+  logo: 'a=',
+  aufgaben: [
+    {
+      titel: 'Text und Zahl ausgeben', stufe: 1,
+      wissen: `
+<p>Mit <code>print()</code> gibt Python etwas im Terminal aus. Jedes <code>print</code> beginnt eine neue Zeile.</p>
+<pre class="py">
+print("Eine Woche hat")
+print(7)
+print("Tage")
+</pre>
+<ul>
+  <li><b>Text</b> steht in Anführungszeichen: <code>"Tage"</code></li>
+  <li><b>Zahlen</b> stehen ohne Anführungszeichen: <code>7</code></li>
+</ul>`,
+      auftrag: `
+<p>Schreibe ein Programm, das genau diese drei Zeilen ausgibt:</p>
+<pre>
+Ein Jahr hat
+365
+Tage
+</pre>
+<p>Gib die 365 als <b>Zahl</b> aus, nicht als Text.</p>`,
+      start: `# Schreibe hier dein Programm\n`,
+      tipps: ['Du brauchst drei <code>print</code>-Anweisungen untereinander.', 'Die Zahl ohne Anführungszeichen: <code>print(365)</code>'],
+      tests: [{ein: [], aus: ['Ein Jahr hat', '365', 'Tage']}],
+      muss: [{re: /print\(\s*365\s*\)/, text: 'Gib 365 als Zahl aus, also ohne Anführungszeichen.'}]
+    },
+    {
+      titel: 'Drei Fehler', stufe: 1,
+      wissen: `
+<p>Python ist genau: Schon ein fehlendes Zeichen führt zu einer Fehlermeldung. Typische Fehler bei <code>print</code>:</p>
+<ul>
+  <li>Ein Anführungszeichen oder eine Klammer fehlt.</li>
+  <li><code>Print</code> statt <code>print</code>: Python unterscheidet Groß- und Kleinschreibung.</li>
+  <li>Text ohne Anführungszeichen: Python hält ihn dann für den Namen einer Variablen.</li>
+</ul>
+<p>Die Fehlermeldung nennt die <b>Zeile</b>, in der Python nicht weiterkommt.</p>`,
+      auftrag: `
+<p>Im Programm stecken drei Fehler. Verbessere sie, sodass das Programm diese Zeilen ausgibt:</p>
+<pre>
+Guten Morgen
+Heute lernen wir Python.
+Viel Spaß!
+</pre>`,
+      start: `print("Guten Morgen)\nPrint("Heute lernen wir Python.")\nprint(Viel Spaß!)\n`,
+      tipps: ['Führe das Programm aus und lies die Fehlermeldung: Welche Zeile ist gemeint?', 'Zeile 1: ein Anführungszeichen fehlt. Zeile 2: Groß-/Kleinschreibung. Zeile 3: Anführungszeichen fehlen.'],
+      tests: [{ein: [], aus: ['Guten Morgen', 'Heute lernen wir Python.', 'Viel Spaß!']}]
+    },
+    {
+      titel: 'Erste Variablen', stufe: 1,
+      wissen: `
+<p>Eine <b>Variable</b> ist wie eine beschriftete Schublade: Unter einem Namen wird ein Wert gespeichert. Mit <code>=</code> legst du den Wert hinein.</p>
+<pre class="py">
+stadt = "Rom"
+jahr = 2026
+print(stadt)
+print(jahr)
+</pre>
+<ul>
+  <li>Links vom <code>=</code> steht der Name, rechts der Wert.</li>
+  <li>Bei <code>print(stadt)</code> stehen <b>keine</b> Anführungszeichen: Ausgegeben wird der Inhalt der Variablen, nicht das Wort „stadt“.</li>
+  <li>Namen schreibt man klein, ohne Leerzeichen und ohne ä, ö, ü, ß.</li>
+</ul>`,
+      auftrag: `
+<p>Speichere den Namen eines Haustiers in der Variablen <code>tier</code> und sein Alter in der Variablen <code>alter</code>:</p>
+<ul>
+  <li><code>tier</code>: der Text <code>Bello</code></li>
+  <li><code>alter</code>: die Zahl <code>4</code></li>
+</ul>
+<p>Gib danach mit <code>print</code> zuerst <code>tier</code> und dann <code>alter</code> aus.</p>`,
+      start: `# Variablen anlegen\n\n\n# Variablen ausgeben\n`,
+      tipps: ['Text in Anführungszeichen: <code>tier = "Bello"</code>, die Zahl ohne.', 'Ausgabe ohne Anführungszeichen: <code>print(tier)</code>'],
+      tests: [{ein: [], aus: ['Bello', '4']}],
+      muss: [{re: /^\s*tier\s*=/m, text: 'Lege die Variable tier an.'},
+             {re: /^\s*alter\s*=\s*4\s*$/m, text: 'Speichere das Alter als Zahl: alter = 4 (ohne Anführungszeichen).'},
+             {re: /print\(\s*tier\s*\)/, text: 'Gib die Variable tier aus: print(tier)'},
+             {re: /print\(\s*alter\s*\)/, text: 'Gib die Variable alter aus: print(alter)'}]
+    },
+    {
+      titel: 'Mehrere Werte in einer Zeile', stufe: 2,
+      wissen: `
+<p>In ein <code>print</code> kannst du mehrere Werte schreiben, getrennt durch ein <b>Komma</b>. Python setzt zwischen die Werte automatisch ein Leerzeichen.</p>
+<pre class="py">
+tier = "Bello"
+alter = 4
+print("Mein Hund heißt", tier)
+print(tier, "ist", alter, "Jahre alt")
+</pre>`,
+      auftrag: `
+<p>Die Variablen sind schon angelegt. Ergänze zwei <code>print</code>-Anweisungen, die <b>die Variablen verwenden</b> und diese Zeilen ausgeben:</p>
+<pre>
+Ich spiele Minecraft
+Heute 3 Stunden lang
+</pre>`,
+      start: `spiel = "Minecraft"\nstunden = 3\n\n`,
+      tipps: ['Text und Variable mit Komma trennen: <code>print("Ich spiele", spiel)</code>', 'Die Variable kann auch in der Mitte stehen: <code>print("Heute", stunden, …)</code>'],
+      tests: [{ein: [], aus: ['Ich spiele Minecraft', 'Heute 3 Stunden lang']}],
+      muss: [{re: /print\([^\n]*\bspiel\b/, text: 'Verwende die Variable spiel in deiner Ausgabe.'},
+             {re: /print\([^\n]*\bstunden\b/, text: 'Verwende die Variable stunden in deiner Ausgabe.'}]
+    },
+    {
+      titel: 'Begrüßung', stufe: 2,
+      wissen: `
+<p>Mit <code>input()</code> fragt das Programm nach einer Eingabe. Was der Benutzer eintippt, speicherst du in einer Variablen.</p>
+<pre class="py">
+farbe = input("Was ist deine Lieblingsfarbe? ")
+print("Deine Lieblingsfarbe ist", farbe)
+</pre>
+<ul>
+  <li>Der Text in <code>input("…")</code> ist die Frage, die angezeigt wird.</li>
+  <li>Ein Leerzeichen am Ende der Frage sorgt dafür, dass die Antwort nicht direkt am Fragezeichen klebt.</li>
+</ul>`,
+      auftrag: `
+<p>Schreibe ein Programm, das nach dem Namen fragt und dann begrüßt.</p>
+<p>Gibt man <code>Anna</code> ein, lautet die Ausgabe: <code>Hallo Anna</code></p>`,
+      start: `# Frage nach dem Namen\n\n# Begrüße\n`,
+      tipps: ['Speichere die Eingabe: <code>name = input("Wie heißt du? ")</code>', 'Ausgabe mit Komma: <code>print("Hallo", name)</code>'],
+      tests: [{ein: ['Anna'], aus: ['Hallo Anna']}, {ein: ['Ben'], aus: ['Hallo Ben']}, {ein: ['Mia Sophie'], aus: ['Hallo Mia Sophie']}],
+      muss: [{re: /\w\s*=\s*input\(/, text: 'Speichere die Eingabe in einer Variablen.'}]
+    },
+    {
+      titel: 'Steckbrief', stufe: 2,
+      wissen: `
+<p>Ein Programm kann mehrmals nach etwas fragen. Für jede Antwort brauchst du eine <b>eigene Variable</b>, sonst überschreibt die zweite Antwort die erste.</p>
+<pre class="py">
+vorname = input("Vorname: ")
+nachname = input("Nachname: ")
+print(nachname, vorname)
+</pre>`,
+      auftrag: `
+<p>Schreibe ein Programm, das nacheinander nach <b>Name</b>, <b>Wohnort</b> und <b>Hobby</b> fragt und dann einen Steckbrief ausgibt, z. B.:</p>
+<pre>
+Name: Anna
+Wohnort: Augsburg
+Hobby: Reiten
+</pre>`,
+      start: `# Fragen\n\n\n\n# Steckbrief ausgeben\n`,
+      tipps: ['Du brauchst drei Variablen, z. B. <code>name</code>, <code>ort</code> und <code>hobby</code>.', 'Ausgabe z. B. <code>print("Name:", name)</code>'],
+      tests: [{ein: ['Anna', 'Augsburg', 'Reiten'], aus: ['Name: Anna', 'Wohnort: Augsburg', 'Hobby: Reiten']},
+              {ein: ['Tom', 'Bad Tölz', 'Gitarre spielen'], aus: ['Name: Tom', 'Wohnort: Bad Tölz', 'Hobby: Gitarre spielen']}]
+    },
+    {
+      titel: 'Früher und heute', stufe: 3,
+      wissen: `
+<p>Eine Variable kann ihren Wert ändern. Bekommt sie einen neuen Wert, ist der alte <b>weg</b>:</p>
+<pre class="py">
+punkte = 10
+print(punkte)
+punkte = 25
+print(punkte)
+</pre>
+<p>Mit <code>=</code> kannst du auch den Wert einer Variablen in eine andere <b>kopieren</b>. Rechts steht dann kein Text, sondern ein Variablenname:</p>
+<pre class="py">
+original = "Hallo"
+kopie = original
+print(original)
+print(kopie)
+</pre>`,
+      auftrag: `
+<p>Das Programm fragt zweimal nach dem Lieblingsessen und speichert <b>beide Antworten in der Variablen <code>essen</code></b>. Trotzdem soll es am Ende beide ausgeben, z. B.:</p>
+<pre>
+Früher: Pizza
+Heute: Sushi
+</pre>
+<p>Ergänze das Programm. Die beiden <code>input</code>-Zeilen bleiben, wie sie sind.</p>`,
+      start: `essen = input("Was hast du früher am liebsten gegessen? ")\n\nessen = input("Was isst du heute am liebsten? ")\n\nprint("Heute:", essen)\n`,
+      tipps: ['Führe das Programm aus: Nach der zweiten Eingabe ist das frühere Essen nicht mehr in <code>essen</code>.',
+              'Merke dir das frühere Essen in einer zweiten Variablen, <b>bevor</b> <code>essen</code> überschrieben wird, z. B. <code>frueher = essen</code>.'],
+      tests: [{ein: ['Pizza', 'Sushi'], aus: ['Früher: Pizza', 'Heute: Sushi']}, {ein: ['Pommes', 'Lasagne'], aus: ['Früher: Pommes', 'Heute: Lasagne']}],
+      muss: [{re: /^essen\s*=\s*input[\s\S]*^essen\s*=\s*input/m, text: 'Die beiden input-Zeilen bleiben, wie sie sind.'}],
+      nicht: [{re: /^[ \t]*(?!essen\b)\w+\s*=\s*input/m, text: 'Speichere keine Eingabe in einer anderen Variablen als essen.'}]
+    },
+    {
+      titel: 'Tauschen', stufe: 3,
+      wissen: `
+<p>Zwei Variablen sollen ihre Inhalte <b>tauschen</b>. Der erste Gedanke klappt nicht. Probiere das Beispiel aus:</p>
+<pre class="py">
+a = "Apfel"
+b = "Birne"
+a = b
+b = a
+print("a:", a)
+print("b:", b)
+</pre>
+<p>Überlege Zeile für Zeile: Was steht nach jeder Zeile in <code>a</code> und in <code>b</code>? Warum ist der Apfel am Ende verschwunden?</p>`,
+      auftrag: `
+<p>Das Programm liest zwei Wörter in <code>a</code> und <code>b</code> ein. Ergänze es so, dass <code>a</code> und <code>b</code> danach ihre Inhalte <b>getauscht</b> haben.</p>
+<p>Gibt man <code>Apfel</code> und <code>Birne</code> ein, lautet die Ausgabe:</p>
+<pre>
+a: Birne
+b: Apfel
+</pre>
+<p>Die beiden <code>print</code>-Zeilen am Ende bleiben unverändert.</p>`,
+      start: `a = input("Erstes Wort: ")\nb = input("Zweites Wort: ")\n\n# Tausche hier die Inhalte von a und b\n\n\nprint("a:", a)\nprint("b:", b)\n`,
+      tipps: ['Stell dir zwei volle Gläser vor, eines mit Saft, eines mit Milch. Wie tauschst du die Inhalte, ohne etwas zu verschütten?',
+              'Du brauchst ein drittes, leeres Glas: eine <b>Hilfsvariable</b>, z. B. <code>merker</code>.',
+              'Zuerst <code>merker = a</code>. Jetzt darf <code>a</code> überschrieben werden …'],
+      tests: [{ein: ['Apfel', 'Birne'], aus: ['a: Birne', 'b: Apfel']}, {ein: ['Hund', 'Katze'], aus: ['a: Katze', 'b: Hund']},
+              {ein: ['7', '12'], aus: ['a: 12', 'b: 7']}, {ein: ['links', 'rechts'], aus: ['a: rechts', 'b: links']}],
+      muss: [ENDE_UNVERAENDERT],
+      nicht: [{re: /^\s*\w+\s*,\s*\w+\s*=/m, text: 'Tausche mit einer Hilfsvariablen und nicht mit a, b = b, a.'}]
+    }
+  ]
+};
+</script>
+<script src="lib/pykurs.js"></script>
+</body>
+</html>
