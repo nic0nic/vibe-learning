@@ -1190,13 +1190,24 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
 .schalter{display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;user-select:none}
 .schalter input{width:17px;height:17px;accent-color:var(--accent)}
 input[type=range]{accent-color:var(--accent);width:110px}
-.schutz{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:13.5px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-left:5px solid #a3be8c;border-radius:10px;background:var(--panel)}
-.schutz details{font-size:13.5px}
-.schutz summary{cursor:pointer;color:var(--accent-text,var(--accent));font-weight:600}
-.schutz details p{margin:6px 0;max-width:820px}
+.ecke{position:fixed;right:14px;bottom:10px;z-index:40;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11.5px;color:var(--muted);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:10px}
+.ecke .i{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font:italic 700 12px Georgia,serif;cursor:help}
+.ecke .text{cursor:help}
+.ecke .link{background:none;border:0;padding:0;font:inherit;color:var(--accent-text,var(--accent));text-decoration:underline;cursor:pointer}
+.tipp{position:absolute;right:0;bottom:100%;width:min(380px,calc(100vw - 28px));padding-bottom:8px;display:none}
+.tipp>div{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:4px 14px;font-size:13px;line-height:1.45}
+.tipp p{margin:8px 0}
+.tipp kbd,.tasten kbd{font:600 11.5px var(--mono);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel2)}
+.mit-tipp{position:relative}
+.mit-tipp:hover .tipp,.mit-tipp:focus-within .tipp{display:block}
+.tasten .tipp{right:auto;left:0;top:100%;bottom:auto;padding:8px 0 0}
+.tasten table{border-collapse:collapse;margin:6px 0}
+.tasten td{padding:2px 8px 2px 0;vertical-align:top}
+.tasten td:first-child{white-space:nowrap}
+.karte.aktiv::after{content:"";position:absolute;inset:-6px;border:2px dashed var(--accent);border-radius:13px;pointer-events:none}
 .meldung{font-size:13px;color:var(--muted);min-height:18px;margin:-4px 0 6px}
 .meldung.warn{color:var(--err)}
-#raster{--b:170px;display:flex;flex-wrap:wrap;gap:18px;align-content:flex-start;padding:8px 4px 40px;min-height:50vh}
+#raster{--b:170px;display:flex;flex-wrap:wrap;gap:18px;align-content:flex-start;padding:8px 4px 90px;min-height:50vh}
 .karte{width:var(--b);border-radius:10px;padding:6px 6px 4px;cursor:grab;position:relative;border:2px solid transparent;user-select:none}
 .karte:hover{background:var(--panel)}
 .karte.gewaehlt{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent)}
@@ -1234,29 +1245,30 @@ body.datei-drueber #leer{border-color:var(--accent);color:var(--accent)}
       <button class="btn" id="rueck" type="button" title="Rückgängig (Strg+Z)" disabled>↶</button>
       <button class="btn" id="vor" type="button" title="Wiederholen (Strg+Y)" disabled>↷</button>
       <span class="trenn"></span>
-      <button class="btn" data-aktion="links" type="button" title="Auswahl eine Stelle nach vorne" disabled>◀</button>
-      <button class="btn" data-aktion="rechts" type="button" title="Auswahl eine Stelle nach hinten" disabled>▶</button>
-      <button class="btn" data-aktion="dreheL" type="button" title="Gegen den Uhrzeigersinn drehen" disabled>⟲ drehen</button>
-      <button class="btn" data-aktion="dreheR" type="button" title="Im Uhrzeigersinn drehen" disabled>⟳ drehen</button>
-      <button class="btn" data-aktion="doppelt" type="button" title="Auswahl verdoppeln" disabled>Verdoppeln</button>
+      <button class="btn" data-aktion="links" type="button" title="Auswahl eine Stelle nach vorne (Strg+←)" disabled>◀</button>
+      <button class="btn" data-aktion="rechts" type="button" title="Auswahl eine Stelle nach hinten (Strg+→)" disabled>▶</button>
+      <button class="btn" data-aktion="dreheL" type="button" title="Gegen den Uhrzeigersinn drehen (F)" disabled>⟲ drehen</button>
+      <button class="btn" data-aktion="dreheR" type="button" title="Im Uhrzeigersinn drehen (R)" disabled>⟳ drehen</button>
+      <button class="btn" data-aktion="doppelt" type="button" title="Auswahl verdoppeln (D)" disabled>Verdoppeln</button>
       <button class="btn" data-aktion="loeschen" type="button" title="Auswahl löschen (Entf)" disabled>🗑 Löschen</button>
       <span class="trenn"></span>
       <button class="btn" id="alle" type="button" title="Alles auswählen (Strg+A)">Alle auswählen</button>
       <button class="btn" id="leeren" type="button" title="Alles entfernen (rückgängig möglich)">Neu</button>
-      <label class="status">Größe <input type="range" id="zoom" min="90" max="340" value="170"></label>
+      <label class="status" title="Größe der Vorschau (+ / −)">Größe <input type="range" id="zoom" min="90" max="340" step="10" value="170"></label>
+      <span class="status mit-tipp tasten" tabindex="0">⌨ Tastenkürzel
+        <span class="tipp"><div><table>
+          <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>andere Seite wählen (mit <kbd>Umschalt</kbd>: dazunehmen)</td></tr>
+          <tr><td><kbd>Strg</kbd>+Pfeile</td><td>Auswahl verschieben</td></tr>
+          <tr><td><kbd>F</kbd> / <kbd>R</kbd></td><td>gegen / im Uhrzeigersinn drehen</td></tr>
+          <tr><td><kbd>D</kbd></td><td>verdoppeln</td></tr>
+          <tr><td><kbd>Entf</kbd></td><td>löschen</td></tr>
+          <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>Vorschau größer / kleiner</td></tr>
+          <tr><td><kbd>Strg</kbd>+<kbd>V</kbd></td><td>Bild (oder kopierte Datei) einfügen</td></tr>
+          <tr><td><kbd>Strg</kbd>+<kbd>A</kbd></td><td>alles auswählen, <kbd>Esc</kbd> nichts</td></tr>
+          <tr><td><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>rückgängig / wiederholen</td></tr>
+        </table></div></span></span>
       <span class="status" id="status"></span>
     </div>
-  </div>
-
-  <div class="schutz">
-    <span>🔒 <b>Alles bleibt auf deinem Gerät:</b> Die Dateien werden nur in deinem Browser verarbeitet und nirgends hochgeladen.</span>
-    <button class="btn" id="alsHtml" type="button" style="padding:3px 10px;font-size:13px">PDF-Anordnen als HTML herunterladen</button>
-    <details>
-      <summary>Wieso gibt es diese Option?</summary>
-      <p>In PDFs sind oftmals <b>sensible Informationen</b> gespeichert: Name, Adresse, Geburtsdatum, Zeugnisnoten, Unterschriften – und in den versteckten Metadaten oft noch mehr (Verfasser, Programm, Datum der Bearbeitung).</p>
-      <p>Wenn man PDFs auf eine Webseite hochlädt, weiß man nicht immer, was mit den Dokumenten passiert: Werden sie auf einem Server gespeichert, ausgewertet oder weitergegeben? Daher kann es vorteilhaft sein, ein solches Werkzeug <b>lokal auszuführen</b>.</p>
-      <p>Die HTML-Datei enthält das komplette Programm. Sie läuft per Doppelklick im Browser, auch ganz ohne Internet – zum Ausprobieren einfach das WLAN ausschalten.</p>
-    </details>
   </div>
 
   <div class="meldung" id="meldung"></div>
@@ -1269,6 +1281,19 @@ body.datei-drueber #leer{border-color:var(--accent);color:var(--accent)}
   <div id="raster" aria-label="Seiten"></div>
 </div>
 <div id="marke" hidden></div>
+<div class="ecke">
+  <span class="mit-tipp" tabindex="0" style="display:flex;flex-direction:column;align-items:center">
+    <span class="i" aria-hidden="true">i</span>
+    <span class="text">Alles bleibt auf deinem Gerät</span>
+    <span class="tipp" role="tooltip"><div>
+      <p>🔒 <b>Alles bleibt auf deinem Gerät:</b> Die Dateien werden nur in deinem Browser verarbeitet und nirgends hochgeladen.</p>
+      <p><b>Wieso gibt es den Download?</b> In PDFs sind oftmals sensible Informationen gespeichert: Name, Adresse, Geburtsdatum, Zeugnisnoten, Unterschriften – und in den versteckten Metadaten oft noch mehr (Verfasser, Programm, Datum der Bearbeitung).</p>
+      <p>Wenn man PDFs auf eine Webseite hochlädt, weiß man nicht immer, was mit den Dokumenten passiert: Werden sie auf einem Server gespeichert, ausgewertet oder weitergegeben? Daher kann es vorteilhaft sein, ein solches Werkzeug lokal auszuführen.</p>
+      <p>Die heruntergeladene HTML-Datei enthält das komplette Programm und läuft per Doppelklick, auch ganz ohne Internet.</p>
+    </div></span>
+  </span>
+  <button class="link" id="alsHtml" type="button">PDF-Anordnen herunterladen</button>
+</div>
 
 <script>
 (function(){
@@ -1295,7 +1320,7 @@ const FARBEN = ['#5e81ac', '#bf616a', '#5e8a45', '#d08770', '#8a5f84', '#3b7f8c'
 const dateien = new Map();   // id → {id, name, art: pdf|bild, typ, bytes, doc | bitmap, anzahl, farbe, vorschau: Map(seite → Promise<canvas>)}
 let seiten = [];             // Reihenfolge der neuen PDF: {id, d: Datei-id, i: Seite (ab 0), r: Drehung in Grad}
 let auswahl = new Set();     // ids aus seiten
-let anker = null;            // für Umschalt+Klick
+let aktiv = null;            // id einer Seite der aktiven Karte (Pfeiltasten, Umschalt+Klick)
 let nId = 1, farbNr = 0;
 const verlauf = [], zukunft = [];
 
@@ -1310,6 +1335,7 @@ function einheiten() {
   return e;
 }
 const gewaehlt = e => e.every(s => auswahl.has(s.id));
+const aktivK = () => einheiten().findIndex(e => e.some(s => s.id === aktiv));
 function stelleInSeiten(k) { const es = einheiten(); return k >= es.length ? seiten.length : seiten.indexOf(es[k][0]); }
 
 // ---------- Rückgängig ----------
@@ -1353,6 +1379,7 @@ async function laden(liste, pos) {
   if (pos == null || pos > seiten.length) pos = seiten.length;
   seiten.splice(pos, 0, ...neu);
   auswahl = new Set(neu.map(s => s.id));
+  aktiv = neu[0].id;
   zeichnen();
 }
 
@@ -1418,7 +1445,11 @@ function zeichnen() {
 }
 function markieren() {
   const es = einheiten();
-  raster.querySelectorAll('.karte').forEach(k => k.classList.toggle('gewaehlt', gewaehlt(es[+k.dataset.k])));
+  raster.querySelectorAll('.karte').forEach(k => {
+    const e = es[+k.dataset.k];
+    k.classList.toggle('gewaehlt', gewaehlt(e));
+    k.classList.toggle('aktiv', e.some(s => s.id === aktiv));
+  });
   const n = seiten.filter(s => auswahl.has(s.id)).length;
   const dz = new Set(seiten.map(s => s.d)).size;
   $('#leer').hidden = seiten.length > 0;
@@ -1462,25 +1493,85 @@ function drehen(g) {
 raster.addEventListener('click', e => {
   const karte = e.target.closest('.karte');
   if (!karte) { auswahl.clear(); markieren(); return; }
-  const es = einheiten(), k = +karte.dataset.k, ids = es[k].map(s => s.id), strg = e.ctrlKey || e.metaKey;
-  if (e.shiftKey && anker != null && anker < es.length) {
+  const es = einheiten(), k = +karte.dataset.k, ids = es[k].map(s => s.id), strg = e.ctrlKey || e.metaKey, a = aktivK();
+  if (e.shiftKey && a >= 0) {
     if (!strg) auswahl.clear();
-    es.slice(Math.min(anker, k), Math.max(anker, k) + 1).flat().forEach(s => auswahl.add(s.id));
+    es.slice(Math.min(a, k), Math.max(a, k) + 1).flat().forEach(s => auswahl.add(s.id));
   } else if (strg) {
     const an = gewaehlt(es[k]);
     ids.forEach(i => an ? auswahl.delete(i) : auswahl.add(i));
-    anker = k;
-  } else { auswahl = new Set(ids); anker = k; }
+    aktiv = ids[0];
+  } else { auswahl = new Set(ids); aktiv = ids[0]; }
   markieren();
 });
+// Nachbarkarte für Pfeiltasten: links/rechts in der Reihenfolge, oben/unten in der Zeile darüber/darunter
+function nachbar(k, taste) {
+  const karten = [...raster.querySelectorAll('.karte')];
+  if (!karten.length) return -1;
+  if (k < 0) return 0;
+  if (taste === 'ArrowLeft') return Math.max(0, k - 1);
+  if (taste === 'ArrowRight') return Math.min(karten.length - 1, k + 1);
+  const r = karten[k].getBoundingClientRect(), mitte = r.left + r.width / 2, runter = taste === 'ArrowDown';
+  const andere = karten.map((c, i) => ({i, r: c.getBoundingClientRect()})).filter(o => runter ? o.r.top > r.top + 5 : o.r.top < r.top - 5);
+  if (!andere.length) return k;
+  const zeile = runter ? Math.min(...andere.map(o => o.r.top)) : Math.max(...andere.map(o => o.r.top));
+  let best = k, abst = Infinity;
+  for (const o of andere) if (Math.abs(o.r.top - zeile) < 5) { const d = Math.abs(o.r.left + o.r.width / 2 - mitte); if (d < abst) { abst = d; best = o.i; } }
+  return best;
+}
+function zeigen(k) { const c = raster.querySelectorAll('.karte')[k]; if (c) c.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
+function pfeil(e) {
+  const es = einheiten();
+  if (!es.length) return;
+  if (e.ctrlKey || e.metaKey) {                 // Auswahl verschieben
+    if (!auswahl.size) { const a = aktivK(); if (a < 0) return; auswahl = new Set(es[a].map(s => s.id)); }
+    const idx = es.map((x, k) => gewaehlt(x) ? k : -1).filter(k => k >= 0);
+    if (!idx.length) return;
+    const erste = idx[0], letzte = idx[idx.length - 1];
+    if (e.key === 'ArrowLeft') AKTION.links();
+    else if (e.key === 'ArrowRight') AKTION.rechts();
+    else if (e.key === 'ArrowUp') { const z = nachbar(erste, 'ArrowUp'); if (z !== erste) verschieben(z); }
+    else { const z = nachbar(letzte, 'ArrowDown'); if (z !== letzte) verschieben(z + 1); }
+    markieren();
+    zeigen(einheiten().findIndex(gewaehlt));
+    return;
+  }
+  const k = nachbar(aktivK(), e.key), ids = es[k].map(s => s.id);
+  if (e.shiftKey) ids.forEach(i => auswahl.add(i)); else auswahl = new Set(ids);
+  aktiv = ids[0];
+  markieren(); zeigen(k);
+}
+function zoomen(schritt) { const z = $('#zoom'); z.value = +z.value + schritt * 20; z.oninput(); }
 document.addEventListener('keydown', e => {
-  if (e.target.matches('input[type=text], input:not([type]), textarea')) return;
-  const strg = e.ctrlKey || e.metaKey, t = e.key.toLowerCase();
+  if (e.target.matches && e.target.matches('input:not([type=checkbox]), textarea, select')) return;
+  const strg = e.ctrlKey || e.metaKey, t = e.key.toLowerCase(), ohne = !strg && !e.altKey;
   if ((e.key === 'Delete' || e.key === 'Backspace') && auswahl.size) { e.preventDefault(); AKTION.loeschen(); }
+  else if (e.key.startsWith('Arrow') && !e.altKey) { e.preventDefault(); pfeil(e); }
+  else if (ohne && t === 'f') { e.preventDefault(); drehen(-90); }
+  else if (ohne && t === 'r') { e.preventDefault(); drehen(90); }
+  else if (ohne && t === 'd') { e.preventDefault(); if (auswahl.size) AKTION.doppelt(); }
+  else if (ohne && (e.key === '+' || e.key === '=')) { e.preventDefault(); zoomen(1); }
+  else if (ohne && (e.key === '-' || e.key === '−')) { e.preventDefault(); zoomen(-1); }
   else if (strg && t === 'a') { e.preventDefault(); auswahl = new Set(seiten.map(s => s.id)); markieren(); }
   else if (strg && t === 'z' && !e.shiftKey) { e.preventDefault(); rueck(); }
   else if (strg && (t === 'y' || (t === 'z' && e.shiftKey))) { e.preventDefault(); wieder(); }
   else if (e.key === 'Escape') { auswahl.clear(); markieren(); }
+});
+
+// ---------- Einfügen aus der Zwischenablage (Strg+V): Bilder und kopierte Dateien ----------
+let nEingefuegt = 1;
+document.addEventListener('paste', e => {
+  if (e.target.matches && e.target.matches('input:not([type=checkbox]), textarea')) return;
+  const cd = e.clipboardData;
+  let files = cd ? [...cd.files] : [];
+  if (!files.length && cd) files = [...cd.items].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
+  if (!files.length) { melden('In der Zwischenablage ist kein Bild und keine Datei.', true); return; }
+  e.preventDefault();
+  files = files.map(f => /^image\//.test(f.type) && (!f.name || /^image\.\w+$/i.test(f.name))
+    ? new File([f], 'Eingefügt ' + nEingefuegt++ + '.' + (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg'), {type: f.type}) : f);
+  const es = einheiten();
+  let l = -1; es.forEach((x, k) => { if (gewaehlt(x)) l = k; });
+  laden(files, l >= 0 ? stelleInSeiten(l + 1) : null);
 });
 
 // ---------- Ziehen und Ablegen (Seiten im Raster und Dateien vom Rechner) ----------
@@ -1489,7 +1580,7 @@ raster.addEventListener('dragstart', e => {
   const karte = e.target.closest && e.target.closest('.karte');
   if (!karte) return;
   const es = einheiten(), k = +karte.dataset.k;
-  if (!gewaehlt(es[k])) { auswahl = new Set(es[k].map(s => s.id)); anker = k; markieren(); }
+  if (!gewaehlt(es[k])) { auswahl = new Set(es[k].map(s => s.id)); aktiv = es[k][0].id; markieren(); }
   ziehen = true;
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', 'pdf-anordnen');
@@ -1646,8 +1737,8 @@ async function alsHtml() {
 const oeffnen = () => $('#datei').click();
 $('#waehlen').onclick = oeffnen; $('#waehlen2').onclick = oeffnen;
 $('#datei').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) laden(f); };
-$('#ganz').onchange = () => { anker = null; zeichnen(); };
-$('#zoom').oninput = e => raster.style.setProperty('--b', e.target.value + 'px');
+$('#ganz').onchange = () => zeichnen();
+$('#zoom').oninput = () => raster.style.setProperty('--b', $('#zoom').value + 'px');
 $('#rueck').onclick = rueck; $('#vor').onclick = wieder;
 $$('[data-aktion]').forEach(b => { b.onclick = () => AKTION[b.dataset.aktion](); });
 $('#alle').onclick = () => { auswahl = new Set(seiten.map(s => s.id)); markieren(); };
