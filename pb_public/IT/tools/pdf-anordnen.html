@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="de" data-trainer="pdfanordnen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF anordnen – vibe learning</title>
+<!--
+  PDF anordnen (ähnlich wie pdfarranger, aber im Browser): PDF-Dateien und Bilder öffnen oder hineinziehen,
+  Seiten bzw. ganze Dateien per Ziehen und Ablegen sortieren, drehen, verdoppeln, löschen, als neue PDF speichern.
+  Alles läuft im Browser, nichts wird hochgeladen oder gespeichert. Vorschau: lib/pdf.min.js (pdf.js 3, Worker
+  als Text eingebettet), Zusammenbauen: lib/pdf-lib.min.js (Lizenzen: lib/LIZENZEN.md).
+  „Als HTML herunterladen“ baut im Browser dieselbe Einzeldatei wie werkzeuge/einzeldateien.py.
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="struktogramm.css">
+<script src="lib/pdf.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script type="application/json" data-einbetten="lib/pdf.worker.min.js"></script>
+<style>
+[hidden]{display:none!important}
+.werkzeug{position:sticky;top:0;z-index:20;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.werkzeug .bar{margin-bottom:6px}
+.werkzeug .reihe{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13.5px}
+.werkzeug .reihe .btn{padding:5px 10px;font-size:13px}
+.trenn{width:1px;align-self:stretch;background:var(--border);margin:0 2px}
+.status{color:var(--muted);font-size:13px}
+#name{width:210px}
+.schalter{display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;user-select:none}
+.schalter input{width:17px;height:17px;accent-color:var(--accent)}
+input[type=range]{accent-color:var(--accent);width:110px}
+.schutz{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:13.5px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-left:5px solid #a3be8c;border-radius:10px;background:var(--panel)}
+.schutz details{font-size:13.5px}
+.schutz summary{cursor:pointer;color:var(--accent-text,var(--accent));font-weight:600}
+.schutz details p{margin:6px 0;max-width:820px}
+.meldung{font-size:13px;color:var(--muted);min-height:18px;margin:-4px 0 6px}
+.meldung.warn{color:var(--err)}
+#raster{--b:170px;display:flex;flex-wrap:wrap;gap:18px;align-content:flex-start;padding:8px 4px 40px;min-height:50vh}
+.karte{width:var(--b);border-radius:10px;padding:6px 6px 4px;cursor:grab;position:relative;border:2px solid transparent;user-select:none}
+.karte:hover{background:var(--panel)}
+.karte.gewaehlt{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent)}
+.karte.zieht{opacity:.35}
+.karte .bild{height:var(--b);display:flex;align-items:center;justify-content:center}
+.karte canvas{max-width:100%;max-height:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);border-bottom:4px solid var(--farbe)}
+.karte canvas.laedt{width:70%;aspect-ratio:210/297;height:auto;background:var(--panel2)}
+.karte.stapel canvas{box-shadow:0 1px 4px rgba(0,0,0,.35),5px 5px 0 -1px var(--panel2),5px 5px 0 0 var(--border),10px 10px 0 -1px var(--panel2),10px 10px 0 0 var(--border)}
+.karte .unter{font-size:12px;line-height:1.3;margin-top:7px;text-align:center;overflow:hidden}
+.karte .unter b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.karte .unter span{color:var(--muted)}
+.karte .nr{position:absolute;top:2px;left:2px;z-index:1;min-width:22px;padding:1px 6px;border-radius:9px;background:var(--farbe);color:#fff;font:700 11.5px/1.5 system-ui,sans-serif;text-align:center}
+.karte .fehler{color:var(--err);font-size:12px;text-align:center}
+#marke{position:fixed;width:4px;border-radius:2px;background:var(--accent);pointer-events:none;z-index:30;box-shadow:0 0 0 2px var(--bg)}
+#leer{border:3px dashed var(--border);border-radius:16px;padding:48px 20px;text-align:center;color:var(--muted);margin:10px 0}
+#leer b{display:block;font-size:20px;color:var(--text);margin-bottom:8px}
+#leer .btn{margin-top:14px}
+body.datei-drueber #leer{border-color:var(--accent);color:var(--accent)}
+.arbeitet{cursor:progress}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="werkzeug">
+    <div class="bar">
+      <div class="brand">PDF<span>-Anordnen</span></div>
+      <button class="btn haupt" id="waehlen" type="button" title="Dateien auswählen (auch mehrere)">📂 Dateien auswählen</button>
+      <input type="file" id="datei" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+      <label class="schalter" title="Ganze Dateien sortieren statt einzelner Seiten"><input type="checkbox" id="ganz"> Dateien komplett lassen</label>
+      <span class="spacer"></span>
+      <input class="feld" id="name" value="Dokument.pdf" aria-label="Dateiname der neuen PDF" spellcheck="false">
+      <button class="btn haupt" id="speichern" type="button" disabled>⬇ PDF speichern</button>
+    </div>
+    <div class="reihe">
+      <button class="btn" id="rueck" type="button" title="Rückgängig (Strg+Z)" disabled>↶</button>
+      <button class="btn" id="vor" type="button" title="Wiederholen (Strg+Y)" disabled>↷</button>
+      <span class="trenn"></span>
+      <button class="btn" data-aktion="links" type="button" title="Auswahl eine Stelle nach vorne" disabled>◀</button>
+      <button class="btn" data-aktion="rechts" type="button" title="Auswahl eine Stelle nach hinten" disabled>▶</button>
+      <button class="btn" data-aktion="dreheL" type="button" title="Gegen den Uhrzeigersinn drehen" disabled>⟲ drehen</button>
+      <button class="btn" data-aktion="dreheR" type="button" title="Im Uhrzeigersinn drehen" disabled>⟳ drehen</button>
+      <button class="btn" data-aktion="doppelt" type="button" title="Auswahl verdoppeln" disabled>Verdoppeln</button>
+      <button class="btn" data-aktion="loeschen" type="button" title="Auswahl löschen (Entf)" disabled>🗑 Löschen</button>
+      <span class="trenn"></span>
+      <button class="btn" id="alle" type="button" title="Alles auswählen (Strg+A)">Alle auswählen</button>
+      <button class="btn" id="leeren" type="button" title="Alles entfernen (rückgängig möglich)">Neu</button>
+      <label class="status">Größe <input type="range" id="zoom" min="90" max="340" value="170"></label>
+      <span class="status" id="status"></span>
+    </div>
+  </div>
+
+  <div class="schutz">
+    <span>🔒 <b>Alles bleibt auf deinem Gerät:</b> Die Dateien werden nur in deinem Browser verarbeitet und nirgends hochgeladen.</span>
+    <button class="btn" id="alsHtml" type="button" style="padding:3px 10px;font-size:13px">PDF-Anordnen als HTML herunterladen</button>
+    <details>
+      <summary>Wieso gibt es diese Option?</summary>
+      <p>In PDFs sind oftmals <b>sensible Informationen</b> gespeichert: Name, Adresse, Geburtsdatum, Zeugnisnoten, Unterschriften – und in den versteckten Metadaten oft noch mehr (Verfasser, Programm, Datum der Bearbeitung).</p>
+      <p>Wenn man PDFs auf eine Webseite hochlädt, weiß man nicht immer, was mit den Dokumenten passiert: Werden sie auf einem Server gespeichert, ausgewertet oder weitergegeben? Daher kann es vorteilhaft sein, ein solches Werkzeug <b>lokal auszuführen</b>.</p>
+      <p>Die HTML-Datei enthält das komplette Programm. Sie läuft per Doppelklick im Browser, auch ganz ohne Internet – zum Ausprobieren einfach das WLAN ausschalten.</p>
+    </details>
+  </div>
+
+  <div class="meldung" id="meldung"></div>
+  <div id="leer">
+    <b>PDF-Dateien hierher ziehen</b>
+    z. B. Deckblatt.pdf, Anschreiben.pdf, Lebenslauf.pdf und Anlagen.pdf – auch Bilder (JPG, PNG) gehen.<br>
+    Weitere Dateien lassen sich später einfach zwischen die vorhandenen Seiten ziehen.<br>
+    <button class="btn haupt" id="waehlen2" type="button">📂 Dateien auswählen</button>
+  </div>
+  <div id="raster" aria-label="Seiten"></div>
+</div>
+<div id="marke" hidden></div>
+
+<script>
+(function(){
+'use strict';
+// Quelltext der Seite, bevor das Skript etwas verändert: Grundlage für „Als HTML herunterladen“
+const QUELLE = '<!doctype html>\n' + document.documentElement.outerHTML.replace(/^(<html[^>]*?) data-theme="[^"]*"/, '$1');
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const pdfjs = window.pdfjsLib, PL = window.PDFLib;
+const raster = $('#raster'), marke = $('#marke');
+
+// pdf.js-Worker: eingebettet (Einzeldatei) als Blob, sonst Datei neben der Seite
+(function () {
+  const el = document.querySelector('script[data-einbetten="lib/pdf.worker.min.js"]');
+  const text = el && el.textContent.trim();
+  if (text) {
+    try { pdfjs.GlobalWorkerOptions.workerPort = new Worker(URL.createObjectURL(new Blob([JSON.parse(text)], {type: 'text/javascript'}))); return; }
+    catch (e) { /* weiter mit Datei */ }
+  }
+  pdfjs.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+})();
+
+const FARBEN = ['#5e81ac', '#bf616a', '#5e8a45', '#d08770', '#8a5f84', '#3b7f8c', '#b0892f', '#4c566a'];
+const dateien = new Map();   // id → {id, name, art: pdf|bild, typ, bytes, doc | bitmap, anzahl, farbe, vorschau: Map(seite → Promise<canvas>)}
+let seiten = [];             // Reihenfolge der neuen PDF: {id, d: Datei-id, i: Seite (ab 0), r: Drehung in Grad}
+let auswahl = new Set();     // ids aus seiten
+let anker = null;            // für Umschalt+Klick
+let nId = 1, farbNr = 0;
+const verlauf = [], zukunft = [];
+
+function melden(text, warn) { const m = $('#meldung'); m.textContent = text || ''; m.classList.toggle('warn', !!warn); }
+const ganz = () => $('#ganz').checked;
+
+// Einheiten der Anzeige: einzelne Seiten oder (Dateien komplett) zusammenhängende Seiten derselben Datei
+function einheiten() {
+  if (!ganz()) return seiten.map(s => [s]);
+  const e = [];
+  for (const s of seiten) { const l = e[e.length - 1]; if (l && l[0].d === s.d) l.push(s); else e.push([s]); }
+  return e;
+}
+const gewaehlt = e => e.every(s => auswahl.has(s.id));
+function stelleInSeiten(k) { const es = einheiten(); return k >= es.length ? seiten.length : seiten.indexOf(es[k][0]); }
+
+// ---------- Rückgängig ----------
+const stand = () => seiten.map(s => ({...s}));
+function merken() { verlauf.push(stand()); if (verlauf.length > 200) verlauf.shift(); zukunft.length = 0; }
+function rueck() { if (!verlauf.length) return; zukunft.push(stand()); seiten = verlauf.pop(); auswahl.clear(); zeichnen(); }
+function wieder() { if (!zukunft.length) return; verlauf.push(stand()); seiten = zukunft.pop(); auswahl.clear(); zeichnen(); }
+
+// ---------- Dateien laden ----------
+async function laden(liste, pos) {
+  const neu = [];
+  document.body.classList.add('arbeitet');
+  for (const f of liste) {
+    const istPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+    const istBild = /^image\/(png|jpeg|gif|webp|bmp)$/.test(f.type);
+    if (!istPdf && !istBild) { melden(f.name + ': keine PDF-Datei und kein Bild – übersprungen.', true); continue; }
+    melden(f.name + ' wird geöffnet …');
+    const d = {id: 'd' + nId++, name: f.name, art: istPdf ? 'pdf' : 'bild', typ: f.type, vorschau: new Map(), farbe: FARBEN[farbNr++ % FARBEN.length]};
+    try {
+      d.bytes = new Uint8Array(await f.arrayBuffer());
+      if (istPdf) {
+        const task = pdfjs.getDocument({data: d.bytes.slice(), isEvalSupported: false});
+        task.onPassword = (weiter, grund) => {
+          const pw = prompt(f.name + (grund === 2 ? ': Das Passwort stimmt nicht. Noch einmal:' : ' ist mit einem Passwort geschützt. Passwort:'));
+          if (pw === null) task.destroy(); else weiter(pw);
+        };
+        d.doc = await task.promise;
+        d.anzahl = d.doc.numPages;
+      } else {
+        d.bitmap = await createImageBitmap(f);
+        d.anzahl = 1;
+      }
+    } catch (e) { melden(f.name + ' lässt sich nicht öffnen' + (e && e.message ? ' (' + e.message + ').' : '.'), true); continue; }
+    dateien.set(d.id, d);
+    for (let i = 0; i < d.anzahl; i++) neu.push({id: 's' + nId++, d: d.id, i, r: 0});
+    melden('');
+  }
+  document.body.classList.remove('arbeitet');
+  if (!neu.length) return;
+  merken();
+  if (pos == null || pos > seiten.length) pos = seiten.length;
+  seiten.splice(pos, 0, ...neu);
+  auswahl = new Set(neu.map(s => s.id));
+  zeichnen();
+}
+
+// ---------- Vorschaubilder (eins nach dem anderen) ----------
+let kette = Promise.resolve();
+function inReihe(fn) { const p = kette.then(fn); kette = p.catch(() => {}); return p; }
+const LANG = Math.min(640, Math.round(340 * (window.devicePixelRatio || 1)));
+function basis(d, i) {
+  if (!d.vorschau.has(i)) d.vorschau.set(i, inReihe(async () => {
+    const c = document.createElement('canvas');
+    if (d.art === 'bild') {
+      const f = Math.min(1, LANG / Math.max(d.bitmap.width, d.bitmap.height));
+      c.width = Math.max(1, Math.round(d.bitmap.width * f)); c.height = Math.max(1, Math.round(d.bitmap.height * f));
+      c.getContext('2d').drawImage(d.bitmap, 0, 0, c.width, c.height);
+      return c;
+    }
+    const p = await d.doc.getPage(i + 1);
+    const v1 = p.getViewport({scale: 1});
+    const v = p.getViewport({scale: LANG / Math.max(v1.width, v1.height)});
+    c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await p.render({canvasContext: x, viewport: v}).promise;
+    p.cleanup();
+    return c;
+  }));
+  return d.vorschau.get(i);
+}
+async function vorschau(s, c) {
+  let b;
+  try { b = await basis(dateien.get(s.d), s.i); }
+  catch (e) { c.replaceWith(Object.assign(document.createElement('div'), {className: 'fehler', textContent: 'Vorschau fehlt'})); return; }
+  const r = ((s.r % 360) + 360) % 360, quer = r % 180 !== 0;
+  c.width = quer ? b.height : b.width; c.height = quer ? b.width : b.height;
+  const x = c.getContext('2d');
+  x.translate(c.width / 2, c.height / 2); x.rotate(r * Math.PI / 180); x.drawImage(b, -b.width / 2, -b.height / 2);
+  c.classList.remove('laedt');
+}
+
+// ---------- Anzeige ----------
+function zeichnen() {
+  raster.textContent = '';
+  const es = einheiten();
+  es.forEach((e, k) => {
+    const s = e[0], d = dateien.get(s.d);
+    const karte = document.createElement('div');
+    karte.className = 'karte' + (e.length > 1 ? ' stapel' : '');
+    karte.draggable = true;
+    karte.dataset.k = k;
+    karte.style.setProperty('--farbe', d.farbe);
+    karte.title = d.name;
+    const nr = Object.assign(document.createElement('span'), {className: 'nr', textContent: k + 1});
+    const bild = Object.assign(document.createElement('div'), {className: 'bild'});
+    const c = Object.assign(document.createElement('canvas'), {className: 'laedt', width: 21, height: 29.7});
+    bild.append(c);
+    const unter = Object.assign(document.createElement('div'), {className: 'unter'});
+    if (ganz()) unter.innerHTML = '<b>' + esc(d.name) + '</b><span>' + e.length + (e.length === 1 ? ' Seite' : ' Seiten') + (e.length < d.anzahl ? ' von ' + d.anzahl : '') + '</span>';
+    else unter.innerHTML = '<b>' + esc(d.name) + '</b><span>' + (d.art === 'bild' ? 'Bild' : 'Seite ' + (s.i + 1) + ' von ' + d.anzahl) + (s.r ? ' · ' + s.r + '°' : '') + '</span>';
+    karte.append(nr, bild, unter);
+    raster.append(karte);
+    vorschau(s, c);
+  });
+  markieren();
+}
+function markieren() {
+  const es = einheiten();
+  raster.querySelectorAll('.karte').forEach(k => k.classList.toggle('gewaehlt', gewaehlt(es[+k.dataset.k])));
+  const n = seiten.filter(s => auswahl.has(s.id)).length;
+  const dz = new Set(seiten.map(s => s.d)).size;
+  $('#leer').hidden = seiten.length > 0;
+  $('#status').textContent = seiten.length ? seiten.length + (seiten.length === 1 ? ' Seite' : ' Seiten') + ' aus ' + dz + (dz === 1 ? ' Datei' : ' Dateien') + (n ? ' · ' + n + ' ausgewählt' : '') : '';
+  $$('[data-aktion]').forEach(b => { b.disabled = !n; });
+  $('#speichern').disabled = !seiten.length;
+  $('#rueck').disabled = !verlauf.length; $('#vor').disabled = !zukunft.length;
+}
+
+// ---------- Bearbeiten ----------
+function verschieben(k) {           // ausgewählte Einheiten vor Einheit k setzen
+  const es = einheiten(), gew = es.filter(gewaehlt);
+  if (!gew.length) return;
+  const neu = [...es.slice(0, k).filter(e => !gew.includes(e)), ...gew, ...es.slice(k).filter(e => !gew.includes(e))].flat();
+  if (neu.every((s, i) => s === seiten[i])) return;
+  merken(); seiten = neu; zeichnen();
+}
+const AKTION = {
+  links() { const es = einheiten(), f = es.findIndex(gewaehlt); if (f > 0) verschieben(f - 1); },
+  rechts() { const es = einheiten(); let l = -1; es.forEach((e, k) => { if (gewaehlt(e)) l = k; }); if (l >= 0 && l < es.length - 1) verschieben(l + 2); },
+  dreheL() { drehen(-90); }, dreheR() { drehen(90); },
+  doppelt() {
+    merken();
+    const neu = [], kopien = [];
+    for (const e of einheiten()) {
+      neu.push(...e);
+      if (gewaehlt(e)) for (const s of e) { const c = {...s, id: 's' + nId++}; neu.push(c); kopien.push(c.id); }
+    }
+    seiten = neu; auswahl = new Set(kopien); zeichnen();
+  },
+  loeschen() { if (!auswahl.size) return; merken(); seiten = seiten.filter(s => !auswahl.has(s.id)); auswahl.clear(); zeichnen(); }
+};
+function drehen(g) {
+  if (!auswahl.size) return;
+  merken();
+  seiten = seiten.map(s => auswahl.has(s.id) ? {...s, r: (s.r + g + 360) % 360} : s);
+  zeichnen();
+}
+
+// ---------- Auswählen ----------
+raster.addEventListener('click', e => {
+  const karte = e.target.closest('.karte');
+  if (!karte) { auswahl.clear(); markieren(); return; }
+  const es = einheiten(), k = +karte.dataset.k, ids = es[k].map(s => s.id), strg = e.ctrlKey || e.metaKey;
+  if (e.shiftKey && anker != null && anker < es.length) {
+    if (!strg) auswahl.clear();
+    es.slice(Math.min(anker, k), Math.max(anker, k) + 1).flat().forEach(s => auswahl.add(s.id));
+  } else if (strg) {
+    const an = gewaehlt(es[k]);
+    ids.forEach(i => an ? auswahl.delete(i) : auswahl.add(i));
+    anker = k;
+  } else { auswahl = new Set(ids); anker = k; }
+  markieren();
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input[type=text], input:not([type]), textarea')) return;
+  const strg = e.ctrlKey || e.metaKey, t = e.key.toLowerCase();
+  if ((e.key === 'Delete' || e.key === 'Backspace') && auswahl.size) { e.preventDefault(); AKTION.loeschen(); }
+  else if (strg && t === 'a') { e.preventDefault(); auswahl = new Set(seiten.map(s => s.id)); markieren(); }
+  else if (strg && t === 'z' && !e.shiftKey) { e.preventDefault(); rueck(); }
+  else if (strg && (t === 'y' || (t === 'z' && e.shiftKey))) { e.preventDefault(); wieder(); }
+  else if (e.key === 'Escape') { auswahl.clear(); markieren(); }
+});
+
+// ---------- Ziehen und Ablegen (Seiten im Raster und Dateien vom Rechner) ----------
+let ziehen = false, stelle = 0;
+raster.addEventListener('dragstart', e => {
+  const karte = e.target.closest && e.target.closest('.karte');
+  if (!karte) return;
+  const es = einheiten(), k = +karte.dataset.k;
+  if (!gewaehlt(es[k])) { auswahl = new Set(es[k].map(s => s.id)); anker = k; markieren(); }
+  ziehen = true;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', 'pdf-anordnen');
+  requestAnimationFrame(() => ziehen && raster.querySelectorAll('.karte.gewaehlt').forEach(x => x.classList.add('zieht')));
+});
+function markeAus() { marke.hidden = true; document.body.classList.remove('datei-drueber'); }
+function fertig() { ziehen = false; markeAus(); raster.querySelectorAll('.zieht').forEach(x => x.classList.remove('zieht')); }
+document.addEventListener('dragend', fertig);
+// Einfügestelle: nächstgelegene Karte (dieselbe Zeile zählt vor), davor oder dahinter je nach Hälfte
+function stelleSuchen(x, y) {
+  const karten = [...raster.querySelectorAll('.karte')];
+  const r0 = raster.getBoundingClientRect();
+  if (!karten.length) { marke.hidden = true; return 0; }
+  if (y < r0.top - 10 || y > r0.bottom + 10) { marke.hidden = true; return karten.length; }
+  let best = null, bestAbst = Infinity;
+  for (const k of karten) {
+    const r = k.getBoundingClientRect();
+    const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+    const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+    const abst = dy * 1000 + dx;
+    if (abst < bestAbst) { bestAbst = abst; best = {k, r}; }
+  }
+  const davor = x < best.r.left + best.r.width / 2;
+  Object.assign(marke.style, {left: (davor ? best.r.left - 11 : best.r.right + 7) + 'px', top: best.r.top + 'px', height: best.r.height + 'px'});
+  marke.hidden = false;
+  return +best.k.dataset.k + (davor ? 0 : 1);
+}
+document.addEventListener('dragover', e => {
+  const mitDateien = [...e.dataTransfer.types].includes('Files');
+  if (!ziehen && !mitDateien) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = ziehen ? 'move' : 'copy';
+  document.body.classList.toggle('datei-drueber', mitDateien);
+  stelle = stelleSuchen(e.clientX, e.clientY);
+});
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) markeAus(); });
+document.addEventListener('drop', e => {
+  if (!ziehen && !(e.dataTransfer && e.dataTransfer.files.length)) return;
+  e.preventDefault();
+  const k = stelle, intern = ziehen;
+  fertig();
+  if (intern) verschieben(k);
+  else laden([...e.dataTransfer.files], stelleInSeiten(k));
+});
+
+// ---------- Speichern ----------
+const A4 = [595.28, 841.89];
+function herunterladen(blob, name) {
+  const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(blob), download: name});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const alsBytes = (c, typ, q) => new Promise(ok => c.toBlob(b => ok(b.arrayBuffer()), typ, q));
+async function bildSeite(out, cache, d, s) {          // Bild auf eine A4-Seite (hoch oder quer), eingepasst
+  if (!cache.has(d.id)) {
+    const c = document.createElement('canvas'); c.width = d.bitmap.width; c.height = d.bitmap.height;
+    c.getContext('2d').drawImage(d.bitmap, 0, 0);
+    const jpg = d.typ === 'image/jpeg';
+    cache.set(d.id, jpg ? await out.embedJpg(await alsBytes(c, 'image/jpeg', 0.92)) : await out.embedPng(await alsBytes(c, 'image/png')));
+  }
+  const bild = cache.get(d.id), quer = bild.width > bild.height;
+  const [w, h] = quer ? [A4[1], A4[0]] : A4, f = Math.min(w / bild.width, h / bild.height);
+  const p = out.addPage([w, h]);
+  p.drawImage(bild, {x: (w - bild.width * f) / 2, y: (h - bild.height * f) / 2, width: bild.width * f, height: bild.height * f});
+  p.setRotation(PL.degrees(s.r));
+}
+async function gerenderteSeite(out, d, s) {          // geschützte PDF: Seite als Bild (150 dpi) übernehmen
+  const p = await d.doc.getPage(s.i + 1);
+  const v1 = p.getViewport({scale: 1}), v = p.getViewport({scale: 150 / 72});
+  const c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  await p.render({canvasContext: x, viewport: v}).promise;
+  const bild = await out.embedJpg(await alsBytes(c, 'image/jpeg', 0.9));
+  const seite = out.addPage([v1.width, v1.height]);
+  seite.drawImage(bild, {x: 0, y: 0, width: v1.width, height: v1.height});
+  seite.setRotation(PL.degrees(s.r));
+}
+async function speichern() {
+  if (!seiten.length) return;
+  let name = $('#name').value.trim().replace(/[\\/:*?"<>|]/g, '_') || 'Dokument.pdf';
+  if (!/\.pdf$/i.test(name)) name += '.pdf';
+  $('#speichern').disabled = true; document.body.classList.add('arbeitet');
+  melden('Die PDF wird zusammengestellt …');
+  try {
+    const out = await PL.PDFDocument.create();
+    const quellen = new Map(), geschuetzt = new Set(), bilder = new Map();
+    for (const d of new Set(seiten.map(s => s.d))) {
+      const dat = dateien.get(d);
+      if (dat.art !== 'pdf') continue;
+      try { quellen.set(d, await PL.PDFDocument.load(dat.bytes, {updateMetadata: false})); }
+      catch (e) { quellen.set(d, null); geschuetzt.add(dat.name); }
+    }
+    // Jede Seite einer Quelle einmal in einem Aufruf kopieren (gemeinsame Schriften nur einmal), doppelte einzeln
+    const kopiert = new Map();   // seiten-id → PDFPage
+    for (const [d, q] of quellen) {
+      if (!q) continue;
+      const erste = new Map(), weitere = [];
+      for (const s of seiten) if (s.d === d) { if (erste.has(s.i)) weitere.push(s); else erste.set(s.i, s); }
+      const ps = await out.copyPages(q, [...erste.keys()]);
+      [...erste.values()].forEach((s, n) => kopiert.set(s.id, ps[n]));
+      for (const s of weitere) kopiert.set(s.id, (await out.copyPages(q, [s.i]))[0]);
+    }
+    for (const s of seiten) {
+      const d = dateien.get(s.d);
+      if (kopiert.has(s.id)) {
+        const p = out.addPage(kopiert.get(s.id));
+        p.setRotation(PL.degrees((p.getRotation().angle + s.r + 360) % 360));
+      } else if (d.art === 'bild') await bildSeite(out, bilder, d, s);
+      else await gerenderteSeite(out, d, s);
+    }
+    out.setTitle(name.replace(/\.pdf$/i, ''));
+    out.setCreator('PDF anordnen (vibe learning)'); out.setProducer('PDF anordnen (vibe learning)');
+    herunterladen(new Blob([await out.save()], {type: 'application/pdf'}), name);
+    melden(geschuetzt.size
+      ? 'Gespeichert. Hinweis: ' + [...geschuetzt].join(', ') + ' ist geschützt – diese Seiten wurden als Bild übernommen (Text nicht mehr markierbar).'
+      : 'Gespeichert: ' + name + ' (' + seiten.length + (seiten.length === 1 ? ' Seite).' : ' Seiten).'), geschuetzt.size > 0);
+  } catch (e) {
+    melden('Die PDF ließ sich nicht erstellen: ' + (e && e.message || e), true);
+  } finally { $('#speichern').disabled = !seiten.length; document.body.classList.remove('arbeitet'); }
+}
+
+// ---------- Als HTML herunterladen (wie werkzeuge/einzeldateien.py) ----------
+async function alsHtml() {
+  let html = QUELLE;
+  try {
+    if (!window.PF_EINZELDATEI) {
+      const muster = /<script\s+src="([^"]+)"\s*>\s*<\/script>|<link\s+rel="stylesheet"\s+href="([^"]+)"\s*\/?>|<script\s+type="application\/json"\s+data-einbetten="([^"]+)"\s*>\s*<\/script>/g;
+      const extern = u => /^[a-z]+:|^\/\//i.test(u);
+      const urls = new Set();
+      html.replace(muster, (m, a, b, c) => { urls.add(a || b || c); return m; });
+      const texte = new Map();
+      await Promise.all([...urls].filter(u => !extern(u)).map(async u => {
+        const r = await fetch(new URL(u, location.href));
+        if (!r.ok) throw new Error(u);
+        texte.set(u, await r.text());
+      }));
+      html = html.replace(muster, (m, a, b, c) => {
+        const u = a || b || c, t = texte.get(u);
+        if (t == null) return '';
+        if (c) return '<script type="application/json" data-einbetten="' + u + '">' + JSON.stringify(t).replace(/</g, '\\u003c') + '<\/script>';
+        if (a) return '<script>/* ' + u + ' */\n' + t.replace(/<\/script/gi, '<\\/script') + '\n<\/script>';
+        return '<style>/* ' + u + ' */\n' + t.replace(/<\/style/gi, '<\\/style') + '\n</style>';
+      });
+      html = html.replace('<head>', () => '<head>\n<script>window.PF_EINZELDATEI = true;<\/script>');
+    }
+    herunterladen(new Blob([html], {type: 'text/html'}), 'pdf-anordnen.html');
+    melden('pdf-anordnen.html heruntergeladen – per Doppelklick öffnen, läuft auch ohne Internet.');
+  } catch (e) {
+    melden('Die HTML-Datei ließ sich hier nicht zusammenstellen. Das geht auf der Webseite oder in der heruntergeladenen Datei.', true);
+  }
+}
+
+// ---------- Knöpfe ----------
+const oeffnen = () => $('#datei').click();
+$('#waehlen').onclick = oeffnen; $('#waehlen2').onclick = oeffnen;
+$('#datei').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) laden(f); };
+$('#ganz').onchange = () => { anker = null; zeichnen(); };
+$('#zoom').oninput = e => raster.style.setProperty('--b', e.target.value + 'px');
+$('#rueck').onclick = rueck; $('#vor').onclick = wieder;
+$$('[data-aktion]').forEach(b => { b.onclick = () => AKTION[b.dataset.aktion](); });
+$('#alle').onclick = () => { auswahl = new Set(seiten.map(s => s.id)); markieren(); };
+$('#leeren').onclick = () => { if (!seiten.length) return; merken(); seiten = []; auswahl.clear(); zeichnen(); };
+$('#speichern').onclick = speichern;
+$('#alsHtml').onclick = alsHtml;
+if (!pdfjs || !PL) melden('Die PDF-Bibliotheken fehlen (lib/pdf.min.js, lib/pdf-lib.min.js).', true);
+markieren();
+})();
+</script>
+</body>
+</html>
