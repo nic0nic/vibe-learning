@@ -1205,6 +1205,11 @@ input[type=range]{accent-color:var(--accent);width:110px}
 .optionen>summary::-webkit-details-marker{display:none}
 .optionen .panel{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:300px;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 .optionen .panel .klein{color:var(--muted);font-size:12px}
+.optionen .kopf{display:flex;align-items:center;gap:6px}
+.optionen .mit-tipp{position:static}
+.optionen .tipp{left:8px;right:8px;width:auto;bottom:auto;padding:4px 0 0;z-index:5}
+.info-i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font:italic 700 10.5px Georgia,serif;cursor:help;flex:none}
+.mit-tipp:hover .info-i,.mit-tipp:focus .info-i{border-color:var(--accent);color:var(--accent)}
 .tasten .tipp{right:auto;left:0;top:100%;bottom:auto;padding:8px 0 0}
 .tasten table{border-collapse:collapse;margin:6px 0}
 .tasten td{padding:2px 8px 2px 0;vertical-align:top}
@@ -1274,15 +1279,15 @@ body.datei-drueber #leer{border-color:var(--accent);color:var(--accent)}
         </table></div></span></span>
       <details class="optionen"><summary class="btn">⚙ Optionen</summary>
         <div class="panel">
-          <b>Bilder einfügen als</b>
+          <span class="kopf"><b>Bilder einfügen als</b>
+            <span class="mit-tipp" tabindex="0" aria-label="Erklärung"><span class="info-i">i</span><span class="tipp" role="tooltip"><div><p>„Seite so groß wie das Bild“: Die Seite hat genau die Form des Bildes. Bilder größer als A4 werden verkleinert.</p><p>Bei A4 wird das Bild eingepasst (hoch oder quer), der Rest der Seite bleibt weiß.</p></div></span></span></span>
           <select class="feld" id="bildModus">
             <option value="bild" selected>Seite so groß wie das Bild</option>
             <option value="a4rand">A4 mit 1 cm Rand</option>
             <option value="a4">A4 randlos</option>
           </select>
-          <span class="klein">Bei A4 wird das Bild eingepasst (hoch oder quer), der Rest der Seite bleibt weiß. Bilder größer als A4 werden verkleinert.</span>
-          <b style="margin-top:6px">Dokumenteigenschaften (Metadaten)</b>
-          <span class="klein">Sieht der Empfänger z. B. unter „Eigenschaften“. Viele Programme zeigen den Titel statt des Dateinamens. Verfasser und Programm der Original-PDFs werden nie übernommen.</span>
+          <span class="kopf" style="margin-top:6px"><b>Dokumenteigenschaften</b>
+            <span class="mit-tipp" tabindex="0" aria-label="Erklärung"><span class="info-i">i</span><span class="tipp" role="tooltip"><div><p>Die Metadaten sieht der Empfänger z. B. unter „Eigenschaften“. Viele Programme zeigen den Titel statt des Dateinamens.</p><p>Leere Felder werden nicht eingetragen. Verfasser und Programm der Original-PDFs werden nie übernommen.</p></div></span></span></span>
           <input class="feld" id="mTitel" placeholder="Titel (leer: Dateiname)" aria-label="Titel">
           <input class="feld" id="mVerfasser" placeholder="Verfasser (z. B. dein Name)" aria-label="Verfasser">
           <input class="feld" id="mBetreff" placeholder="Betreff" aria-label="Betreff">
