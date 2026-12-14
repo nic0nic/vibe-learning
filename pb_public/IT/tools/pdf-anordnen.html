@@ -44,6 +44,11 @@ input[type=range]{accent-color:var(--accent);width:110px}
 .tipp kbd,.tasten kbd{font:600 11.5px var(--mono);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel2)}
 .mit-tipp{position:relative}
 .mit-tipp:hover .tipp,.mit-tipp:focus-within .tipp{display:block}
+.optionen{position:relative}
+.optionen>summary{list-style:none;padding:5px 10px;font-size:13px}
+.optionen>summary::-webkit-details-marker{display:none}
+.optionen .panel{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:300px;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.optionen .panel .klein{color:var(--muted);font-size:12px}
 .tasten .tipp{right:auto;left:0;top:100%;bottom:auto;padding:8px 0 0}
 .tasten table{border-collapse:collapse;margin:6px 0}
 .tasten td{padding:2px 8px 2px 0;vertical-align:top}
@@ -111,6 +116,17 @@ body.datei-drueber #leer{border-color:var(--accent);color:var(--accent)}
           <tr><td><kbd>Strg</kbd>+<kbd>A</kbd></td><td>alles auswählen, <kbd>Esc</kbd> nichts</td></tr>
           <tr><td><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>rückgängig / wiederholen</td></tr>
         </table></div></span></span>
+      <details class="optionen"><summary class="btn">⚙ Optionen</summary>
+        <div class="panel">
+          <b>Bilder einfügen als</b>
+          <select class="feld" id="bildModus">
+            <option value="bild" selected>Seite so groß wie das Bild</option>
+            <option value="a4rand">A4 mit 1 cm Rand</option>
+            <option value="a4">A4 randlos</option>
+          </select>
+          <span class="klein">Bei A4 wird das Bild eingepasst (hoch oder quer), der Rest der Seite bleibt weiß. Bilder größer als A4 werden verkleinert.</span>
+        </div>
+      </details>
       <span class="status" id="status"></span>
     </div>
   </div>
@@ -230,14 +246,26 @@ async function laden(liste, pos) {
 // ---------- Vorschaubilder (eins nach dem anderen) ----------
 let kette = Promise.resolve();
 function inReihe(fn) { const p = kette.then(fn); kette = p.catch(() => {}); return p; }
+const A4 = [595.28, 841.89], RAND = 72 / 2.54;   // pt, 1 cm
+// Seite für ein Bild (w × h Pixel) in pt: Seitengröße pw × ph, Bild bei x/y (von oben links) in bw × bh
+function bildLayout(w, h) {
+  const modus = $('#bildModus').value, quer = w > h, [pw, ph] = quer ? [A4[1], A4[0]] : A4;
+  if (modus === 'bild') {             // 96 dpi, höchstens A4
+    const f = Math.min(0.75, pw / w, ph / h);
+    return {pw: w * f, ph: h * f, x: 0, y: 0, bw: w * f, bh: h * f};
+  }
+  const rand = modus === 'a4rand' ? RAND : 0, f = Math.min((pw - 2 * rand) / w, (ph - 2 * rand) / h);
+  return {pw, ph, x: (pw - w * f) / 2, y: (ph - h * f) / 2, bw: w * f, bh: h * f};
+}
 const LANG = Math.min(640, Math.round(340 * (window.devicePixelRatio || 1)));
 function basis(d, i) {
   if (!d.vorschau.has(i)) d.vorschau.set(i, inReihe(async () => {
     const c = document.createElement('canvas');
     if (d.art === 'bild') {
-      const f = Math.min(1, LANG / Math.max(d.bitmap.width, d.bitmap.height));
-      c.width = Math.max(1, Math.round(d.bitmap.width * f)); c.height = Math.max(1, Math.round(d.bitmap.height * f));
-      c.getContext('2d').drawImage(d.bitmap, 0, 0, c.width, c.height);
+      const L = bildLayout(d.bitmap.width, d.bitmap.height), k = LANG / Math.max(L.pw, L.ph);
+      c.width = Math.max(1, Math.round(L.pw * k)); c.height = Math.max(1, Math.round(L.ph * k));
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(d.bitmap, L.x * k, L.y * k, L.bw * k, L.bh * k);
       return c;
     }
     const p = await d.doc.getPage(i + 1);
@@ -471,24 +499,22 @@ document.addEventListener('drop', e => {
 });
 
 // ---------- Speichern ----------
-const A4 = [595.28, 841.89];
 function herunterladen(blob, name) {
   const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(blob), download: name});
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 const alsBytes = (c, typ, q) => new Promise(ok => c.toBlob(b => ok(b.arrayBuffer()), typ, q));
-async function bildSeite(out, cache, d, s) {          // Bild auf eine A4-Seite (hoch oder quer), eingepasst
+async function bildSeite(out, cache, d, s) {          // Bild als eigene Seite, Größe nach Optionen (bildLayout)
   if (!cache.has(d.id)) {
     const c = document.createElement('canvas'); c.width = d.bitmap.width; c.height = d.bitmap.height;
     c.getContext('2d').drawImage(d.bitmap, 0, 0);
     const jpg = d.typ === 'image/jpeg';
     cache.set(d.id, jpg ? await out.embedJpg(await alsBytes(c, 'image/jpeg', 0.92)) : await out.embedPng(await alsBytes(c, 'image/png')));
   }
-  const bild = cache.get(d.id), quer = bild.width > bild.height;
-  const [w, h] = quer ? [A4[1], A4[0]] : A4, f = Math.min(w / bild.width, h / bild.height);
-  const p = out.addPage([w, h]);
-  p.drawImage(bild, {x: (w - bild.width * f) / 2, y: (h - bild.height * f) / 2, width: bild.width * f, height: bild.height * f});
+  const bild = cache.get(d.id), L = bildLayout(bild.width, bild.height);
+  const p = out.addPage([L.pw, L.ph]);
+  p.drawImage(bild, {x: L.x, y: L.ph - L.y - L.bh, width: L.bw, height: L.bh});
   p.setRotation(PL.degrees(s.r));
 }
 async function gerenderteSeite(out, d, s) {          // geschützte PDF: Seite als Bild (150 dpi) übernehmen
@@ -582,6 +608,8 @@ const oeffnen = () => $('#datei').click();
 $('#waehlen').onclick = oeffnen; $('#waehlen2').onclick = oeffnen;
 $('#datei').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) laden(f); };
 $('#ganz').onchange = () => zeichnen();
+$('#bildModus').onchange = () => { for (const d of dateien.values()) if (d.art === 'bild') d.vorschau.clear(); zeichnen(); };
+document.addEventListener('click', e => { const o = $('.optionen'); if (o.open && !o.contains(e.target)) o.open = false; });
 $('#zoom').oninput = () => raster.style.setProperty('--b', $('#zoom').value + 'px');
 $('#rueck').onclick = rueck; $('#vor').onclick = wieder;
 $$('[data-aktion]').forEach(b => { b.onclick = () => AKTION[b.dataset.aktion](); });
