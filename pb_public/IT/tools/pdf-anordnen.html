@@ -125,6 +125,13 @@ body.datei-drueber #leer{border-color:var(--accent);color:var(--accent)}
             <option value="a4">A4 randlos</option>
           </select>
           <span class="klein">Bei A4 wird das Bild eingepasst (hoch oder quer), der Rest der Seite bleibt weiß. Bilder größer als A4 werden verkleinert.</span>
+          <b style="margin-top:6px">Dokumenteigenschaften (Metadaten)</b>
+          <span class="klein">Sieht der Empfänger z. B. unter „Eigenschaften“. Viele Programme zeigen den Titel statt des Dateinamens. Verfasser und Programm der Original-PDFs werden nie übernommen.</span>
+          <input class="feld" id="mTitel" placeholder="Titel (leer: Dateiname)" aria-label="Titel">
+          <input class="feld" id="mVerfasser" placeholder="Verfasser (z. B. dein Name)" aria-label="Verfasser">
+          <input class="feld" id="mBetreff" placeholder="Betreff" aria-label="Betreff">
+          <input class="feld" id="mStich" placeholder="Stichwörter, mit Komma getrennt" aria-label="Stichwörter">
+          <label class="klein" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="mProgramm"> Programmname eintragen („PDF anordnen“)</label>
         </div>
       </details>
       <span class="status" id="status"></span>
@@ -535,7 +542,7 @@ async function speichern() {
   $('#speichern').disabled = true; document.body.classList.add('arbeitet');
   melden('Die PDF wird zusammengestellt …');
   try {
-    const out = await PL.PDFDocument.create();
+    const out = await PL.PDFDocument.create({updateMetadata: false});   // ohne Programmname von pdf-lib
     const quellen = new Map(), geschuetzt = new Set(), bilder = new Map();
     for (const d of new Set(seiten.map(s => s.d))) {
       const dat = dateien.get(d);
@@ -561,8 +568,13 @@ async function speichern() {
       } else if (d.art === 'bild') await bildSeite(out, bilder, d, s);
       else await gerenderteSeite(out, d, s);
     }
-    out.setTitle(name.replace(/\.pdf$/i, ''));
-    out.setCreator('PDF anordnen (vibe learning)'); out.setProducer('PDF anordnen (vibe learning)');
+    const wert = id => $(id).value.trim(), jetzt = new Date();
+    out.setTitle(wert('#mTitel') || name.replace(/\.pdf$/i, ''), {showInWindowTitleBar: true});
+    if (wert('#mVerfasser')) out.setAuthor(wert('#mVerfasser'));
+    if (wert('#mBetreff')) out.setSubject(wert('#mBetreff'));
+    if (wert('#mStich')) out.setKeywords([wert('#mStich').split(',').map(w => w.trim()).filter(Boolean).join(', ')]);
+    if ($('#mProgramm').checked) { out.setCreator('PDF anordnen'); out.setProducer('PDF anordnen'); }
+    out.setCreationDate(jetzt); out.setModificationDate(jetzt);
     herunterladen(new Blob([await out.save()], {type: 'application/pdf'}), name);
     melden(geschuetzt.size
       ? 'Gespeichert. Hinweis: ' + [...geschuetzt].join(', ') + ' ist geschützt – diese Seiten wurden als Bild übernommen (Text nicht mehr markierbar).'
@@ -609,6 +621,11 @@ $('#waehlen').onclick = oeffnen; $('#waehlen2').onclick = oeffnen;
 $('#datei').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) laden(f); };
 $('#ganz').onchange = () => zeichnen();
 $('#bildModus').onchange = () => { for (const d of dateien.values()) if (d.art === 'bild') d.vorschau.clear(); zeichnen(); };
+$('.optionen').addEventListener('toggle', () => {     // Feld nicht über den rechten Fensterrand hinaus
+  const p = $('.optionen .panel'); p.style.left = '';
+  const ueber = p.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
+  if (ueber > 0) p.style.left = -ueber + 'px';
+});
 document.addEventListener('click', e => { const o = $('.optionen'); if (o.open && !o.contains(e.target)) o.open = false; });
 $('#zoom').oninput = () => raster.style.setProperty('--b', $('#zoom').value + 'px');
 $('#rueck').onclick = rueck; $('#vor').onclick = wieder;
