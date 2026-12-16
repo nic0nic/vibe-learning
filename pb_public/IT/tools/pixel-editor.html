@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="de" data-trainer="pixeleditor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel-Editor – vibe learning</title>
+<!--
+  Pixel-Editor mit Ebenen, Aufbau wie GIMP: Werkzeugkasten und Werkzeugeinstellungen links, Bild in der Mitte,
+  Vorschau, Farbpalette und Ebenen rechts. Alles läuft im Browser; der aktuelle Entwurf wird im Browser gespeichert
+  (localStorage pixel-doc, eigene Farben pixel-farben). Speichern als PNG (vergrößert) oder als Projekt (.pixel.json mit Ebenen).
+  Bild intern: doc.ebenen[0] ist die unterste Ebene, jede Ebene hat ein ImageData (img) und eine Leinwand (cv) zum Zeichnen.
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="struktogramm.css">
+<style>
+[hidden]{display:none!important}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden;min-height:0}
+.app{flex:1;min-height:0;display:flex;flex-direction:column;font-size:13.5px}
+/* Menüleiste */
+.menue{display:flex;align-items:center;gap:2px;padding:4px 10px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.menue .brand{font-size:17px;margin-right:10px}
+.mn{position:relative}
+.mn>button{background:none;border:0;color:var(--text);font:600 13.5px system-ui,sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer}
+.mn>button:hover,.mn.offen>button{background:var(--panel2)}
+.mn-liste{display:none;position:absolute;left:0;top:100%;z-index:70;min-width:250px;white-space:nowrap;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.25);padding:5px}
+.mn.offen .mn-liste{display:block}
+.mn-liste button{display:flex;width:100%;justify-content:space-between;gap:20px;background:none;border:0;color:var(--text);font:13.5px system-ui,sans-serif;padding:6px 10px;border-radius:6px;cursor:pointer;text-align:left}
+.mn-liste button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.mn-liste button:disabled{opacity:.45;cursor:default}
+.mn-liste kbd{font:12px var(--mono);color:var(--muted)}
+.mn-liste hr{border:0;border-top:1px solid var(--border);margin:4px 6px}
+.menue .rechts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.menue .btn{padding:4px 10px;font-size:13px}
+#docName{width:150px;padding:4px 8px;font-size:13px}
+/* Arbeitsfläche */
+.mitte{flex:1;min-height:0;display:flex}
+.dock{background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.dock.links{width:196px;border-right:1px solid var(--border);flex:none}
+.dock.rechts{width:250px;border-left:1px solid var(--border);flex:none}
+.fenster{border-bottom:1px solid var(--border)}
+.fenster>h2{margin:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 10px;background:var(--panel2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.fenster>h2 .rechts{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.fenster .inhalt{padding:8px 10px}
+.werkzeuge{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px}
+.wz{aspect-ratio:1;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;padding:0}
+.wz svg{width:22px;height:22px}
+.wz:hover{border-color:var(--accent)}
+.wz.an{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-theme=dark] .wz.an{color:#2e3440}
+/* Vorder- und Hintergrundfarbe wie in GIMP */
+.farbfeld{display:flex;gap:12px;align-items:flex-start;padding:4px 10px 10px}
+.fgbg{position:relative;width:64px;height:56px;flex:none}
+.fgbg .sw{position:absolute;width:38px;height:38px;border:2px solid var(--panel);outline:1px solid var(--border);border-radius:5px;cursor:pointer;padding:0}
+.fgbg .sw.fg{left:0;top:0;z-index:2}
+.fgbg .sw.bg{right:0;bottom:0}
+.fgbg .klein{position:absolute;background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font-size:13px;line-height:1}
+.fgbg .tausch{right:0;top:0}
+.fgbg .std{left:0;bottom:0}
+.fgbg .std i{display:inline-block;width:9px;height:9px;border:1px solid var(--muted);background:#000;margin-right:-4px}
+.fgbg .std i+i{background:#fff;vertical-align:-3px}
+.hexzeile{display:flex;flex-direction:column;gap:5px;min-width:0}
+.hexzeile input{width:100%;font:13px var(--mono);padding:4px 6px}
+.hexzeile .hinweis{font-size:11.5px;line-height:1.3}
+input[type=color].versteckt{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
+.opt{display:flex;flex-direction:column;gap:9px}
+.opt .zeile{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.opt .zeile>b{width:100%;font-size:12.5px}
+.opt input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.opt input[type=number]{width:52px;padding:3px 5px;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel2);border:0;border-right:1px solid var(--border);color:var(--text);font:600 12.5px system-ui,sans-serif;padding:4px 9px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.an{background:var(--accent);color:#fff}
+[data-theme=dark] .seg button.an{color:#2e3440}
+.opt label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.opt input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+.wzhilfe{font-size:12px;color:var(--muted);line-height:1.4}
+.wzhilfe kbd{font:600 11px var(--mono);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 3px;background:var(--panel2)}
+/* Bühne */
+.buehne{flex:1;min-width:0;position:relative;overflow:hidden;background:color-mix(in srgb,var(--bg) 80%,#000 20%)}
+[data-theme=dark] .buehne{background:color-mix(in srgb,var(--bg) 75%,#000 25%)}
+#ansicht{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.buehne.ziehen #ansicht{cursor:grab}
+.buehne.zieht #ansicht{cursor:grabbing}
+.buehne.datei-drueber::after{content:"Bild oder Projekt hier ablegen";position:absolute;inset:12px;border:3px dashed var(--accent);border-radius:14px;display:grid;place-items:center;color:#fff;font:700 18px system-ui,sans-serif;background:rgba(0,0,0,.35);pointer-events:none}
+/* Vorschau, Palette */
+#vorschau{display:block;margin:0 auto;max-width:100%;image-rendering:pixelated;background:repeating-conic-gradient(#c8c8c8 0 25%,#fff 0 50%) 0 0/12px 12px;cursor:pointer}
+.palkopf{display:flex;gap:6px;align-items:center;margin-bottom:7px}
+.palkopf select{flex:1;min-width:0;padding:3px 6px;font-size:13px}
+.palkopf .btn{padding:3px 8px;font-size:13px}
+#palette{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+#palette button{aspect-ratio:1;border:1px solid rgba(0,0,0,.25);border-radius:4px;padding:0;cursor:pointer}
+#palette button:hover{outline:2px solid var(--accent);outline-offset:1px}
+#palette button.fg{outline:2px solid var(--text);outline-offset:1px}
+#palette .leer{grid-column:1/-1;font-size:12px;color:var(--muted)}
+/* Ebenen */
+.fenster.ebenen{flex:1;display:flex;flex-direction:column;min-height:180px;border-bottom:0}
+.ebkopf{display:flex;align-items:center;gap:6px;padding:7px 10px 4px;font-size:12.5px}
+.ebkopf input[type=range]{flex:1;accent-color:var(--accent)}
+.ebkopf output{width:36px;text-align:right;font:12px var(--mono)}
+#ebenen{list-style:none;margin:0;padding:4px 6px;flex:1;overflow:auto}
+#ebenen li{display:flex;align-items:center;gap:6px;padding:4px;border-radius:7px;border:1px solid transparent;cursor:pointer;user-select:none;position:relative}
+#ebenen li:hover{background:var(--panel2)}
+#ebenen li.an{background:color-mix(in srgb,var(--accent) 25%,transparent);border-color:var(--accent)}
+#ebenen li.zieht{opacity:.4}
+#ebenen li.davor::before,#ebenen li.danach::after{content:"";position:absolute;left:2px;right:2px;height:3px;border-radius:2px;background:var(--accent)}
+#ebenen li.davor::before{top:-3px}
+#ebenen li.danach::after{bottom:-3px}
+#ebenen .auge{background:none;border:0;padding:0;width:22px;height:22px;display:grid;place-items:center;color:var(--text);cursor:pointer;flex:none}
+#ebenen .auge.aus{opacity:.3}
+#ebenen canvas{width:36px;height:36px;flex:none;border:1px solid var(--border);image-rendering:pixelated;background:repeating-conic-gradient(#c8c8c8 0 25%,#fff 0 50%) 0 0/8px 8px}
+#ebenen .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ebenen .nm input{width:100%;font:13px system-ui,sans-serif;padding:2px 4px}
+#ebenen .griff{color:var(--muted);cursor:grab;font-size:14px;padding:0 2px}
+.ebfuss{display:flex;gap:3px;padding:6px;border-top:1px solid var(--border);flex-wrap:wrap}
+.ebfuss .btn{padding:4px 7px;font-size:13px;border-radius:7px}
+/* Statusleiste */
+.pf-fuss{position:fixed;right:12px;bottom:5px;margin:0!important;padding:0!important;z-index:5;font-size:12px!important}
+.statusleiste{display:flex;gap:18px;align-items:center;padding:3px 170px 3px 12px;font-size:12.5px;color:var(--muted);background:var(--panel);border-top:1px solid var(--border);min-height:26px}
+.statusleiste .zoom{display:flex;align-items:center;gap:4px}
+.statusleiste .zoom button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:5px;width:22px;height:20px;line-height:1;cursor:pointer;padding:0}
+#meldung{margin-left:auto;color:var(--text)}
+#meldung.warn{color:var(--err)}
+/* Dialoge */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);padding:16px 18px;max-width:min(440px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h3{margin:0 0 12px;font-size:17px}
+dialog .reihe{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+dialog .reihe .feld{width:80px}
+dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+dialog .vorlagen{display:flex;flex-wrap:wrap;gap:5px}
+dialog .vorlagen .btn{padding:3px 8px;font-size:12.5px}
+dialog .klein{font-size:12.5px;color:var(--muted)}
+.anker{display:grid;grid-template-columns:repeat(3,26px);gap:3px}
+.anker button{width:26px;height:26px;border:1px solid var(--border);background:var(--panel2);border-radius:4px;cursor:pointer;padding:0}
+.anker button.an{background:var(--accent);border-color:var(--accent)}
+@media (max-width:900px){.dock.rechts{width:200px}.dock.links{width:160px}.werkzeuge{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="menue" id="menue">
+    <div class="brand">Pixel<span>-Editor</span></div>
+    <div class="mn"><button type="button">Datei</button><div class="mn-liste">
+      <button data-cmd="neu">Neues Bild …<kbd>Strg+Alt+N</kbd></button>
+      <button data-cmd="oeffnen">Öffnen (Bild oder Projekt) …<kbd>Strg+O</kbd></button>
+      <button data-cmd="alsEbene">Bild als neue Ebene …</button>
+      <hr>
+      <button data-cmd="export">Als PNG speichern …<kbd>Strg+E</kbd></button>
+      <button data-cmd="projekt">Projekt mit Ebenen speichern<kbd>Strg+S</kbd></button>
+    </div></div>
+    <div class="mn"><button type="button">Bearbeiten</button><div class="mn-liste">
+      <button data-cmd="rueck">Rückgängig<kbd>Strg+Z</kbd></button>
+      <button data-cmd="vor">Wiederholen<kbd>Strg+Y</kbd></button>
+      <hr>
+      <button data-cmd="ausschneiden">Ausschneiden<kbd>Strg+X</kbd></button>
+      <button data-cmd="kopieren">Kopieren<kbd>Strg+C</kbd></button>
+      <button data-cmd="einfuegen">Einfügen als neue Ebene<kbd>Strg+V</kbd></button>
+      <button data-cmd="leeren">Auswahl leeren<kbd>Entf</kbd></button>
+      <button data-cmd="fuellenFg">Mit Vordergrundfarbe füllen<kbd>Strg+,</kbd></button>
+      <hr>
+      <button data-cmd="alles">Alles auswählen<kbd>Strg+A</kbd></button>
+      <button data-cmd="nichts">Auswahl aufheben<kbd>Strg+Umschalt+A</kbd></button>
+    </div></div>
+    <div class="mn"><button type="button">Bild</button><div class="mn-liste">
+      <button data-cmd="groesse">Bildgröße / Leinwand …</button>
+      <hr>
+      <button data-cmd="bildSpiegelnH">Horizontal spiegeln</button>
+      <button data-cmd="bildSpiegelnV">Vertikal spiegeln</button>
+      <button data-cmd="bildDrehenR">90° im Uhrzeigersinn drehen</button>
+      <button data-cmd="bildDrehenL">90° gegen den Uhrzeigersinn drehen</button>
+      <hr>
+      <button data-cmd="reduzieren">Auf eine Ebene reduzieren</button>
+    </div></div>
+    <div class="mn"><button type="button">Ebene</button><div class="mn-liste">
+      <button data-cmd="ebNeu">Neue Ebene<kbd>Strg+Umschalt+N</kbd></button>
+      <button data-cmd="ebKopie">Ebene duplizieren<kbd>Strg+Umschalt+D</kbd></button>
+      <button data-cmd="ebHoch">Ebene anheben</button>
+      <button data-cmd="ebRunter">Ebene absenken</button>
+      <button data-cmd="ebVereinen">Nach unten vereinen</button>
+      <button data-cmd="ebLoeschen">Ebene löschen</button>
+      <hr>
+      <button data-cmd="ebSpiegelnH">Ebene horizontal spiegeln</button>
+      <button data-cmd="ebSpiegelnV">Ebene vertikal spiegeln</button>
+    </div></div>
+    <div class="mn"><button type="button">Ansicht</button><div class="mn-liste">
+      <button data-cmd="raster">Raster ein/aus<kbd>G</kbd></button>
+      <button data-cmd="zoomPlus">Vergrößern<kbd>+</kbd></button>
+      <button data-cmd="zoomMinus">Verkleinern<kbd>−</kbd></button>
+      <button data-cmd="einpassen">Bild einpassen<kbd>0</kbd></button>
+      <hr>
+      <button data-cmd="tasten">Tastenkürzel …</button>
+    </div></div>
+    <div class="rechts">
+      <input class="feld" id="docName" value="pixelbild" aria-label="Name des Bildes" spellcheck="false" title="Name, unter dem gespeichert wird">
+      <button class="btn" data-cmd="rueck" id="knRueck" type="button" title="Rückgängig (Strg+Z)">↶</button>
+      <button class="btn" data-cmd="vor" id="knVor" type="button" title="Wiederholen (Strg+Y)">↷</button>
+      <button class="btn haupt" data-cmd="export" type="button">⬇ PNG speichern</button>
+    </div>
+  </div>
+
+  <div class="mitte">
+    <aside class="dock links" aria-label="Werkzeugkasten">
+      <div class="werkzeuge" id="werkzeuge"></div>
+      <div class="farbfeld">
+        <div class="fgbg">
+          <button class="sw fg" id="swFg" type="button" title="Vordergrundfarbe (linke Maustaste) – klicken zum Ändern"></button>
+          <button class="sw bg" id="swBg" type="button" title="Hintergrundfarbe (rechte Maustaste) – klicken zum Ändern"></button>
+          <button class="klein tausch" id="tausch" type="button" title="Farben tauschen (X)">⇄</button>
+          <button class="klein std" id="std" type="button" title="Schwarz und Weiß (D)"><i></i><i></i></button>
+          <input type="color" class="versteckt" id="pickFg" tabindex="-1" aria-label="Vordergrundfarbe">
+          <input type="color" class="versteckt" id="pickBg" tabindex="-1" aria-label="Hintergrundfarbe">
+        </div>
+        <div class="hexzeile">
+          <input class="feld" id="hex" value="#000000" spellcheck="false" aria-label="Vordergrundfarbe als Hex-Code" title="Vordergrundfarbe als Hex-Code">
+          <span class="hinweis">links: Vordergrund<br>rechts: Hintergrund</span>
+        </div>
+      </div>
+      <section class="fenster" style="border-top:1px solid var(--border)">
+        <h2 id="wzTitel">Werkzeugeinstellungen</h2>
+        <div class="inhalt opt">
+          <div class="zeile" data-fuer="stift radierer linie rechteck ellipse">
+            <b>Pinselgröße</b>
+            <input type="range" id="groesse" min="1" max="16" value="1" aria-label="Pinselgröße">
+            <input type="number" class="feld" id="groesseZahl" min="1" max="16" value="1" aria-label="Pinselgröße in Pixeln">
+          </div>
+          <div class="zeile" data-fuer="stift radierer linie rechteck ellipse">
+            <b>Pinselform</b>
+            <span class="seg" id="form"><button type="button" data-v="eckig" class="an">■ eckig</button><button type="button" data-v="rund">● rund</button></span>
+          </div>
+          <div class="zeile" data-fuer="stift radierer">
+            <b>Spiegeln beim Malen</b>
+            <label title="Links und rechts gleich"><input type="checkbox" id="spX"> ↔ waagrecht</label>
+            <label title="Oben und unten gleich"><input type="checkbox" id="spY"> ↕ senkrecht</label>
+          </div>
+          <div class="zeile" data-fuer="rechteck ellipse">
+            <label><input type="checkbox" id="gefuellt"> gefüllt</label>
+          </div>
+          <div class="zeile" data-fuer="fuellen">
+            <b>Füllen</b>
+            <span class="seg" id="fuellArt"><button type="button" data-v="zusammen" class="an">zusammenhängend</button><button type="button" data-v="alle">alle gleichen</button></span>
+          </div>
+          <div class="zeile" data-fuer="pipette">
+            <b>Farbe nehmen aus</b>
+            <span class="seg" id="pipArt"><button type="button" data-v="bild" class="an">ganzem Bild</button><button type="button" data-v="ebene">Ebene</button></span>
+          </div>
+          <div class="wzhilfe" id="wzHilfe"></div>
+        </div>
+      </section>
+    </aside>
+
+    <div class="buehne" id="buehne"><canvas id="ansicht" aria-label="Zeichenfläche"></canvas></div>
+
+    <aside class="dock rechts" aria-label="Vorschau, Farben und Ebenen">
+      <section class="fenster">
+        <h2>Vorschau <span class="rechts" id="vsInfo"></span></h2>
+        <div class="inhalt"><canvas id="vorschau" width="32" height="32" title="Klicken: Bild einpassen"></canvas></div>
+      </section>
+      <section class="fenster">
+        <h2>Farben</h2>
+        <div class="inhalt">
+          <div class="palkopf">
+            <select class="feld" id="palWahl" aria-label="Palette"></select>
+            <button class="btn" id="palPlus" type="button" title="Vordergrundfarbe zu „Eigene Farben“ hinzufügen">+</button>
+          </div>
+          <div id="palette"></div>
+        </div>
+      </section>
+      <section class="fenster ebenen">
+        <h2>Ebenen</h2>
+        <div class="ebkopf">Deckkraft <input type="range" id="deckkraft" min="0" max="100" value="100" aria-label="Deckkraft der Ebene"><output id="deckZahl">100 %</output></div>
+        <ul id="ebenen" aria-label="Ebenen, oberste zuerst"></ul>
+        <div class="ebfuss">
+          <button class="btn" data-cmd="ebNeu" type="button" title="Neue Ebene">＋</button>
+          <button class="btn" data-cmd="ebKopie" type="button" title="Ebene duplizieren">⧉</button>
+          <button class="btn" data-cmd="ebHoch" type="button" title="Ebene anheben">▲</button>
+          <button class="btn" data-cmd="ebRunter" type="button" title="Ebene absenken">▼</button>
+          <button class="btn" data-cmd="ebVereinen" type="button" title="Nach unten vereinen">⤓</button>
+          <button class="btn" data-cmd="ebLoeschen" type="button" title="Ebene löschen">🗑</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="statusleiste">
+    <span id="stPos">–</span>
+    <span id="stGroesse"></span>
+    <span class="zoom"><button type="button" data-cmd="zoomMinus" title="Verkleinern">−</button><span id="stZoom"></span><button type="button" data-cmd="zoomPlus" title="Vergrößern">+</button></span>
+    <span id="stAuswahl"></span>
+    <span id="meldung"></span>
+  </div>
+</div>
+
+<input type="file" id="datei" accept="image/png,image/jpeg,image/gif,image/webp,.json,application/json" hidden>
+<input type="file" id="dateiEbene" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+
+<dialog id="dlgNeu"><form method="dialog">
+  <h3>Neues Bild</h3>
+  <div class="reihe"><label>Breite <input class="feld" type="number" id="neuB" min="1" max="256" value="32"></label> × <label>Höhe <input class="feld" type="number" id="neuH" min="1" max="256" value="32"></label> Pixel</div>
+  <div class="vorlagen" id="neuVorlagen"></div>
+  <div class="reihe">Hintergrund
+    <select class="feld" id="neuHg" style="width:auto"><option value="transparent">durchsichtig</option><option value="weiss">weiß</option><option value="bg">Hintergrundfarbe</option></select></div>
+  <p class="klein">Das bisherige Bild lässt sich mit Strg+Z zurückholen.</p>
+  <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok">Erstellen</button></div>
+</form></dialog>
+
+<dialog id="dlgGroesse"><form method="dialog">
+  <h3>Bildgröße</h3>
+  <div class="reihe"><span class="seg" id="grArt"><button type="button" data-v="leinwand" class="an">Leinwand ändern</button><button type="button" data-v="skalieren">Bild skalieren</button></span></div>
+  <div class="reihe"><label>Breite <input class="feld" type="number" id="grB" min="1" max="256"></label> × <label>Höhe <input class="feld" type="number" id="grH" min="1" max="256"></label>
+    <label class="klein"><input type="checkbox" id="grKette"> Seitenverhältnis</label></div>
+  <div class="reihe" id="grAnkerZeile">Bild verankern <div class="anker" id="grAnker"></div></div>
+  <p class="klein" id="grHinweis"></p>
+  <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok">Übernehmen</button></div>
+</form></dialog>
+
+<dialog id="dlgExport"><form method="dialog">
+  <h3>Als PNG speichern</h3>
+  <div class="reihe">Vergrößern <select class="feld" id="exFaktor" style="width:auto"></select> <span class="klein" id="exInfo"></span></div>
+  <p class="klein">Pixel-Bilder sind sehr klein. Vergrößert bleiben die Kanten scharf, z. B. für ein Arbeitsblatt oder als Profilbild. Ausgeblendete Ebenen werden nicht gespeichert, durchsichtige Stellen bleiben durchsichtig.</p>
+  <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok">⬇ Speichern</button></div>
+</form></dialog>
+
+<dialog id="dlgTasten"><form method="dialog">
+  <h3>Tastenkürzel</h3>
+  <div class="wzhilfe" id="tastenListe" style="font-size:13px;color:var(--text)"></div>
+  <div class="knopfreihe"><button class="btn haupt" value="ok">Schließen</button></div>
+</form></dialog>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const MAX = 256, ls = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }};
+
+/* ---------- Werkzeuge ---------- */
+const ICON = {
+  stift: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  radierer: '<path d="M4 15l8-8 7 7-6 6H9z"/><path d="M8 11l7 7"/><path d="M13 20h8"/>',
+  fuellen: '<path d="M4 11l7-7 8 8-7 7z"/><path d="M4 11h15"/><path d="M20 15s2 2.5 2 4a2 2 0 0 1-4 0c0-1.5 2-4 2-4z"/>',
+  pipette: '<path d="M14 4l6 6"/><path d="M17 3l4 4-3 3-4-4z"/><path d="M15 9l-9 9-2 3 3-2 9-9"/>',
+  linie: '<path d="M5 19L19 5"/><rect x="3" y="17" width="4" height="4"/><rect x="17" y="3" width="4" height="4"/>',
+  rechteck: '<rect x="4" y="6" width="16" height="12"/>',
+  ellipse: '<ellipse cx="12" cy="12" rx="8.5" ry="6.5"/>',
+  auswahl: '<rect x="4" y="5" width="16" height="14" stroke-dasharray="3 2.5"/>',
+  bewegen: '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+  hand: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 10V4.5a1.5 1.5 0 0 1 3 0V11"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6.5 7-3 0-4.5-1.8-6-4.5L3 13.6a1.5 1.5 0 0 1 2.6-1.5L8 15"/>',
+  lupe: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/><path d="M8 10.5h5M10.5 8v5"/>'
+};
+const WZ = [
+  {id: 'stift', name: 'Stift', taste: 'B', hilfe: 'Malen mit der Vordergrundfarbe, rechte Maustaste: Hintergrundfarbe. <kbd>Umschalt</kbd>+Klick: gerade Linie zum letzten Punkt. <kbd>Alt</kbd>+Klick: Farbe aufnehmen.'},
+  {id: 'radierer', name: 'Radierer', taste: 'E', hilfe: 'Macht Pixel der aktuellen Ebene durchsichtig. Darunterliegende Ebenen werden sichtbar.'},
+  {id: 'fuellen', name: 'Füllen', taste: 'F', hilfe: 'Füllt eine Fläche gleicher Farbe auf der aktuellen Ebene. „alle gleichen“ färbt jedes Pixel dieser Farbe um.'},
+  {id: 'pipette', name: 'Pipette', taste: 'I', hilfe: 'Nimmt eine Farbe aus dem Bild: links als Vorder-, rechts als Hintergrundfarbe.'},
+  {id: 'linie', name: 'Linie', taste: 'L', hilfe: 'Ziehen für eine gerade Linie. Mit <kbd>Umschalt</kbd> nur waagrecht, senkrecht oder schräg (45°).'},
+  {id: 'rechteck', name: 'Rechteck', taste: 'R', hilfe: 'Ziehen für ein Rechteck. Mit <kbd>Umschalt</kbd> ein Quadrat.'},
+  {id: 'ellipse', name: 'Ellipse', taste: 'O', hilfe: 'Ziehen für eine Ellipse. Mit <kbd>Umschalt</kbd> ein Kreis.'},
+  {id: 'auswahl', name: 'Rechteckige Auswahl', taste: 'S', hilfe: 'Rahmen ziehen: Nur dort wird gemalt. <kbd>Entf</kbd> leert, <kbd>Strg</kbd>+<kbd>C</kbd>/<kbd>V</kbd> kopiert als neue Ebene, mit „Verschieben“ wandert der Inhalt. Klick ohne Ziehen hebt die Auswahl auf.'},
+  {id: 'bewegen', name: 'Verschieben', taste: 'M', hilfe: 'Verschiebt den Inhalt der aktuellen Ebene, bei einer Auswahl nur den ausgewählten Teil. Pfeiltasten: 1 Pixel.'},
+  {id: 'hand', name: 'Ansicht verschieben', taste: 'H', hilfe: 'Zieht die Ansicht. Geht auch mit gedrückter <kbd>Leertaste</kbd> oder der mittleren Maustaste.'},
+  {id: 'lupe', name: 'Lupe', taste: 'Z', hilfe: 'Klick: vergrößern, rechte Maustaste oder <kbd>Strg</kbd>+Klick: verkleinern. Mausrad zoomt immer.'}
+];
+const MALEN = ['stift', 'radierer', 'linie', 'rechteck', 'ellipse'];
+
+/* ---------- Paletten ---------- */
+const PALETTEN = {
+  'Grundfarben': ['#000000','#404040','#808080','#c0c0c0','#ffffff','#6e2a1e','#b03a2e','#e8483b','#f2884b','#f7c548','#fbee70','#a6d75b','#45a64f','#1f6e4f','#2b8f9c','#5ec8e3','#3c6fd9','#283480','#6d3fa3','#b25dcc','#f27cc2','#f5c6a2','#c48b5c','#7b4a2c'],
+  'Graustufen': ['#000000','#1f1f1f','#3f3f3f','#5f5f5f','#7f7f7f','#9f9f9f','#bfbfbf','#dfdfdf','#ffffff'],
+  'Haut und Haare': ['#ffe0c7','#f7cfa8','#eab88c','#d9a06f','#c08457','#a06a43','#7d5034','#5b3825','#3d2517','#f9e07a','#e1b04b','#b5762d','#8a4f22','#5a3218','#2b1a10','#c8c8c8'],
+  'Natur': ['#0f2f1f','#1d5a32','#2f8a3f','#5cb84a','#9ad85c','#d8f08c','#4a3220','#7a5434','#a87c4c','#d4b07a','#1b3a6b','#2f6fb5','#66aee3','#b8e2f8','#f0f4f8','#f6d55c'],
+  'Nord': ['#2e3440','#3b4252','#434c5e','#4c566a','#d8dee9','#e5e9f0','#eceff4','#8fbcbb','#88c0d0','#81a1c1','#5e81ac','#bf616a','#d08770','#ebcb8b','#a3be8c','#b48ead'],
+  'Im Bild verwendet': null,
+  'Eigene Farben': null
+};
+let eigene = []; try { eigene = JSON.parse(ls.get('pixel-farben') || '[]').filter(f => /^#[0-9a-f]{6}$/i.test(f)); } catch (e) {}
+
+/* ---------- Zustand ---------- */
+let doc = null, nid = 0, sel = null, clip = null;
+let wz = 'stift', fg = [0, 0, 0, 255], bg = [255, 255, 255, 255];
+let opt = {groesse: 1, form: 'eckig', spX: false, spY: false, gefuellt: false, fuellArt: 'zusammen', pipArt: 'bild'};
+try { Object.assign(opt, JSON.parse(ls.get('pixel-opt') || '{}')); } catch (e) {}
+const view = {zoom: 16, x: 0, y: 0, raster: true, eingepasst: true};
+let undo = [], redo = [];
+const cv = $('#ansicht'), ctx = cv.getContext('2d'), buehne = $('#buehne');
+
+const hex = c => '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+const vonHex = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()) || /^#?([0-9a-f]{3})$/i.exec(h.trim());
+  if (!m) return null; let s = m[1]; if (s.length === 3) s = s.replace(/./g, '$&$&');
+  return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16), 255]; };
+
+function leinwand(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function neueEbene(name, w = doc.w, h = doc.h) {
+  return {id: ++nid, name, sichtbar: true, deckkraft: 1, img: new ImageData(w, h), cv: leinwand(w, h)};
+}
+function auffrischen(e) { e.cv.width = e.img.width; e.cv.height = e.img.height; e.cv.getContext('2d').putImageData(e.img, 0, 0); e.neu = true; }
+const aktiv = () => doc.ebenen[doc.aktiv];
+
+function neuesDokument(w, h, hg) {
+  doc = {w, h, ebenen: [], aktiv: 0};
+  const e = neueEbene('Hintergrund');
+  if (hg) for (let i = 0; i < w * h * 4; i += 4) e.img.data.set(hg, i);
+  auffrischen(e); doc.ebenen.push(e); sel = null;
+}
+
+/* ---------- Rückgängig ---------- */
+function abbild() {
+  return {w: doc.w, h: doc.h, aktiv: doc.aktiv, sel: sel && {...sel},
+    ebenen: doc.ebenen.map(e => ({id: e.id, name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, daten: new Uint8ClampedArray(e.img.data)}))};
+}
+function zurueck(a) {
+  doc = {w: a.w, h: a.h, aktiv: a.aktiv, ebenen: a.ebenen.map(s => {
+    const e = {id: s.id, name: s.name, sichtbar: s.sichtbar, deckkraft: s.deckkraft, img: new ImageData(new Uint8ClampedArray(s.daten), a.w, a.h), cv: leinwand(a.w, a.h)};
+    auffrischen(e); return e; })};
+  sel = a.sel;
+}
+function merken() { undo.push(abbild()); if (undo.length > 60) undo.shift(); redo = []; knoepfe(); }
+function rueck() { if (!undo.length) return; const g = doc.w + 'x' + doc.h; redo.push(abbild()); zurueck(undo.pop()); fertig(g); }
+function vor() { if (!redo.length) return; const g = doc.w + 'x' + doc.h; undo.push(abbild()); zurueck(redo.pop()); fertig(g); }
+function fertig(groesseVorher) {          // nach jeder Änderung an Ebenen oder Bild
+  ebenenListe(); knoepfe(); speichernSpaeter();
+  if (groesseVorher && groesseVorher !== doc.w + 'x' + doc.h) einpassen(); else zeichnen();
+}
+
+/* ---------- Pixel setzen ---------- */
+const inSel = (x, y) => !sel || (x >= sel.x && y >= sel.y && x < sel.x + sel.w && y < sel.y + sel.h);
+function px(d, x, y, c) {
+  if (x < 0 || y < 0 || x >= doc.w || y >= doc.h || !inSel(x, y)) return;
+  const i = (y * doc.w + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+}
+function pxSym(d, x, y, c, sym) {
+  px(d, x, y, c); if (!sym) return;
+  const mx = doc.w - 1 - x, my = doc.h - 1 - y;
+  if (opt.spX) px(d, mx, y, c);
+  if (opt.spY) px(d, x, my, c);
+  if (opt.spX && opt.spY) px(d, mx, my, c);
+}
+function pinsel() {                     // Pixel des Pinsels relativ zur Mitte
+  const s = opt.groesse, o = Math.floor((s - 1) / 2), r = s / 2, liste = [];
+  for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) {
+    if (opt.form === 'rund' && s > 2 && (dx + .5 - r) ** 2 + (dy + .5 - r) ** 2 > r * r + .1) continue;
+    liste.push([dx - o, dy - o]);
+  }
+  return liste;
+}
+function stempel(d, x, y, c, sym) { for (const [dx, dy] of pinsel()) pxSym(d, x + dx, y + dy, c, sym); }
+function linienPunkte(x0, y0, x1, y1) {   // Bresenham
+  const p = [], dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy;
+  for (;;) { p.push([x0, y0]); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+  return p;
+}
+function rechteckPunkte(x0, y0, x1, y1, voll) {
+  const a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(y0, y1), e = Math.max(y0, y1), p = [];
+  for (let y = c; y <= e; y++) for (let x = a; x <= b; x++) if (voll || x === a || x === b || y === c || y === e) p.push([x, y]);
+  return p;
+}
+function ellipsePunkte(x0, y0, x1, y1, voll) {
+  const a = Math.min(x0, x1), b = Math.max(x0, x1), c = Math.min(y0, y1), e = Math.max(y0, y1);
+  const cx = (a + b + 1) / 2, cy = (c + e + 1) / 2, rx = (b - a + 1) / 2, ry = (e - c + 1) / 2;
+  const innen = (x, y) => x >= a && x <= b && y >= c && y <= e && ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1.0001;
+  const p = [];
+  for (let y = c; y <= e; y++) for (let x = a; x <= b; x++) {
+    if (!innen(x, y)) continue;
+    if (voll || !innen(x - 1, y) || !innen(x + 1, y) || !innen(x, y - 1) || !innen(x, y + 1)) p.push([x, y]);
+  }
+  return p;
+}
+function fuellen(d, x, y, c) {
+  const W = doc.w, H = doc.h, i0 = (y * W + x) * 4, ziel = [d[i0], d[i0 + 1], d[i0 + 2], d[i0 + 3]];
+  const gleich = i => d[i + 3] === 0 && ziel[3] === 0 || d[i] === ziel[0] && d[i + 1] === ziel[1] && d[i + 2] === ziel[2] && d[i + 3] === ziel[3];
+  if (gleich(i0) && c[0] === ziel[0] && c[1] === ziel[1] && c[2] === ziel[2] && c[3] === ziel[3]) return;
+  if (opt.fuellArt === 'alle') { for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (gleich((yy * W + xx) * 4)) px(d, xx, yy, c); return; }
+  const besucht = new Uint8Array(W * H), stapel = [x, y];
+  while (stapel.length) {
+    const yy = stapel.pop(), xx = stapel.pop(), k = yy * W + xx;
+    if (xx < 0 || yy < 0 || xx >= W || yy >= H || besucht[k] || !inSel(xx, yy) || !gleich(k * 4)) continue;
+    besucht[k] = 1; px(d, xx, yy, c);
+    stapel.push(xx + 1, yy, xx - 1, yy, xx, yy + 1, xx, yy - 1);
+  }
+}
+function farbeBei(x, y) {
+  if (x < 0 || y < 0 || x >= doc.w || y >= doc.h) return null;
+  if (opt.pipArt === 'ebene') { const d = aktiv().img.data, i = (y * doc.w + x) * 4; return d[i + 3] ? [d[i], d[i + 1], d[i + 2], 255] : null; }
+  const d = zusammen().getContext('2d').getImageData(x, y, 1, 1).data;
+  return d[3] ? [d[0], d[1], d[2], 255] : null;
+}
+function zusammen(faktor = 1) {           // alle sichtbaren Ebenen in eine Leinwand
+  const c = leinwand(doc.w * faktor, doc.h * faktor), g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  for (const e of doc.ebenen) if (e.sichtbar && e.deckkraft > 0) { g.globalAlpha = e.deckkraft; g.drawImage(e.cv, 0, 0, c.width, c.height); }
+  return c;
+}
+
+/* ---------- Ansicht zeichnen ---------- */
+let dpr = 1, karo = null, plan = false, maus = null, vorschauPunkte = null;
+function groesseAnpassen() {
+  const r = buehne.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  if (doc && view.eingepasst) einpassen(); else zeichnen();
+}
+function zeichnen() { if (!plan) { plan = true; requestAnimationFrame(zeichnenJetzt); } }
+function zeichnenJetzt() {
+  plan = false; if (!doc) return;
+  const W = cv.width / dpr, H = cv.height / dpr, z = view.zoom, bw = doc.w * z, bh = doc.h * z;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  // Schachbrett für durchsichtige Stellen
+  if (!karo) { const k = leinwand(16, 16), g = k.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 16, 16);
+    g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8); karo = ctx.createPattern(k, 'repeat'); }
+  ctx.save(); ctx.translate(view.x, view.y); ctx.fillStyle = karo; ctx.fillRect(0, 0, bw, bh);
+  ctx.imageSmoothingEnabled = false;
+  for (const e of doc.ebenen) if (e.sichtbar && e.deckkraft > 0) { ctx.globalAlpha = e.deckkraft; ctx.drawImage(e.cv, 0, 0, bw, bh); }
+  ctx.globalAlpha = 1;
+  // Raster
+  if (view.raster && z >= 6) {
+    ctx.beginPath();
+    for (let x = 1; x < doc.w; x++) { ctx.moveTo(x * z + .5, 0); ctx.lineTo(x * z + .5, bh); }
+    for (let y = 1; y < doc.h; y++) { ctx.moveTo(0, y * z + .5); ctx.lineTo(bw, y * z + .5); }
+    ctx.strokeStyle = 'rgba(128,128,128,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    if (doc.w >= 16 || doc.h >= 16) { ctx.beginPath();
+      for (let x = 8; x < doc.w; x += 8) { ctx.moveTo(x * z + .5, 0); ctx.lineTo(x * z + .5, bh); }
+      for (let y = 8; y < doc.h; y += 8) { ctx.moveTo(0, y * z + .5); ctx.lineTo(bw, y * z + .5); }
+      ctx.strokeStyle = 'rgba(90,90,90,.55)'; ctx.stroke(); }
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeRect(-.5, -.5, bw + 1, bh + 1);
+  // Pinsel unter der Maus
+  if (maus && !zug && MALEN.includes(wz)) {
+    const c = wz === 'radierer' ? [255, 255, 255, 255] : fg;
+    ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.55)`;
+    for (const [dx, dy] of pinsel()) ctx.fillRect((maus.x + dx) * z, (maus.y + dy) * z, z, z);
+    ctx.strokeStyle = wz === 'radierer' ? 'rgba(0,0,0,.7)' : 'rgba(255,255,255,.7)';
+    const o = Math.floor((opt.groesse - 1) / 2);
+    ctx.strokeRect((maus.x - o) * z + .5, (maus.y - o) * z + .5, opt.groesse * z - 1, opt.groesse * z - 1);
+  }
+  // Auswahl
+  const s = zug && zug.art === 'auswahl' ? zug.sel : sel;
+  if (s) {
+    ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#000'; ctx.lineDashOffset = 0; ctx.strokeRect(s.x * z, s.y * z, s.w * z, s.h * z);
+    ctx.strokeStyle = '#fff'; ctx.lineDashOffset = 4.5; ctx.strokeRect(s.x * z, s.y * z, s.w * z, s.h * z);
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+  // Vorschau und Ebenen-Miniaturen
+  const vs = $('#vorschau');
+  if (vs.width !== doc.w || vs.height !== doc.h) { vs.width = doc.w; vs.height = doc.h; }
+  const fakt = Math.max(1, Math.min(Math.floor(228 / doc.w), Math.floor(160 / doc.h)));
+  vs.style.width = doc.w * fakt + 'px'; vs.style.height = doc.h * fakt + 'px';
+  const vg = vs.getContext('2d'); vg.clearRect(0, 0, doc.w, doc.h);
+  for (const e of doc.ebenen) if (e.sichtbar && e.deckkraft > 0) { vg.globalAlpha = e.deckkraft; vg.drawImage(e.cv, 0, 0); }
+  vg.globalAlpha = 1; $('#vsInfo').textContent = fakt > 1 ? fakt + ' ×' : '';
+  for (const e of doc.ebenen) if (e.neu) { e.neu = false; const t = miniaturen.get(e.id); if (t) miniatur(t, e); }
+  $('#stGroesse').textContent = doc.w + ' × ' + doc.h + ' px';
+  $('#stZoom').textContent = Math.round(view.zoom * 100) + ' %';
+  const as = sel || (zug && zug.sel);
+  $('#stAuswahl').textContent = as ? 'Auswahl ' + as.w + ' × ' + as.h : '';
+}
+function einpassen() {
+  const r = buehne.getBoundingClientRect();
+  let z = Math.floor(Math.min((r.width - 40) / doc.w, (r.height - 40) / doc.h));
+  view.zoom = Math.max(1, Math.min(80, z));
+  view.x = Math.round((r.width - doc.w * view.zoom) / 2); view.y = Math.round((r.height - doc.h * view.zoom) / 2);
+  view.eingepasst = true; zeichnen();
+}
+const STUFEN = [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80];
+function zoomen(richtung, cx, cy) {
+  const r = buehne.getBoundingClientRect();
+  if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+  let z = view.zoom;
+  if (richtung > 0) z = STUFEN.find(s => s > view.zoom) || 80; else z = [...STUFEN].reverse().find(s => s < view.zoom) || 1;
+  const ix = (cx - view.x) / view.zoom, iy = (cy - view.y) / view.zoom;
+  view.zoom = z; view.x = Math.round(cx - ix * z); view.y = Math.round(cy - iy * z); view.eingepasst = false; zeichnen();
+}
+
+/* ---------- Maus und Stift ---------- */
+let zug = null, leertaste = false, letzterPunkt = null;
+function bildPunkt(ev) {
+  const r = cv.getBoundingClientRect();
+  return {x: Math.floor((ev.clientX - r.left - view.x) / view.zoom), y: Math.floor((ev.clientY - r.top - view.y) / view.zoom),
+    sx: ev.clientX - r.left, sy: ev.clientY - r.top};
+}
+function beschraenken(a, p, art) {         // Umschalt: 45°-Linien, Quadrat/Kreis
+  let dx = p.x - a.x, dy = p.y - a.y;
+  if (art === 'linie') {
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (ax > 2 * ay) dy = 0; else if (ay > 2 * ax) dx = 0; else { const m = Math.max(ax, ay); dx = Math.sign(dx) * m; dy = Math.sign(dy) * m; }
+  } else { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * m; dy = Math.sign(dy || 1) * m; }
+  return {x: a.x + dx, y: a.y + dy};
+}
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', ev => {
+  if (zug || !doc) return;
+  cv.setPointerCapture(ev.pointerId);
+  const p = bildPunkt(ev), rechts = ev.button === 2;
+  if (ev.button === 1 || leertaste || wz === 'hand') {
+    zug = {art: 'pan', sx: ev.clientX, sy: ev.clientY, vx: view.x, vy: view.y}; buehne.classList.add('zieht'); ev.preventDefault(); return;
+  }
+  if (wz === 'lupe') { zoomen(rechts || ev.ctrlKey ? -1 : 1, p.sx, p.sy); return; }
+  if (wz === 'pipette' || (ev.altKey && MALEN.includes(wz))) { pipette(p, rechts); zug = {art: 'pipette', rechts}; return; }
+  const e = aktiv();
+  if (!e.sichtbar && wz !== 'auswahl') meldung('Die Ebene „' + e.name + '“ ist ausgeblendet.', true);
+  if (wz === 'auswahl') { zug = {art: 'auswahl', a: p, sel: null}; return; }
+  merken();
+  const d = e.img.data, farbe = rechts ? bg : fg;
+  if (wz === 'fuellen') { if (p.x >= 0 && p.y >= 0 && p.x < doc.w && p.y < doc.h) fuellen(d, p.x, p.y, farbe); auffrischen(e); fertig(); return; }
+  if (wz === 'bewegen') { zug = bewegenStart(p); return; }
+  zug = {art: wz, a: p, farbe: wz === 'radierer' ? [0, 0, 0, 0] : farbe, basis: new Uint8ClampedArray(d), letzt: p};
+  if (wz === 'stift' || wz === 'radierer') {
+    if (ev.shiftKey && letzterPunkt) for (const [x, y] of linienPunkte(letzterPunkt.x, letzterPunkt.y, p.x, p.y)) stempel(d, x, y, zug.farbe, true);
+    else stempel(d, p.x, p.y, zug.farbe, true);
+    letzterPunkt = p;
+  } else formZeichnen(p, ev.shiftKey);
+  auffrischen(e); zeichnen();
+});
+cv.addEventListener('pointermove', ev => {
+  if (!doc) return;
+  const p = bildPunkt(ev);
+  $('#stPos').textContent = p.x >= 0 && p.y >= 0 && p.x < doc.w && p.y < doc.h ? 'x ' + p.x + ', y ' + p.y : '–';
+  if (!zug) { if (!maus || maus.x !== p.x || maus.y !== p.y) { maus = p; zeichnen(); } return; }
+  maus = p;
+  const e = aktiv(), d = e.img.data;
+  switch (zug.art) {
+    case 'pan': view.x = zug.vx + ev.clientX - zug.sx; view.y = zug.vy + ev.clientY - zug.sy; view.eingepasst = false; zeichnen(); return;
+    case 'pipette': pipette(p, zug.rechts); return;
+    case 'auswahl': {
+      const a = zug.a, x0 = Math.max(0, Math.min(a.x, p.x)), y0 = Math.max(0, Math.min(a.y, p.y));
+      const x1 = Math.min(doc.w - 1, Math.max(a.x, p.x)), y1 = Math.min(doc.h - 1, Math.max(a.y, p.y));
+      zug.sel = x1 >= x0 && y1 >= y0 ? {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1} : null; zeichnen(); return; }
+    case 'bewegen': bewegenZu(p); return;
+    case 'stift': case 'radierer':
+      if (p.x === zug.letzt.x && p.y === zug.letzt.y) return;
+      for (const [x, y] of linienPunkte(zug.letzt.x, zug.letzt.y, p.x, p.y)) stempel(d, x, y, zug.farbe, true);
+      zug.letzt = p; letzterPunkt = p; break;
+    default: formZeichnen(p, ev.shiftKey);
+  }
+  auffrischen(e); zeichnen();
+});
+function ende() {
+  if (!zug) return;
+  const z = zug; zug = null; buehne.classList.remove('zieht');
+  if (z.art === 'pan' || z.art === 'pipette') return zeichnen();
+  if (z.art === 'auswahl') {
+    sel = z.sel && z.sel.w * z.sel.h > 1 ? z.sel : null;   // Klick ohne Ziehen hebt die Auswahl auf
+    return zeichnen();
+  }
+  if (z.art === 'bewegen' && sel) {   // Auswahl auf das Bild beschneiden
+    const x0 = Math.max(0, sel.x), y0 = Math.max(0, sel.y), x1 = Math.min(doc.w, sel.x + sel.w), y1 = Math.min(doc.h, sel.y + sel.h);
+    sel = x1 > x0 && y1 > y0 ? {x: x0, y: y0, w: x1 - x0, h: y1 - y0} : null;
+  }
+  fertig();
+}
+cv.addEventListener('pointerup', ende);
+cv.addEventListener('pointercancel', ende);
+cv.addEventListener('pointerleave', () => { if (!zug) { maus = null; zeichnen(); $('#stPos').textContent = '–'; } });
+cv.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const r = cv.getBoundingClientRect();
+  if (ev.shiftKey && !ev.ctrlKey) { view.x -= ev.deltaY; view.eingepasst = false; zeichnen(); return; }
+  zoomen(ev.deltaY < 0 ? 1 : -1, ev.clientX - r.left, ev.clientY - r.top);
+}, {passive: false});
+
+function formZeichnen(p, shift) {
+  const e = aktiv(), d = e.img.data; d.set(zug.basis);
+  const q = shift ? beschraenken(zug.a, p, zug.art) : p, a = zug.a;
+  let punkte;
+  if (zug.art === 'linie') punkte = linienPunkte(a.x, a.y, q.x, q.y);
+  else if (zug.art === 'rechteck') punkte = rechteckPunkte(a.x, a.y, q.x, q.y, opt.gefuellt);
+  else punkte = ellipsePunkte(a.x, a.y, q.x, q.y, opt.gefuellt);
+  const einzeln = opt.groesse === 1 || (opt.gefuellt && zug.art !== 'linie');
+  for (const [x, y] of punkte) einzeln ? px(d, x, y, zug.farbe) : stempel(d, x, y, zug.farbe, false);
+  if (opt.gefuellt && zug.art !== 'linie' && opt.groesse > 1) {   // Rand zusätzlich mit Pinselgröße
+    const rand = zug.art === 'rechteck' ? rechteckPunkte(a.x, a.y, q.x, q.y, false) : ellipsePunkte(a.x, a.y, q.x, q.y, false);
+    for (const [x, y] of rand) stempel(d, x, y, zug.farbe, false);
+  }
+}
+function pipette(p, rechts) {
+  const c = farbeBei(p.x, p.y); if (!c) return;
+  if (rechts) bg = c; else fg = c; farbenZeigen();
+}
+function bewegenStart(p) {
+  const e = aktiv(), W = doc.w, basis = new Uint8ClampedArray(e.img.data);
+  const reg = sel ? {...sel} : {x: 0, y: 0, w: doc.w, h: doc.h};
+  const teil = new Uint8ClampedArray(reg.w * reg.h * 4), rest = new Uint8ClampedArray(basis);
+  for (let y = 0; y < reg.h; y++) for (let x = 0; x < reg.w; x++) {
+    const i = ((reg.y + y) * W + reg.x + x) * 4, j = (y * reg.w + x) * 4;
+    for (let k = 0; k < 4; k++) { teil[j + k] = basis[i + k]; rest[i + k] = 0; }
+  }
+  return {art: 'bewegen', a: p, reg, teil, rest, dx: 0, dy: 0};
+}
+function bewegenZu(p) {
+  const dx = p.x - zug.a.x, dy = p.y - zug.a.y;
+  if (dx === zug.dx && dy === zug.dy) return;
+  zug.dx = dx; zug.dy = dy; verschiebeTeil(zug, dx, dy);
+}
+function verschiebeTeil(z, dx, dy) {
+  const e = aktiv(), d = e.img.data, W = doc.w, H = doc.h, r = z.reg;
+  d.set(z.rest);
+  for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
+    const tx = r.x + x + dx, ty = r.y + y + dy; if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+    const j = (y * r.w + x) * 4; if (!z.teil[j + 3]) continue;
+    d.set(z.teil.subarray(j, j + 4), (ty * W + tx) * 4);
+  }
+  if (sel) sel = {x: r.x + dx, y: r.y + dy, w: r.w, h: r.h};
+  auffrischen(e); zeichnen();
+}
+
+/* ---------- Farben ---------- */
+function farbenZeigen() {
+  $('#swFg').style.background = hex(fg); $('#swBg').style.background = hex(bg);
+  if (document.activeElement !== $('#hex')) $('#hex').value = hex(fg);
+  for (const b of $$('#palette button')) b.classList.toggle('fg', b.dataset.f === hex(fg));
+  zeichnen();
+}
+$('#swFg').onclick = () => { $('#pickFg').value = hex(fg); $('#pickFg').click(); };
+$('#swBg').onclick = () => { $('#pickBg').value = hex(bg); $('#pickBg').click(); };
+$('#pickFg').oninput = e => { fg = vonHex(e.target.value); farbenZeigen(); };
+$('#pickBg').oninput = e => { bg = vonHex(e.target.value); farbenZeigen(); };
+$('#tausch').onclick = () => { [fg, bg] = [bg, fg]; farbenZeigen(); };
+$('#std').onclick = () => { fg = [0, 0, 0, 255]; bg = [255, 255, 255, 255]; farbenZeigen(); };
+$('#hex').oninput = e => { const c = vonHex(e.target.value); if (c) { fg = c; farbenZeigen(); } };
+$('#hex').onblur = () => { $('#hex').value = hex(fg); };
+function bildFarben() {
+  const menge = new Map();
+  for (const e of doc.ebenen) { const d = e.img.data;
+    for (let i = 0; i < d.length && menge.size < 64; i += 4) if (d[i + 3]) { const h = hex([d[i], d[i + 1], d[i + 2]]); menge.set(h, (menge.get(h) || 0) + 1); } }
+  return [...menge.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+}
+function paletteZeigen() {
+  const name = $('#palWahl').value, box = $('#palette');
+  const liste = name === 'Eigene Farben' ? eigene : name === 'Im Bild verwendet' ? bildFarben() : PALETTEN[name];
+  box.innerHTML = '';
+  for (const f of liste) {
+    const b = document.createElement('button'); b.type = 'button'; b.style.background = f; b.dataset.f = f.toLowerCase();
+    b.title = f + (name === 'Eigene Farben' ? ' – Strg+Klick entfernt' : '');
+    box.append(b);
+  }
+  if (!liste.length) box.innerHTML = '<span class="leer">' + (name === 'Eigene Farben' ? 'Noch leer: Farbe wählen und auf + klicken.' : 'Noch keine Farben im Bild.') + '</span>';
+  farbenZeigen();
+}
+$('#palette').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ($('#palWahl').value === 'Eigene Farben' && (e.ctrlKey || e.metaKey)) {
+    eigene = eigene.filter(f => f !== b.dataset.f); ls.set('pixel-farben', JSON.stringify(eigene)); paletteZeigen(); return; }
+  if (e.button === 2) bg = vonHex(b.dataset.f); else fg = vonHex(b.dataset.f);
+  farbenZeigen();
+});
+$('#palette').addEventListener('contextmenu', e => e.preventDefault());
+for (const n of Object.keys(PALETTEN)) $('#palWahl').append(new Option(n, n));
+$('#palWahl').value = ls.get('pixel-palette') in PALETTEN ? ls.get('pixel-palette') : 'Grundfarben';
+$('#palWahl').onchange = () => { ls.set('pixel-palette', $('#palWahl').value); paletteZeigen(); };
+$('#palPlus').onclick = () => {
+  const f = hex(fg); if (!eigene.includes(f)) eigene.push(f); if (eigene.length > 64) eigene.shift();
+  ls.set('pixel-farben', JSON.stringify(eigene)); $('#palWahl').value = 'Eigene Farben'; ls.set('pixel-palette', 'Eigene Farben'); paletteZeigen();
+};
+
+/* ---------- Werkzeugkasten und Einstellungen ---------- */
+for (const w of WZ) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'wz'; b.dataset.wz = w.id;
+  b.title = w.name + ' (' + w.taste + ')'; b.setAttribute('aria-label', w.name);
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICON[w.id] + '</svg>';
+  b.onclick = () => werkzeug(w.id); $('#werkzeuge').append(b);
+}
+function werkzeug(id) {
+  wz = id; const w = WZ.find(x => x.id === id);
+  for (const b of $$('.wz')) b.classList.toggle('an', b.dataset.wz === id);
+  $('#wzTitel').textContent = w.name;
+  for (const z of $$('[data-fuer]')) z.hidden = !z.dataset.fuer.split(' ').includes(id);
+  $('#wzHilfe').innerHTML = w.hilfe;
+  buehne.classList.toggle('ziehen', id === 'hand');
+  cv.style.cursor = {hand: '', lupe: 'zoom-in', bewegen: 'move', pipette: 'copy'}[id] ?? 'crosshair';
+  zeichnen();
+}
+function optSpeichern() { ls.set('pixel-opt', JSON.stringify(opt)); }
+function setGroesse(v) { opt.groesse = Math.max(1, Math.min(16, Math.round(+v) || 1)); $('#groesse').value = $('#groesseZahl').value = opt.groesse; optSpeichern(); zeichnen(); }
+$('#groesse').oninput = e => setGroesse(e.target.value);
+$('#groesseZahl').onchange = e => setGroesse(e.target.value);
+function segment(id, schluessel) {
+  const s = $('#' + id);
+  const zeigen = () => { for (const b of s.querySelectorAll('button')) b.classList.toggle('an', b.dataset.v === opt[schluessel]); };
+  s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; opt[schluessel] = b.dataset.v; zeigen(); optSpeichern(); zeichnen(); });
+  zeigen();
+}
+segment('form', 'form'); segment('fuellArt', 'fuellArt'); segment('pipArt', 'pipArt');
+for (const k of ['spX', 'spY', 'gefuellt']) { $('#' + k).checked = !!opt[k]; $('#' + k).onchange = e => { opt[k] = e.target.checked; optSpeichern(); }; }
+setGroesse(opt.groesse);
+
+/* ---------- Ebenen ---------- */
+const miniaturen = new Map();
+function miniatur(c, e) {
+  const g = c.getContext('2d'), f = Math.min(36 / doc.w, 36 / doc.h), w = doc.w * f, h = doc.h * f;
+  g.clearRect(0, 0, 36, 36); g.imageSmoothingEnabled = false; g.drawImage(e.cv, (36 - w) / 2, (36 - h) / 2, w, h);
+}
+const AUGE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+let ziehIndex = -1;
+function ebenenListe() {
+  const ul = $('#ebenen'); ul.innerHTML = ''; miniaturen.clear();
+  for (let i = doc.ebenen.length - 1; i >= 0; i--) {
+    const e = doc.ebenen[i], li = document.createElement('li');
+    li.className = i === doc.aktiv ? 'an' : ''; li.draggable = true; li.dataset.i = i;
+    li.innerHTML = `<button class="auge${e.sichtbar ? '' : ' aus'}" type="button" title="Ein-/ausblenden">${AUGE}</button><canvas width="36" height="36"></canvas><span class="nm" title="Doppelklick: umbenennen"></span><span class="griff" title="Ziehen zum Verschieben">⠿</span>`;
+    li.querySelector('.nm').textContent = e.name;
+    miniatur(li.querySelector('canvas'), e); miniaturen.set(e.id, li.querySelector('canvas'));
+    li.querySelector('.auge').onclick = ev => { ev.stopPropagation(); merken(); e.sichtbar = !e.sichtbar; fertig(); };
+    li.onclick = () => { if (doc.aktiv !== i) { doc.aktiv = i; ebeneMarkieren(); speichernSpaeter(); } };
+    li.querySelector('.nm').ondblclick = ev => umbenennen(ev.target, e);
+    li.addEventListener('dragstart', ev => { ziehIndex = i; li.classList.add('zieht'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'ebene'); });
+    li.addEventListener('dragend', () => { ziehIndex = -1; $$('#ebenen li').forEach(l => l.classList.remove('zieht', 'davor', 'danach')); });
+    li.addEventListener('dragover', ev => {
+      if (ziehIndex < 0) return; ev.preventDefault();
+      const r = li.getBoundingClientRect(), oben = ev.clientY < r.top + r.height / 2;
+      $$('#ebenen li').forEach(l => l.classList.remove('davor', 'danach'));
+      li.classList.add(oben ? 'davor' : 'danach');
+    });
+    li.addEventListener('drop', ev => {
+      if (ziehIndex < 0) return; ev.preventDefault();
+      const r = li.getBoundingClientRect(), oben = ev.clientY < r.top + r.height / 2;
+      let ziel = oben ? i + 1 : i;            // oben in der Liste = höherer Index
+      if (ziel > ziehIndex) ziel--;
+      ebeneVerschieben(ziehIndex, ziel);
+    });
+    ul.append(li);
+  }
+  ebeneMarkieren();
+  if ($('#palWahl').value === 'Im Bild verwendet') paletteZeigen();
+}
+function ebeneMarkieren() {
+  for (const li of $$('#ebenen li')) li.classList.toggle('an', +li.dataset.i === doc.aktiv);
+  const e = aktiv();
+  $('#deckkraft').value = Math.round(e.deckkraft * 100); $('#deckZahl').textContent = Math.round(e.deckkraft * 100) + ' %';
+}
+function umbenennen(span, e) {
+  const inp = document.createElement('input'); inp.className = 'feld'; inp.value = e.name; span.textContent = ''; span.append(inp);
+  inp.focus(); inp.select();
+  let fertigGemacht = false;
+  const ok = speichern => { if (fertigGemacht) return; fertigGemacht = true;
+    const n = inp.value.trim(); if (speichern && n && n !== e.name) { merken(); e.name = n.slice(0, 40); } fertig(); };
+  inp.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') ok(true); if (ev.key === 'Escape') ok(false); };
+  inp.onblur = () => ok(true); inp.onclick = ev => ev.stopPropagation();
+}
+function ebeneVerschieben(von, nach) {
+  if (von === nach || nach < 0 || nach >= doc.ebenen.length) return;
+  merken(); const [e] = doc.ebenen.splice(von, 1); doc.ebenen.splice(nach, 0, e); doc.aktiv = nach; fertig();
+}
+let deckMerken = true;
+$('#deckkraft').addEventListener('input', e => {
+  if (deckMerken) { merken(); deckMerken = false; }
+  aktiv().deckkraft = e.target.value / 100; $('#deckZahl').textContent = e.target.value + ' %'; zeichnen();
+});
+$('#deckkraft').addEventListener('change', () => { deckMerken = true; fertig(); });
+function neueEbeneEinfuegen(name) {
+  if (doc.ebenen.length >= 30) { meldung('Höchstens 30 Ebenen.', true); return null; }
+  const e = neueEbene(name); auffrischen(e); doc.ebenen.splice(doc.aktiv + 1, 0, e); doc.aktiv++; return e;
+}
+let ebZaehler = 1;
+const nameFrei = basis => { let n = basis; for (let k = 2; doc.ebenen.some(e => e.name === n); k++) n = basis + ' ' + k; return n; };
+
+/* ---------- Bild-Operationen ---------- */
+function proEbene(fn) { for (const e of doc.ebenen) { e.img = fn(e.img); auffrischen(e); } }
+function transformiert(img, w, h, quelle) {   // quelle(x, y) → [sx, sy] im alten Bild
+  const n = new ImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const [sx, sy] = quelle(x, y); if (sx < 0 || sy < 0 || sx >= img.width || sy >= img.height) continue;
+    const i = (sy * img.width + sx) * 4; n.data.set(img.data.subarray(i, i + 4), (y * w + x) * 4);
+  }
+  return n;
+}
+function spiegeln(img, horizontal) { const w = img.width, h = img.height; return transformiert(img, w, h, (x, y) => horizontal ? [w - 1 - x, y] : [x, h - 1 - y]); }
+function drehen(img, rechts) { const w = img.width, h = img.height; return transformiert(img, h, w, (x, y) => rechts ? [y, h - 1 - x] : [w - 1 - y, x]); }
+function leinwandAendern(w, h, ax, ay) {     // ax, ay: 0 links/oben, 0.5 Mitte, 1 rechts/unten
+  const ox = Math.round((w - doc.w) * ax), oy = Math.round((h - doc.h) * ay);
+  proEbene(img => transformiert(img, w, h, (x, y) => [x - ox, y - oy]));
+  doc.w = w; doc.h = h; sel = null;
+}
+function skalieren(w, h) {
+  const W = doc.w, H = doc.h;
+  proEbene(img => transformiert(img, w, h, (x, y) => [Math.floor((x + .5) * W / w), Math.floor((y + .5) * H / h)]));
+  doc.w = w; doc.h = h; sel = null;
+}
+
+/* ---------- Kopieren, Einfügen ---------- */
+function bereich() { return sel ? {...sel} : {x: 0, y: 0, w: doc.w, h: doc.h}; }
+function kopieren() {
+  const r = bereich(), d = aktiv().img.data, n = new ImageData(r.w, r.h);
+  for (let y = 0; y < r.h; y++) n.data.set(d.subarray(((r.y + y) * doc.w + r.x) * 4, ((r.y + y) * doc.w + r.x + r.w) * 4), y * r.w * 4);
+  clip = {...r, img: n};
+  try {   // auch in die Zwischenablage des Systems (geht nur über https/localhost)
+    const c = leinwand(r.w, r.h); c.getContext('2d').putImageData(n, 0, 0);
+    if (navigator.clipboard && window.ClipboardItem) navigator.clipboard.write([new ClipboardItem({'image/png': new Promise(ok => c.toBlob(ok))})]).catch(() => {});
+  } catch (e) {}
+  meldung('Kopiert: ' + r.w + ' × ' + r.h + ' Pixel');
+}
+function leeren() {
+  merken(); const r = bereich(), d = aktiv().img.data;
+  for (let y = r.y; y < r.y + r.h; y++) d.fill(0, (y * doc.w + r.x) * 4, (y * doc.w + r.x + r.w) * 4);
+  auffrischen(aktiv()); fertig();
+}
+function einfuegen(img, x, y, name) {
+  merken();
+  const e = neueEbeneEinfuegen(name || nameFrei('Eingefügt')); if (!e) { undo.pop(); return; }
+  if (x + img.width > doc.w || y + img.height > doc.h) { x = 0; y = 0; }
+  for (let yy = 0; yy < img.height && y + yy < doc.h; yy++) for (let xx = 0; xx < img.width && x + xx < doc.w; xx++) {
+    const i = (yy * img.width + xx) * 4; e.img.data.set(img.data.subarray(i, i + 4), ((y + yy) * doc.w + x + xx) * 4);
+  }
+  auffrischen(e);
+  sel = {x, y, w: Math.min(img.width, doc.w - x), h: Math.min(img.height, doc.h - y)};
+  werkzeug('bewegen'); fertig();
+  meldung('Als neue Ebene eingefügt – mit „Verschieben“ an die richtige Stelle ziehen.');
+}
+
+/* ---------- Dateien ---------- */
+function bildLaden(quelle) {
+  return new Promise((ok, fehler) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fehler;
+    i.src = typeof quelle === 'string' ? quelle : URL.createObjectURL(quelle); });
+}
+function pixelVon(bild, w, h, glatt) {
+  const c = leinwand(w, h), g = c.getContext('2d');
+  g.imageSmoothingEnabled = !!glatt; g.imageSmoothingQuality = 'high'; g.drawImage(bild, 0, 0, w, h);
+  return g.getImageData(0, 0, w, h);
+}
+function blockFaktor(img) {      // vergrößert gespeichertes Pixelbild erkennen (z. B. ×10)
+  const w = img.width, h = img.height, d = new Uint32Array(img.data.buffer);
+  const ggt = (a, b) => b ? ggt(b, a % b) : a, g = ggt(w, h);
+  for (let k = g; k > 1; k--) {
+    if (g % k || w / k > MAX || h / k > MAX) continue;
+    let ok = true;
+    for (let y = 0; y < h && ok; y++) for (let x = 0; x < w; x++) if (d[y * w + x] !== d[(y - y % k) * w + x - x % k]) { ok = false; break; }
+    if (ok) return k;
+  }
+  return 1;
+}
+async function oeffnen(datei) {
+  try {
+    if (/\.json$/i.test(datei.name) || datei.type === 'application/json') { await projektLaden(JSON.parse(await datei.text())); meldung('Projekt geöffnet.'); return; }
+    const bild = await bildLaden(datei);
+    let w = bild.naturalWidth, h = bild.naturalHeight, img;
+    if (w * h > 4096 * 4096) throw new Error('zu groß');
+    const voll = pixelVon(bild, w, h, false), k = blockFaktor(voll);
+    let hinweis = '';
+    if (k > 1) { w /= k; h /= k; img = pixelVon(bild, w, h, false); hinweis = ' (war ' + k + '-fach vergrößert)'; }
+    else if (w > MAX || h > MAX) { const f = 128 / Math.max(w, h); w = Math.max(1, Math.round(w * f)); h = Math.max(1, Math.round(h * f)); img = pixelVon(bild, w, h, true); hinweis = ' – verkleinert auf ' + w + ' × ' + h; }
+    else img = voll;
+    merken(); const g = doc.w + 'x' + doc.h;
+    doc = {w, h, ebenen: [], aktiv: 0}; const e = neueEbene(datei.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Bild');
+    e.img = img; auffrischen(e); doc.ebenen.push(e); sel = null;
+    $('#docName').value = datei.name.replace(/\.[^.]+$/, '');
+    fertig(g); einpassen(); meldung('Geöffnet: ' + w + ' × ' + h + hinweis);
+  } catch (err) { meldung('Die Datei ließ sich nicht öffnen.', true); }
+}
+async function alsEbene(datei) {
+  try {
+    const bild = await bildLaden(datei);
+    let w = bild.naturalWidth, h = bild.naturalHeight, x = 0, y = 0, glatt = false;
+    if (w > doc.w || h > doc.h) { const f = Math.min(doc.w / w, doc.h / h); w = Math.max(1, Math.round(w * f)); h = Math.max(1, Math.round(h * f));
+      x = Math.floor((doc.w - w) / 2); y = Math.floor((doc.h - h) / 2); glatt = true; }
+    einfuegen(pixelVon(bild, w, h, glatt), x, y, nameFrei((datei.name || 'Bild').replace(/\.[^.]+$/, '').slice(0, 40) || 'Bild'));
+    if (glatt) meldung('Bild auf ' + w + ' × ' + h + ' verkleinert und als neue Ebene eingefügt.');
+  } catch (err) { meldung('Das Bild ließ sich nicht laden.', true); }
+}
+function projektDaten() {
+  return {format: 'pixel/1', name: $('#docName').value, breite: doc.w, hoehe: doc.h, aktiv: doc.aktiv,
+    farben: [hex(fg), hex(bg)],
+    ebenen: doc.ebenen.map(e => ({name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, png: e.cv.toDataURL('image/png')}))};
+}
+async function projektLaden(p, ohneUndo) {
+  if (!p || p.format !== 'pixel/1' || !Array.isArray(p.ebenen) || !p.ebenen.length) throw new Error('kein Projekt');
+  const w = Math.min(MAX, Math.max(1, p.breite | 0)), h = Math.min(MAX, Math.max(1, p.hoehe | 0));
+  const ebenen = [];
+  for (const s of p.ebenen.slice(0, 30)) {
+    const e = {id: ++nid, name: String(s.name || 'Ebene').slice(0, 40), sichtbar: s.sichtbar !== false,
+      deckkraft: Math.max(0, Math.min(1, +s.deckkraft || (s.deckkraft === 0 ? 0 : 1))), cv: leinwand(w, h)};
+    e.img = /^data:image\//.test(s.png || '') ? pixelVon(await bildLaden(s.png), w, h, false) : new ImageData(w, h);
+    auffrischen(e); ebenen.push(e);
+  }
+  if (!ohneUndo && doc) merken();
+  const g = doc ? doc.w + 'x' + doc.h : '';
+  doc = {w, h, ebenen, aktiv: Math.min(ebenen.length - 1, Math.max(0, p.aktiv | 0))}; sel = null;
+  if (p.name) $('#docName').value = p.name;
+  if (Array.isArray(p.farben)) { fg = vonHex(p.farben[0] || '') || fg; bg = vonHex(p.farben[1] || '') || bg; farbenZeigen(); }
+  fertig(g || 'neu');
+}
+function herunterladen(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const dateiname = () => ($('#docName').value.trim() || 'pixelbild').replace(/[\\/:*?"<>|]+/g, '-');
+let speicherTimer = 0;
+function speichernSpaeter() { clearTimeout(speicherTimer); speicherTimer = setTimeout(() => {
+  if (!ls.set('pixel-doc', JSON.stringify(projektDaten()))) meldung('Zwischenspeichern im Browser nicht möglich – bitte als Projekt speichern.', true);
+}, 500); }
+$('#docName').addEventListener('input', speichernSpaeter);
+
+/* ---------- Dialoge ---------- */
+function dialog(id, vorbereiten) {
+  const d = $(id); if (vorbereiten) vorbereiten(d);
+  return new Promise(ok => { d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok'); d.showModal(); });
+}
+for (const n of [8, 16, 24, 32, 48, 64, 128]) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = n + ' × ' + n;
+  b.onclick = () => { $('#neuB').value = $('#neuH').value = n; }; $('#neuVorlagen').append(b);
+}
+const zahl = (v, alt) => Math.max(1, Math.min(MAX, Math.round(+v) || alt));
+async function neuDialog() {
+  if (!await dialog('#dlgNeu', () => { $('#neuB').value = doc.w; $('#neuH').value = doc.h; })) return;
+  merken(); const g = doc.w + 'x' + doc.h, hg = $('#neuHg').value;
+  neuesDokument(zahl($('#neuB').value, 32), zahl($('#neuH').value, 32), hg === 'weiss' ? [255, 255, 255, 255] : hg === 'bg' ? bg : null);
+  $('#docName').value = 'pixelbild'; fertig(g); einpassen();
+}
+let grArt = 'leinwand', anker = [0.5, 0.5];
+$('#grArt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; grArt = b.dataset.v; grZeigen(); });
+for (let i = 0; i < 9; i++) { const b = document.createElement('button'); b.type = 'button'; b.dataset.a = (i % 3) / 2 + ',' + Math.floor(i / 3) / 2;
+  b.onclick = () => { anker = b.dataset.a.split(',').map(Number); grZeigen(); }; $('#grAnker').append(b); }
+function grZeigen() {
+  for (const b of $$('#grArt button')) b.classList.toggle('an', b.dataset.v === grArt);
+  for (const b of $$('#grAnker button')) b.classList.toggle('an', b.dataset.a === anker.join(','));
+  $('#grAnkerZeile').hidden = grArt !== 'leinwand';
+  $('#grHinweis').textContent = grArt === 'leinwand' ? 'Die Pixel bleiben gleich groß: Es kommt durchsichtiger Rand dazu oder es wird abgeschnitten.' : 'Jedes Pixel wird vergrößert oder verkleinert (ohne Weichzeichnen). Ganze Vielfache wie ×2 sehen am besten aus.';
+}
+for (const [a, b] of [['#grB', '#grH'], ['#grH', '#grB']]) $(a).addEventListener('input', () => {
+  if (!$('#grKette').checked) return; const v = +$(a).value;
+  $(b).value = Math.max(1, Math.round(a === '#grB' ? v * doc.h / doc.w : v * doc.w / doc.h));
+});
+async function groesseDialog() {
+  if (!await dialog('#dlgGroesse', () => { $('#grB').value = doc.w; $('#grH').value = doc.h; grZeigen(); })) return;
+  const w = zahl($('#grB').value, doc.w), h = zahl($('#grH').value, doc.h);
+  if (w === doc.w && h === doc.h) return;
+  merken(); const g = doc.w + 'x' + doc.h;
+  if (grArt === 'leinwand') leinwandAendern(w, h, anker[0], anker[1]); else skalieren(w, h);
+  fertig(g);
+}
+async function exportDialog() {
+  const zeig = () => { const f = +$('#exFaktor').value; $('#exInfo').textContent = '→ ' + doc.w * f + ' × ' + doc.h * f + ' Pixel'; };
+  if (!await dialog('#dlgExport', () => {
+    const s = $('#exFaktor'), alt = +s.value || 0; s.innerHTML = '';
+    for (const f of [1, 2, 4, 8, 10, 16, 20, 32]) if (doc.w * f <= 4096 && doc.h * f <= 4096) s.append(new Option('× ' + f, f));
+    s.value = alt && [...s.options].some(o => +o.value === alt) ? alt : [...s.options].reverse().find(o => doc.w * o.value <= 512 && doc.h * o.value <= 512)?.value || 1;
+    s.onchange = zeig; zeig();
+  })) return;
+  const f = +$('#exFaktor').value;
+  zusammen(f).toBlob(b => herunterladen(b, dateiname() + (f > 1 ? '-x' + f : '') + '.png'), 'image/png');
+}
+function tastenDialog() {
+  const z = WZ.map(w => `<tr><td><kbd>${w.taste}</kbd></td><td>${w.name}</td></tr>`).join('');
+  $('#tastenListe').innerHTML = '<table style="border-collapse:collapse">' + z +
+    '<tr><td><kbd>X</kbd> / <kbd>D</kbd></td><td>Farben tauschen / Schwarz-Weiß</td></tr>' +
+    '<tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Pinsel kleiner / größer</td></tr>' +
+    '<tr><td><kbd>G</kbd></td><td>Raster ein/aus</td></tr>' +
+    '<tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoomen, einpassen (auch Mausrad)</td></tr>' +
+    '<tr><td><kbd>Leertaste</kbd></td><td>gedrückt halten: Ansicht ziehen</td></tr>' +
+    '<tr><td><kbd>Bild ↑</kbd> <kbd>Bild ↓</kbd></td><td>Ebene darüber / darunter wählen</td></tr>' +
+    '<tr><td>Pfeiltasten</td><td>beim Verschieben: 1 Pixel</td></tr>' +
+    '<tr><td><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>rückgängig / wiederholen</td></tr>' +
+    '<tr><td><kbd>Entf</kbd></td><td>Auswahl (oder Ebene) leeren</td></tr></table>';
+  $('#tastenListe').querySelectorAll('td').forEach(td => td.style.padding = '2px 12px 2px 0');
+  dialog('#dlgTasten');
+}
+
+/* ---------- Befehle ---------- */
+const BEFEHLE = {
+  neu: neuDialog,
+  oeffnen: () => $('#datei').click(),
+  alsEbene: () => $('#dateiEbene').click(),
+  export: exportDialog,
+  projekt: () => herunterladen(new Blob([JSON.stringify(projektDaten())], {type: 'application/json'}), dateiname() + '.pixel.json'),
+  rueck, vor,
+  ausschneiden: () => { kopieren(); leeren(); },
+  kopieren,
+  einfuegen: () => clip ? einfuegen(clip.img, clip.x, clip.y) : meldung('Erst etwas kopieren – Bilder aus anderen Programmen mit Strg+V einfügen.', true),
+  leeren,
+  fuellenFg: () => { merken(); const r = bereich(), d = aktiv().img.data;
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) px(d, x, y, fg); auffrischen(aktiv()); fertig(); },
+  alles: () => { sel = {x: 0, y: 0, w: doc.w, h: doc.h}; zeichnen(); },
+  nichts: () => { sel = null; zeichnen(); },
+  groesse: groesseDialog,
+  bildSpiegelnH: () => { merken(); proEbene(i => spiegeln(i, true)); sel = null; fertig(); },
+  bildSpiegelnV: () => { merken(); proEbene(i => spiegeln(i, false)); sel = null; fertig(); },
+  bildDrehenR: () => { merken(); const g = doc.w + 'x' + doc.h; proEbene(i => drehen(i, true)); [doc.w, doc.h] = [doc.h, doc.w]; sel = null; fertig(g); },
+  bildDrehenL: () => { merken(); const g = doc.w + 'x' + doc.h; proEbene(i => drehen(i, false)); [doc.w, doc.h] = [doc.h, doc.w]; sel = null; fertig(g); },
+  reduzieren: () => {
+    if (doc.ebenen.length < 2) return; merken();
+    const e = neueEbene(doc.ebenen[0].name); e.img = zusammen().getContext('2d').getImageData(0, 0, doc.w, doc.h);
+    auffrischen(e); doc.ebenen = [e]; doc.aktiv = 0; fertig();
+  },
+  ebNeu: () => { merken(); if (!neueEbeneEinfuegen(nameFrei('Ebene ' + (++ebZaehler)))) undo.pop(); fertig(); },
+  ebKopie: () => {
+    if (doc.ebenen.length >= 30) return meldung('Höchstens 30 Ebenen.', true);
+    merken(); const a = aktiv(), e = neueEbene(nameFrei(a.name + ' Kopie'));
+    e.img.data.set(a.img.data); e.deckkraft = a.deckkraft; e.sichtbar = a.sichtbar; auffrischen(e);
+    doc.ebenen.splice(doc.aktiv + 1, 0, e); doc.aktiv++; fertig();
+  },
+  ebHoch: () => ebeneVerschieben(doc.aktiv, doc.aktiv + 1),
+  ebRunter: () => ebeneVerschieben(doc.aktiv, doc.aktiv - 1),
+  ebVereinen: () => {
+    if (doc.aktiv === 0) return meldung('Unter dieser Ebene liegt keine mehr.', true);
+    merken(); const oben = aktiv(), unten = doc.ebenen[doc.aktiv - 1];
+    const c = leinwand(doc.w, doc.h), g = c.getContext('2d');
+    g.globalAlpha = unten.sichtbar ? unten.deckkraft : 0; g.drawImage(unten.cv, 0, 0);
+    g.globalAlpha = oben.sichtbar ? oben.deckkraft : 0; g.drawImage(oben.cv, 0, 0);
+    unten.img = g.getImageData(0, 0, doc.w, doc.h); unten.deckkraft = 1; unten.sichtbar = true; auffrischen(unten);
+    doc.ebenen.splice(doc.aktiv, 1); doc.aktiv--; fertig();
+  },
+  ebLoeschen: () => {
+    if (doc.ebenen.length < 2) return meldung('Die letzte Ebene kann nicht gelöscht werden.', true);
+    merken(); doc.ebenen.splice(doc.aktiv, 1); doc.aktiv = Math.max(0, doc.aktiv - 1); fertig();
+  },
+  ebSpiegelnH: () => { merken(); const e = aktiv(); e.img = spiegeln(e.img, true); auffrischen(e); fertig(); },
+  ebSpiegelnV: () => { merken(); const e = aktiv(); e.img = spiegeln(e.img, false); auffrischen(e); fertig(); },
+  raster: () => { view.raster = !view.raster; zeichnen(); },
+  zoomPlus: () => zoomen(1), zoomMinus: () => zoomen(-1), einpassen,
+  tasten: tastenDialog
+};
+function befehl(name) { schliesseMenues(); const f = BEFEHLE[name]; if (f && doc) f(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]'); if (b) { befehl(b.dataset.cmd); return; }
+  const m = e.target.closest('.mn>button');
+  if (m) { const mn = m.parentElement, war = mn.classList.contains('offen'); schliesseMenues(); if (!war) mn.classList.add('offen'); return; }
+  if (!e.target.closest('.mn')) schliesseMenues();
+});
+for (const m of $$('.mn')) m.addEventListener('mouseenter', () => { if ($('.mn.offen') && !m.classList.contains('offen')) { schliesseMenues(); m.classList.add('offen'); } });
+function schliesseMenues() { $$('.mn.offen').forEach(m => m.classList.remove('offen')); }
+function knoepfe() {
+  $('#knRueck').disabled = !undo.length; $('#knVor').disabled = !redo.length;
+  for (const b of $$('.mn-liste [data-cmd="rueck"]')) b.disabled = !undo.length;
+  for (const b of $$('.mn-liste [data-cmd="vor"]')) b.disabled = !redo.length;
+}
+let meldTimer = 0;
+function meldung(t, warn) { const m = $('#meldung'); m.textContent = t; m.classList.toggle('warn', !!warn); clearTimeout(meldTimer); meldTimer = setTimeout(() => m.textContent = '', 5000); }
+$('#vorschau').onclick = () => einpassen();
+
+/* ---------- Tastatur ---------- */
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea') || $('dialog[open]')) return;
+  const strg = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (e.key === 'Escape') { schliesseMenues(); if (sel) BEFEHLE.nichts(); return; }
+  if (strg) {
+    const m = {z: e.shiftKey ? 'vor' : 'rueck', y: 'vor', c: 'kopieren', x: 'ausschneiden', a: e.shiftKey ? 'nichts' : 'alles', s: 'projekt', o: 'oeffnen', e: 'export', ',': 'fuellenFg'}[k];
+    if (k === 'n' && e.shiftKey) { e.preventDefault(); return befehl('ebNeu'); }
+    if (k === 'n' && e.altKey) { e.preventDefault(); return befehl('neu'); }
+    if (k === 'd' && e.shiftKey) { e.preventDefault(); return befehl('ebKopie'); }
+    if (k === 'd') { e.preventDefault(); return befehl('nichts'); }
+    if (m) { e.preventDefault(); befehl(m); }
+    return;   // Strg+V: siehe „paste“
+  }
+  if (e.altKey) return;
+  const w = WZ.find(x => x.taste.toLowerCase() === k);
+  if (w) { werkzeug(w.id); return; }
+  if (e.key === ' ') { e.preventDefault(); if (!leertaste) { leertaste = true; buehne.classList.add('ziehen'); } return; }
+  if (e.key.startsWith('Arrow') && wz === 'bewegen') {
+    e.preventDefault(); const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    merken(); const z = bewegenStart({x: 0, y: 0}); verschiebeTeil(z, dx * (e.shiftKey ? 8 : 1), dy * (e.shiftKey ? 8 : 1));
+    if (sel) { const x0 = Math.max(0, sel.x), y0 = Math.max(0, sel.y), x1 = Math.min(doc.w, sel.x + sel.w), y1 = Math.min(doc.h, sel.y + sel.h); sel = x1 > x0 && y1 > y0 ? {x: x0, y: y0, w: x1 - x0, h: y1 - y0} : null; }
+    fertig(); return;
+  }
+  const m = {x: () => $('#tausch').click(), d: () => $('#std').click(), g: BEFEHLE.raster, '+': BEFEHLE.zoomPlus, '=': BEFEHLE.zoomPlus, '-': BEFEHLE.zoomMinus,
+    '0': einpassen, '[': () => setGroesse(opt.groesse - 1), ']': () => setGroesse(opt.groesse + 1),
+    delete: leeren, backspace: leeren,
+    pageup: () => { if (doc.aktiv < doc.ebenen.length - 1) { doc.aktiv++; ebeneMarkieren(); } },
+    pagedown: () => { if (doc.aktiv > 0) { doc.aktiv--; ebeneMarkieren(); } }}[k];
+  if (m) { e.preventDefault(); m(); }
+});
+document.addEventListener('keyup', e => { if (e.key === ' ') { leertaste = false; buehne.classList.toggle('ziehen', wz === 'hand'); } });
+window.addEventListener('blur', () => { leertaste = false; buehne.classList.toggle('ziehen', wz === 'hand'); });
+document.addEventListener('paste', e => {
+  if (e.target.closest && e.target.closest('input,textarea') || !doc) return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  e.preventDefault();
+  if (!item) return BEFEHLE.einfuegen();
+  const datei = item.getAsFile();
+  bildLaden(datei).then(b => {   // eigenes Kopiertes hat Vorrang (gleiche Größe = dasselbe Bild)
+    if (clip && b.naturalWidth === clip.w && b.naturalHeight === clip.h) BEFEHLE.einfuegen();
+    else alsEbene(datei);
+  }).catch(() => BEFEHLE.einfuegen());
+});
+
+/* ---------- Dateien ablegen ---------- */
+$('#datei').onchange = e => { const f = e.target.files[0]; if (f) oeffnen(f); e.target.value = ''; };
+$('#dateiEbene').onchange = e => { const f = e.target.files[0]; if (f) alsEbene(f); e.target.value = ''; };
+buehne.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); buehne.classList.add('datei-drueber'); } });
+buehne.addEventListener('dragleave', () => buehne.classList.remove('datei-drueber'));
+buehne.addEventListener('drop', e => {
+  buehne.classList.remove('datei-drueber'); const f = e.dataTransfer.files[0]; if (!f) return; e.preventDefault();
+  if (/\.json$/i.test(f.name)) oeffnen(f); else alsEbene(f);
+});
+
+/* ---------- Start ---------- */
+new ResizeObserver(groesseAnpassen).observe(buehne);
+werkzeug('stift'); farbenZeigen();
+(async () => {
+  let geladen = false;
+  try { const s = ls.get('pixel-doc'); if (s) { await projektLaden(JSON.parse(s), true); geladen = true; } } catch (e) {}
+  if (!geladen) { neuesDokument(32, 32, null); fertig(); }
+  paletteZeigen(); groesseAnpassen(); einpassen(); knoepfe();
+})();
+})();
+</script>
+</body>
+</html>
