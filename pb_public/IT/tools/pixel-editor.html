@@ -8,7 +8,9 @@
   Pixel-Editor mit Ebenen, Aufbau wie GIMP: Werkzeugkasten und Werkzeugeinstellungen links, Bild in der Mitte,
   Vorschau, Farbpalette und Ebenen rechts. Alles läuft im Browser; der aktuelle Entwurf wird im Browser gespeichert
   (localStorage pixel-doc, eigene Farben pixel-farben). Speichern als PNG (vergrößert) oder als Projekt (.pixel.json mit Ebenen).
-  Bild intern: doc.ebenen[0] ist die unterste Ebene, jede Ebene hat ein ImageData (img) und eine Leinwand (cv) zum Zeichnen.
+  Bild intern: doc.frames sind die Einzelbilder der Animation (doc.frame = gerade bearbeitet, doc.fps). Jeder Frame hat eigene
+  Ebenen; doc.ebenen und doc.aktiv zeigen auf die des aktuellen Frames. doc.ebenen[0] ist die unterste Ebene, jede Ebene hat
+  ein ImageData (img) und eine Leinwand (cv) zum Zeichnen. Projektformat pixel/2 (pixel/1 = ein Frame wird weiter gelesen).
 -->
 <script src="../../katalog.js"></script>
 <script src="../../nav.js"></script>
@@ -87,8 +89,8 @@ input[type=color].versteckt{position:absolute;width:0;height:0;opacity:0;pointer
 .buehne{flex:1;min-width:0;position:relative;overflow:hidden;background:color-mix(in srgb,var(--bg) 80%,#000 20%)}
 [data-theme=dark] .buehne{background:color-mix(in srgb,var(--bg) 75%,#000 25%)}
 #ansicht{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-.buehne.ziehen #ansicht{cursor:grab}
-.buehne.zieht #ansicht{cursor:grabbing}
+.buehne.ziehen #ansicht{cursor:grab!important}
+.buehne.zieht #ansicht{cursor:grabbing!important}
 .buehne.datei-drueber::after{content:"Bild oder Projekt hier ablegen";position:absolute;inset:12px;border:3px dashed var(--accent);border-radius:14px;display:grid;place-items:center;color:#fff;font:700 18px system-ui,sans-serif;background:rgba(0,0,0,.35);pointer-events:none}
 /* Vorschau, Palette */
 #vorschau{display:block;margin:0 auto;max-width:100%;image-rendering:pixelated;cursor:pointer}
@@ -141,7 +143,28 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
 .anker{display:grid;grid-template-columns:repeat(3,26px);gap:3px}
 .anker button{width:26px;height:26px;border:1px solid var(--border);background:var(--panel2);border-radius:4px;cursor:pointer;padding:0}
 .anker button.an{background:var(--accent);border-color:var(--accent)}
-@media (max-width:900px){.dock.rechts{width:200px}.dock.links{width:160px}.werkzeuge{grid-template-columns:repeat(3,1fr)}}
+/* Frames (Animation) */
+.zeitleiste{display:flex;align-items:stretch;background:var(--panel);border-top:1px solid var(--border);height:96px;flex:none}
+.zl-steuer{width:196px;flex:none;border-right:1px solid var(--border);padding:6px 8px;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.zl-steuer .zeile{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.zl-steuer .btn{padding:3px 7px;font-size:13px;border-radius:7px}
+.zl-steuer input[type=number]{width:46px;padding:2px 4px;font-size:13px}
+.zl-steuer label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.zl-steuer input[type=checkbox]{accent-color:var(--accent)}
+#spielen.an{background:var(--accent);border-color:var(--accent);color:#fff}
+#frames{list-style:none;margin:0;padding:6px 10px;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;flex:1;align-items:center}
+#frames li{position:relative;flex:none;border:2px solid var(--border);border-radius:7px;padding:2px;cursor:pointer;user-select:none;background:var(--panel2)}
+#frames li:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--border))}
+#frames li.an{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+#frames li.spielt{outline:2px dashed var(--text);outline-offset:2px}
+#frames li.zieht{opacity:.4}
+#frames li.davor::before,#frames li.danach::after{content:"";position:absolute;top:2px;bottom:2px;width:3px;border-radius:2px;background:var(--accent)}
+#frames li.davor::before{left:-7px}
+#frames li.danach::after{right:-7px}
+#frames canvas{display:block;width:56px;height:56px;image-rendering:pixelated;background:repeating-conic-gradient(#c8c8c8 0 25%,#fff 0 50%) 0 0/8px 8px}
+#frames span{position:absolute;left:3px;top:3px;font:600 10.5px var(--mono);background:rgba(0,0,0,.55);color:#fff;border-radius:3px;padding:0 3px}
+#frames .plus{width:60px;height:60px;display:grid;place-items:center;font-size:22px;color:var(--muted);border-style:dashed;background:none}
+@media (max-width:900px){.dock.rechts{width:200px}.dock.links{width:160px}.zl-steuer{width:160px}.werkzeuge{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -154,7 +177,8 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
       <button data-cmd="alsEbene">Bild als neue Ebene …</button>
       <hr>
       <button data-cmd="export">Als PNG speichern …<kbd>Strg+E</kbd></button>
-      <button data-cmd="projekt">Projekt mit Ebenen speichern<kbd>Strg+S</kbd></button>
+      <button data-cmd="gif">Animation als GIF speichern …</button>
+      <button data-cmd="projekt">Projekt mit Ebenen und Frames speichern<kbd>Strg+S</kbd></button>
     </div></div>
     <div class="mn"><button type="button">Bearbeiten</button><div class="mn-liste">
       <button data-cmd="rueck">Rückgängig<kbd>Strg+Z</kbd></button>
@@ -189,6 +213,20 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
       <hr>
       <button data-cmd="ebSpiegelnH">Ebene horizontal spiegeln</button>
       <button data-cmd="ebSpiegelnV">Ebene vertikal spiegeln</button>
+    </div></div>
+    <div class="mn"><button type="button">Animation</button><div class="mn-liste">
+      <button data-cmd="spielen">Abspielen / Anhalten<kbd>P</kbd></button>
+      <button data-cmd="frNeu">Neuer leerer Frame</button>
+      <button data-cmd="frKopie">Frame duplizieren<kbd>Strg+Alt+D</kbd></button>
+      <button data-cmd="frLinks">Frame nach links</button>
+      <button data-cmd="frRechts">Frame nach rechts</button>
+      <button data-cmd="frLoeschen">Frame löschen</button>
+      <hr>
+      <button data-cmd="frVor">Vorheriger Frame<kbd>,</kbd></button>
+      <button data-cmd="frNach">Nächster Frame<kbd>.</kbd></button>
+      <button data-cmd="zwiebel">Zwiebelhaut ein/aus<kbd>U</kbd></button>
+      <hr>
+      <button data-cmd="gif">Als GIF speichern …</button>
     </div></div>
     <div class="mn"><button type="button">Ansicht</button><div class="mn-liste">
       <button data-cmd="raster">Raster ein/aus<kbd>G</kbd></button>
@@ -289,10 +327,32 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
     </aside>
   </div>
 
+  <div class="zeitleiste" aria-label="Frames der Animation">
+    <div class="zl-steuer">
+      <div class="zeile">
+        <button class="btn" id="spielen" data-cmd="spielen" type="button" title="Animation abspielen / anhalten (P)">▶ Abspielen</button>
+        <label title="Bilder pro Sekunde (1–30)"><input class="feld" type="number" id="fps" min="1" max="30" value="8"> fps</label>
+      </div>
+      <div class="zeile">
+        <button class="btn" data-cmd="frKopie" type="button" title="Frame duplizieren (Strg+Alt+D)">⧉</button>
+        <button class="btn" data-cmd="frNeu" type="button" title="Neuer leerer Frame">＋</button>
+        <button class="btn" data-cmd="frLinks" type="button" title="Frame nach links">←</button>
+        <button class="btn" data-cmd="frRechts" type="button" title="Frame nach rechts">→</button>
+        <button class="btn" data-cmd="frLoeschen" type="button" title="Frame löschen">🗑</button>
+      </div>
+      <div class="zeile">
+        <label title="Den vorherigen Frame blass anzeigen (U)"><input type="checkbox" id="zwiebel"> Zwiebelhaut</label>
+        <button class="btn" data-cmd="gif" type="button" title="Animation als GIF speichern" style="margin-left:auto">GIF</button>
+      </div>
+    </div>
+    <ol id="frames"></ol>
+  </div>
+
   <div class="statusleiste">
     <span id="stPos">–</span>
     <span id="stGroesse"></span>
     <span class="zoom"><button type="button" data-cmd="zoomMinus" title="Verkleinern">−</button><span id="stZoom"></span><button type="button" data-cmd="zoomPlus" title="Vergrößern">+</button></span>
+    <span id="stFrame"></span>
     <span id="stAuswahl"></span>
     <span id="meldung"></span>
   </div>
@@ -328,6 +388,14 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
   <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok">⬇ Speichern</button></div>
 </form></dialog>
 
+<dialog id="dlgGif"><form method="dialog">
+  <h3>Animation als GIF speichern</h3>
+  <div class="reihe">Vergrößern <select class="feld" id="gifFaktor" style="width:auto"></select> <span class="klein" id="gifInfo"></span></div>
+  <p class="klein" id="gifText"></p>
+  <p class="klein">Ein GIF kennt höchstens 256 Farben und nur ganz durchsichtig oder deckend. Ausgeblendete Ebenen werden nicht gespeichert. Zum Weitermalen zusätzlich das Projekt speichern.</p>
+  <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok">⬇ Speichern</button></div>
+</form></dialog>
+
 <dialog id="dlgTasten"><form method="dialog">
   <h3>Tastenkürzel</h3>
   <div class="wzhilfe" id="tastenListe" style="font-size:13px;color:var(--text)"></div>
@@ -338,7 +406,7 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
 (function(){
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const MAX = 256, ls = {
+const MAX = 256, MAXF = 100, ls = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }};
 
@@ -386,7 +454,7 @@ let eigene = []; try { eigene = JSON.parse(ls.get('pixel-farben') || '[]').filte
 /* ---------- Zustand ---------- */
 let doc = null, nid = 0, sel = null, clip = null;
 let wz = 'stift', fg = [0, 0, 0, 255], bg = [255, 255, 255, 255];
-let opt = {groesse: 1, form: 'eckig', spX: false, spY: false, gefuellt: false, fuellArt: 'zusammen', pipArt: 'bild'};
+let opt = {groesse: 1, form: 'eckig', spX: false, spY: false, gefuellt: false, fuellArt: 'zusammen', pipArt: 'bild', zwiebel: false};
 try { Object.assign(opt, JSON.parse(ls.get('pixel-opt') || '{}')); } catch (e) {}
 const view = {zoom: 16, x: 0, y: 0, raster: true, eingepasst: true};
 let undo = [], redo = [];
@@ -403,9 +471,16 @@ function neueEbene(name, w = doc.w, h = doc.h) {
 }
 function auffrischen(e) { e.cv.width = e.img.width; e.cv.height = e.img.height; e.cv.getContext('2d').putImageData(e.img, 0, 0); e.neu = true; }
 const aktiv = () => doc.ebenen[doc.aktiv];
+function machDoc(w, h, frames, frame = 0, fps = 8) {   // doc.ebenen/doc.aktiv = die des aktuellen Frames
+  const d = {w, h, frames, frame: Math.max(0, Math.min(frames.length - 1, frame | 0)), fps: Math.max(1, Math.min(30, Math.round(+fps) || 8))};
+  Object.defineProperty(d, 'ebenen', {get() { return this.frames[this.frame].ebenen; }, set(v) { this.frames[this.frame].ebenen = v; }});
+  Object.defineProperty(d, 'aktiv', {get() { return this.frames[this.frame].aktiv; }, set(v) { this.frames[this.frame].aktiv = v; }});
+  return d;
+}
+const neuerFrame = (ebenen, aktiv = 0) => ({id: ++nid, ebenen, aktiv});
 
 function neuesDokument(w, h, hg) {
-  doc = {w, h, ebenen: [], aktiv: 0};
+  doc = machDoc(w, h, [neuerFrame([])], 0, doc ? doc.fps : 8);
   const e = neueEbene('Hintergrund');
   if (hg) for (let i = 0; i < w * h * 4; i += 4) e.img.data.set(hg, i);
   auffrischen(e); doc.ebenen.push(e); sel = null;
@@ -413,20 +488,26 @@ function neuesDokument(w, h, hg) {
 
 /* ---------- Rückgängig ---------- */
 function abbild() {
-  return {w: doc.w, h: doc.h, aktiv: doc.aktiv, sel: sel && {...sel},
-    ebenen: doc.ebenen.map(e => ({id: e.id, name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, daten: new Uint8ClampedArray(e.img.data)}))};
+  return {w: doc.w, h: doc.h, frame: doc.frame, fps: doc.fps, sel: sel && {...sel},
+    frames: doc.frames.map(f => ({id: f.id, aktiv: f.aktiv,
+      ebenen: f.ebenen.map(e => ({id: e.id, name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, daten: new Uint8ClampedArray(e.img.data)}))}))};
 }
 function zurueck(a) {
-  doc = {w: a.w, h: a.h, aktiv: a.aktiv, ebenen: a.ebenen.map(s => {
+  doc = machDoc(a.w, a.h, a.frames.map(f => ({id: f.id, aktiv: f.aktiv, ebenen: f.ebenen.map(s => {
     const e = {id: s.id, name: s.name, sichtbar: s.sichtbar, deckkraft: s.deckkraft, img: new ImageData(new Uint8ClampedArray(s.daten), a.w, a.h), cv: leinwand(a.w, a.h)};
-    auffrischen(e); return e; })};
+    auffrischen(e); return e; })})), a.frame, a.fps);
   sel = a.sel;
 }
-function merken() { undo.push(abbild()); if (undo.length > 60) undo.shift(); redo = []; knoepfe(); }
+const abbildBytes = a => a.frames.reduce((s, f) => s + f.ebenen.length, 0) * a.w * a.h * 4;
+function merken() {   // höchstens 60 Schritte und etwa 200 MB (lange Animationen)
+  undo.push(abbild()); let summe = undo.reduce((s, a) => s + abbildBytes(a), 0);
+  while (undo.length > 60 || (undo.length > 1 && summe > 200e6)) summe -= abbildBytes(undo.shift());
+  redo = []; knoepfe();
+}
 function rueck() { if (!undo.length) return; const g = doc.w + 'x' + doc.h; redo.push(abbild()); zurueck(undo.pop()); fertig(g); }
 function vor() { if (!redo.length) return; const g = doc.w + 'x' + doc.h; undo.push(abbild()); zurueck(redo.pop()); fertig(g); }
 function fertig(groesseVorher) {          // nach jeder Änderung an Ebenen oder Bild
-  ebenenListe(); knoepfe(); speichernSpaeter();
+  ebenenListe(); frameListe(); knoepfe(); speichernSpaeter();
   if (groesseVorher && groesseVorher !== doc.w + 'x' + doc.h) einpassen(); else zeichnen();
 }
 
@@ -494,10 +575,10 @@ function farbeBei(x, y) {
   const d = zusammen().getContext('2d').getImageData(x, y, 1, 1).data;
   return d[3] ? [d[0], d[1], d[2], 255] : null;
 }
-function zusammen(faktor = 1) {           // alle sichtbaren Ebenen in eine Leinwand
+function zusammen(faktor = 1, ebenen = doc.ebenen) {   // alle sichtbaren Ebenen in eine Leinwand
   const c = leinwand(doc.w * faktor, doc.h * faktor), g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
-  for (const e of doc.ebenen) if (e.sichtbar && e.deckkraft > 0) { g.globalAlpha = e.deckkraft; g.drawImage(e.cv, 0, 0, c.width, c.height); }
+  for (const e of ebenen) if (e.sichtbar && e.deckkraft > 0) { g.globalAlpha = e.deckkraft; g.drawImage(e.cv, 0, 0, c.width, c.height); }
   return c;
 }
 
@@ -532,7 +613,10 @@ function zeichnenJetzt() {
   ctx.save(); ctx.translate(Math.round(view.x * dpr), Math.round(view.y * dpr));
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(karoBild(doc.w, doc.h, Z, 8 * dpr), 0, 0, bw, bh);
-  for (const e of doc.ebenen) if (e.sichtbar && e.deckkraft > 0) { ctx.globalAlpha = e.deckkraft; ctx.drawImage(e.cv, 0, 0, bw, bh); }
+  const zeigen = spiel !== null ? doc.frames[spiel % doc.frames.length].ebenen : doc.ebenen;
+  for (const e of zeigen) if (e.sichtbar && e.deckkraft > 0) { ctx.globalAlpha = e.deckkraft; ctx.drawImage(e.cv, 0, 0, bw, bh); }
+  if (spiel === null && opt.zwiebel && doc.frame > 0) {   // Zwiebelhaut: vorheriger Frame blass darüber
+    ctx.globalAlpha = .3; ctx.drawImage(zusammen(1, doc.frames[doc.frame - 1].ebenen), 0, 0, bw, bh); }
   ctx.globalAlpha = 1;
   // Raster
   if (view.raster && Z >= 6 * dpr) {
@@ -545,8 +629,8 @@ function zeichnenJetzt() {
   }
   ctx.fillStyle = 'rgba(0,0,0,.5)';
   ctx.fillRect(-L, -L, bw + 2 * L, L); ctx.fillRect(-L, bh, bw + 2 * L, L); ctx.fillRect(-L, 0, L, bh); ctx.fillRect(bw, 0, L, bh);
-  // Pinsel unter der Maus: Fläche und Umriss genau auf den Pixelgrenzen
-  if (maus && !zug && MALEN.includes(wz)) {
+  // Pinsel unter der Maus (ersetzt den Mauszeiger): Fläche und Umriss genau auf den Pixelgrenzen
+  if (maus && spiel === null && !leertaste && MALEN.includes(wz) && (!zug || MALEN.includes(zug.art))) {
     const c = wz === 'radierer' ? [255, 255, 255, 255] : fg, punkte = pinsel().map(([dx, dy]) => [maus.x + dx, maus.y + dy]);
     const drin = new Set(punkte.map(([x, y]) => x + ',' + y));
     ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.55)`;
@@ -577,9 +661,13 @@ function zeichnenJetzt() {
   if (vs.width !== vw || vs.height !== vh) { vs.width = vw; vs.height = vh; }
   const vg = vs.getContext('2d'); vg.imageSmoothingEnabled = false;
   vg.drawImage(karoBild(doc.w, doc.h, fakt, 6), 0, 0, vw, vh);
-  for (const e of doc.ebenen) if (e.sichtbar && e.deckkraft > 0) { vg.globalAlpha = e.deckkraft; vg.drawImage(e.cv, 0, 0, vw, vh); }
+  for (const e of zeigen) if (e.sichtbar && e.deckkraft > 0) { vg.globalAlpha = e.deckkraft; vg.drawImage(e.cv, 0, 0, vw, vh); }
   vg.globalAlpha = 1; $('#vsInfo').textContent = fakt > 1 ? fakt + ' ×' : '';
-  for (const e of doc.ebenen) if (e.neu) { e.neu = false; const t = miniaturen.get(e.id); if (t) miniatur(t, e); }
+  let frameNeu = false;
+  for (const e of doc.ebenen) if (e.neu) { e.neu = false; frameNeu = true; const t = miniaturen.get(e.id); if (t) miniatur(t, e); }
+  if (frameNeu) { const t = $('#frames li[data-i="' + doc.frame + '"] canvas'); if (t) frameMiniatur(t, doc.frames[doc.frame]); }
+  for (const li of $$('#frames li[data-i]')) li.classList.toggle('spielt', spiel !== null && +li.dataset.i === spiel % doc.frames.length);
+  $('#stFrame').textContent = doc.frames.length > 1 ? 'Frame ' + ((spiel ?? doc.frame) % doc.frames.length + 1) + ' / ' + doc.frames.length : '';
   $('#stGroesse').textContent = doc.w + ' × ' + doc.h + ' px';
   $('#stZoom').textContent = Math.round(view.zoom * 100) + ' %';
   const as = sel || (zug && zug.sel);
@@ -621,6 +709,7 @@ function beschraenken(a, p, art) {         // Umschalt: 45°-Linien, Quadrat/Kre
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', ev => {
   if (zug || !doc) return;
+  anhalten();
   cv.setPointerCapture(ev.pointerId);
   const p = bildPunkt(ev), rechts = ev.button === 2;
   if (ev.button === 1 || leertaste || wz === 'hand') {
@@ -752,7 +841,7 @@ $('#hex').oninput = e => { const c = vonHex(e.target.value); if (c) { fg = c; fa
 $('#hex').onblur = () => { $('#hex').value = hex(fg); };
 function bildFarben() {
   const menge = new Map();
-  for (const e of doc.ebenen) { const d = e.img.data;
+  for (const f of doc.frames) for (const e of f.ebenen) { const d = e.img.data;
     for (let i = 0; i < d.length && menge.size < 64; i += 4) if (d[i + 3]) { const h = hex([d[i], d[i + 1], d[i + 2]]); menge.set(h, (menge.get(h) || 0) + 1); } }
   return [...menge.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
 }
@@ -798,7 +887,8 @@ function werkzeug(id) {
   for (const z of $$('[data-fuer]')) z.hidden = !z.dataset.fuer.split(' ').includes(id);
   $('#wzHilfe').innerHTML = w.hilfe;
   buehne.classList.toggle('ziehen', id === 'hand');
-  cv.style.cursor = {hand: '', lupe: 'zoom-in', bewegen: 'move', pipette: 'copy'}[id] ?? 'crosshair';
+  // Malwerkzeuge: kein Fadenkreuz, die Pinselvorschau auf dem Raster ist der Zeiger
+  cv.style.cursor = {hand: '', lupe: 'zoom-in', bewegen: 'move', pipette: 'copy'}[id] ?? (MALEN.includes(id) ? 'none' : 'crosshair');
   zeichnen();
 }
 function optSpeichern() { ls.set('pixel-opt', JSON.stringify(opt)); }
@@ -885,8 +975,166 @@ function neueEbeneEinfuegen(name) {
 let ebZaehler = 1;
 const nameFrei = basis => { let n = basis; for (let k = 2; doc.ebenen.some(e => e.name === n); k++) n = basis + ' ' + k; return n; };
 
+/* ---------- Frames (Animation) ---------- */
+let spiel = null, spielTimer = 0, frameZieh = -1;
+function frameMiniatur(c, f) {
+  const g = c.getContext('2d'), k = Math.min(c.width / doc.w, c.height / doc.h), w = doc.w * k, h = doc.h * k;
+  g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
+  g.drawImage(zusammen(1, f.ebenen), (c.width - w) / 2, (c.height - h) / 2, w, h);
+}
+function frameListe() {
+  const ol = $('#frames'); ol.innerHTML = '';
+  doc.frames.forEach((f, i) => {
+    const li = document.createElement('li'); li.dataset.i = i; li.draggable = true; li.className = i === doc.frame ? 'an' : '';
+    li.title = 'Frame ' + (i + 1) + ' – klicken zum Bearbeiten, ziehen zum Umsortieren';
+    li.innerHTML = '<canvas width="56" height="56"></canvas><span>' + (i + 1) + '</span>';
+    frameMiniatur(li.firstChild, f);
+    li.onclick = () => frameWaehlen(i);
+    li.addEventListener('dragstart', ev => { frameZieh = i; li.classList.add('zieht'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'frame'); });
+    li.addEventListener('dragend', () => { frameZieh = -1; $$('#frames li').forEach(l => l.classList.remove('zieht', 'davor', 'danach')); });
+    li.addEventListener('dragover', ev => {
+      if (frameZieh < 0) return; ev.preventDefault();
+      const r = li.getBoundingClientRect(), links = ev.clientX < r.left + r.width / 2;
+      $$('#frames li').forEach(l => l.classList.remove('davor', 'danach')); li.classList.add(links ? 'davor' : 'danach');
+    });
+    li.addEventListener('drop', ev => {
+      if (frameZieh < 0) return; ev.preventDefault();
+      const r = li.getBoundingClientRect(); let ziel = ev.clientX < r.left + r.width / 2 ? i : i + 1;
+      if (ziel > frameZieh) ziel--; frameVerschieben(frameZieh, ziel);
+    });
+    ol.append(li);
+  });
+  const plus = document.createElement('li'); plus.className = 'plus'; plus.textContent = '⧉'; plus.title = 'Aktuellen Frame duplizieren';
+  plus.onclick = () => befehl('frKopie'); ol.append(plus);
+  $('#fps').value = doc.fps; $('#zwiebel').checked = opt.zwiebel;
+  const an = ol.querySelector('li.an'); if (an) an.scrollIntoView({block: 'nearest', inline: 'nearest'});
+}
+function frameWaehlen(i) {
+  anhalten();
+  if (i < 0 || i >= doc.frames.length || i === doc.frame) return;
+  const a = doc.aktiv; doc.frame = i; doc.aktiv = Math.min(a, doc.ebenen.length - 1);   // möglichst dieselbe Ebene
+  for (const li of $$('#frames li[data-i]')) li.classList.toggle('an', +li.dataset.i === i);
+  const an = $('#frames li.an'); if (an) an.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  ebenenListe(); zeichnen(); speichernSpaeter();
+}
+function frameVerschieben(von, nach) {
+  if (von === nach || nach < 0 || nach >= doc.frames.length) return;
+  anhalten(); merken(); const [f] = doc.frames.splice(von, 1); doc.frames.splice(nach, 0, f); doc.frame = nach; fertig();
+}
+function frameKopie(f, leer) {   // gleiche Ebenen, mit oder ohne Inhalt
+  return neuerFrame(f.ebenen.map(a => { const e = neueEbene(a.name); e.sichtbar = a.sichtbar; e.deckkraft = a.deckkraft;
+    if (!leer) e.img.data.set(a.img.data); auffrischen(e); return e; }), f.aktiv);
+}
+function frameEinfuegen(leer) {
+  if (doc.frames.length >= MAXF) return meldung('Höchstens ' + MAXF + ' Frames.', true);
+  anhalten(); merken(); doc.frames.splice(doc.frame + 1, 0, frameKopie(doc.frames[doc.frame], leer)); doc.frame++; fertig();
+  if (doc.frames.length === 2) meldung('Zweiter Frame angelegt – jetzt etwas verändern und mit ▶ abspielen.');
+}
+function abspielen() {
+  if (spiel !== null) return anhalten();
+  if (doc.frames.length < 2) return meldung('Für eine Animation braucht es mindestens zwei Frames: erst ⧉ duplizieren.', true);
+  spiel = doc.frame; $('#spielen').classList.add('an'); $('#spielen').textContent = '■ Anhalten';
+  const takt = () => { spielTimer = setTimeout(() => { spiel = (spiel + 1) % doc.frames.length; zeichnen(); takt(); }, 1000 / doc.fps); };
+  zeichnen(); takt();
+}
+function anhalten() {
+  if (spiel === null) return;
+  clearTimeout(spielTimer); spiel = null; $('#spielen').classList.remove('an'); $('#spielen').textContent = '▶ Abspielen'; zeichnen();
+}
+$('#fps').addEventListener('input', e => { const v = Math.round(+e.target.value); if (v >= 1 && v <= 30) { doc.fps = v; speichernSpaeter(); } });
+$('#fps').addEventListener('change', e => { doc.fps = Math.max(1, Math.min(30, Math.round(+e.target.value) || 8)); e.target.value = doc.fps; speichernSpaeter(); });
+$('#zwiebel').onchange = e => { opt.zwiebel = e.target.checked; optSpeichern(); zeichnen(); };
+
+/* ---------- GIF schreiben (eigener Kodierer: globale Palette, LZW) ---------- */
+function medianCut(zaehl, n) {          // zu viele Farben → n Mittelwerte
+  const kanal = (k, c) => (k >> (16 - 8 * c)) & 255;
+  const boxen = [[...zaehl.entries()]];
+  while (boxen.length < n) {
+    let best = -1, spanne = 0, bestK = 0;
+    boxen.forEach((b, i) => { if (b.length < 2) return;
+      for (let c = 0; c < 3; c++) { let mn = 255, mx = 0; for (const [k] of b) { const v = kanal(k, c); if (v < mn) mn = v; if (v > mx) mx = v; }
+        if (mx - mn > spanne) { spanne = mx - mn; best = i; bestK = c; } } });
+    if (best < 0) break;
+    const b = boxen[best].sort((p, q) => kanal(p[0], bestK) - kanal(q[0], bestK));
+    const summe = b.reduce((s, p) => s + p[1], 0); let acc = 0, m = 1;
+    for (; m < b.length - 1; m++) { acc += b[m - 1][1]; if (acc >= summe / 2) break; }
+    boxen.splice(best, 1, b.slice(0, m), b.slice(m));
+  }
+  return boxen.map(b => { let r = 0, g = 0, bl = 0, t = 0;
+    for (const [k, c] of b) { r += (k >> 16 & 255) * c; g += (k >> 8 & 255) * c; bl += (k & 255) * c; t += c; }
+    return Math.round(r / t) << 16 | Math.round(g / t) << 8 | Math.round(bl / t); });
+}
+function lzw(index, minCode, out) {      // Bildpunkte als LZW-Code in 255er-Blöcken
+  const clear = 1 << minCode, eoi = clear + 1, bytes = [];
+  let groesse = minCode + 1, naechster = eoi + 1, tabelle = new Map(), puffer = 0, bits = 0;
+  const code = c => { puffer |= c << bits; bits += groesse; while (bits >= 8) { bytes.push(puffer & 255); puffer >>>= 8; bits -= 8; } };
+  code(clear);
+  let p = index[0];
+  for (let i = 1; i < index.length; i++) {
+    const k = index[i], schl = p << 8 | k, c = tabelle.get(schl);
+    if (c !== undefined) { p = c; continue; }
+    code(p);
+    if (naechster === 4096) { code(clear); naechster = eoi + 1; groesse = minCode + 1; tabelle = new Map(); }
+    else { if (naechster >= (1 << groesse)) groesse++; tabelle.set(schl, naechster++); }
+    p = k;
+  }
+  code(p); code(eoi); if (bits > 0) bytes.push(puffer & 255);
+  out.push(minCode);
+  for (let i = 0; i < bytes.length; i += 255) { const n = Math.min(255, bytes.length - i); out.push(n); for (let j = 0; j < n; j++) out.push(bytes[i + j]); }
+  out.push(0);
+}
+function gifErzeugen(bilder, w, h, f, fps) {   // bilder: ImageData in Originalgröße, f: Vergrößerung
+  const zaehl = new Map(); let durchsichtig = false;
+  for (const img of bilder) { const d = img.data;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { durchsichtig = true; continue; }
+      const k = d[i] << 16 | d[i + 1] << 8 | d[i + 2]; zaehl.set(k, (zaehl.get(k) || 0) + 1); } }
+  let palette = [...zaehl.keys()];
+  if (palette.length > (durchsichtig ? 255 : 256)) palette = medianCut(zaehl, durchsichtig ? 255 : 256);
+  if (!palette.length) palette = [0];
+  const nr = new Map(palette.map((k, i) => [k, i]));
+  const naechste = k => { let j = nr.get(k); if (j !== undefined) return j;
+    let best = Infinity; const r = k >> 16 & 255, g = k >> 8 & 255, b = k & 255;
+    palette.forEach((q, i) => { const d = (r - (q >> 16 & 255)) ** 2 + (g - (q >> 8 & 255)) ** 2 + (b - (q & 255)) ** 2; if (d < best) { best = d; j = i; } });
+    nr.set(k, j); return j; };
+  const ti = palette.length, anzahl = palette.length + (durchsichtig ? 1 : 0);
+  let bits = 1; while ((1 << bits) < anzahl) bits++;
+  const W = w * f, H = h * f, out = [], wort = v => out.push(v & 255, v >> 8 & 255);
+  for (const c of 'GIF89a') out.push(c.charCodeAt(0));
+  wort(W); wort(H); out.push(0x80 | (bits - 1) << 4 | (bits - 1), 0, 0);
+  for (let i = 0; i < 1 << bits; i++) { const k = palette[i] ?? 0; out.push(k >> 16 & 255, k >> 8 & 255, k & 255); }
+  if (bilder.length > 1) { out.push(0x21, 0xff, 11); for (const c of 'NETSCAPE2.0') out.push(c.charCodeAt(0)); out.push(3, 1, 0, 0, 0); }   // Endlosschleife
+  const verz = Math.max(2, Math.round(100 / fps));
+  for (const img of bilder) {
+    const d = img.data, klein = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) klein[i] = d[i * 4 + 3] < 128 ? ti : naechste(d[i * 4] << 16 | d[i * 4 + 1] << 8 | d[i * 4 + 2]);
+    let index = klein;
+    if (f > 1) { index = new Uint8Array(W * H); for (let y = 0; y < H; y++) { const z = ((y / f) | 0) * w; for (let x = 0; x < W; x++) index[y * W + x] = klein[z + ((x / f) | 0)]; } }
+    out.push(0x21, 0xf9, 4, (2 << 2) | (durchsichtig ? 1 : 0)); wort(verz); out.push(durchsichtig ? ti : 0, 0);   // Anzeigedauer, danach Fläche leeren
+    out.push(0x2c); wort(0); wort(0); wort(W); wort(H); out.push(0);
+    lzw(index, Math.max(2, bits), out);
+  }
+  out.push(0x3b);
+  return new Blob([new Uint8Array(out)], {type: 'image/gif'});
+}
+async function gifDialog() {
+  anhalten();
+  const n = doc.frames.length;
+  const zeig = () => { const f = +$('#gifFaktor').value; $('#gifInfo').textContent = '→ ' + doc.w * f + ' × ' + doc.h * f + ' Pixel'; };
+  if (!await dialog('#dlgGif', () => {
+    const s = $('#gifFaktor'), alt = +s.value || 0; s.innerHTML = '';
+    for (const f of [1, 2, 4, 8, 10, 16, 20, 32]) if (doc.w * f <= 1024 && doc.h * f <= 1024 && doc.w * doc.h * f * f * n <= 40e6) s.append(new Option('× ' + f, f));
+    s.value = alt && [...s.options].some(o => +o.value === alt) ? alt : [...s.options].reverse().find(o => doc.w * o.value <= 512 && doc.h * o.value <= 512)?.value || 1;
+    s.onchange = zeig; zeig();
+    $('#gifText').textContent = n > 1 ? n + ' Frames mit ' + doc.fps + ' fps: ein Durchlauf dauert ' + (n / doc.fps).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' s, danach beginnt die Animation von vorn.'
+      : 'Es gibt nur einen Frame – das GIF ist ein Standbild. Für eine Animation zuerst Frames duplizieren.';
+  })) return;
+  const f = +$('#gifFaktor').value;
+  const bilder = doc.frames.map(fr => zusammen(1, fr.ebenen).getContext('2d').getImageData(0, 0, doc.w, doc.h));
+  herunterladen(gifErzeugen(bilder, doc.w, doc.h, f, doc.fps), dateiname() + (f > 1 ? '-x' + f : '') + '.gif');
+}
+
 /* ---------- Bild-Operationen ---------- */
-function proEbene(fn) { for (const e of doc.ebenen) { e.img = fn(e.img); auffrischen(e); } }
+function proEbene(fn) { for (const f of doc.frames) for (const e of f.ebenen) { e.img = fn(e.img); auffrischen(e); } }   // alle Frames
 function transformiert(img, w, h, quelle) {   // quelle(x, y) → [sx, sy] im alten Bild
   const n = new ImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -948,9 +1196,9 @@ function pixelVon(bild, w, h, glatt) {
   g.imageSmoothingEnabled = !!glatt; g.imageSmoothingQuality = 'high'; g.drawImage(bild, 0, 0, w, h);
   return g.getImageData(0, 0, w, h);
 }
+const ggt = (a, b) => b ? ggt(b, a % b) : a;
 function blockFaktor(img) {      // vergrößert gespeichertes Pixelbild erkennen (z. B. ×10)
-  const w = img.width, h = img.height, d = new Uint32Array(img.data.buffer);
-  const ggt = (a, b) => b ? ggt(b, a % b) : a, g = ggt(w, h);
+  const w = img.width, h = img.height, d = new Uint32Array(img.data.buffer), g = ggt(w, h);
   for (let k = g; k > 1; k--) {
     if (g % k || w / k > MAX || h / k > MAX) continue;
     let ok = true;
@@ -959,22 +1207,40 @@ function blockFaktor(img) {      // vergrößert gespeichertes Pixelbild erkenne
   }
   return 1;
 }
+async function gifFrames(datei) {   // Einzelbilder eines animierten GIFs (ImageDecoder: Chrome, Edge; sonst nur das erste Bild)
+  if (!/gif$/i.test(datei.type) || !('ImageDecoder' in window)) return null;
+  try {
+    const dec = new ImageDecoder({data: await datei.arrayBuffer(), type: 'image/gif'});
+    await dec.tracks.ready; const n = Math.min(MAXF, dec.tracks.selectedTrack.frameCount);
+    if (n < 2) { dec.close(); return null; }
+    const bilder = []; let dauer = 0;
+    for (let i = 0; i < n; i++) {
+      const {image} = await dec.decode({frameIndex: i});
+      const c = leinwand(image.displayWidth, image.displayHeight); c.getContext('2d').drawImage(image, 0, 0);
+      dauer += image.duration || 0; image.close(); bilder.push(c);
+    }
+    dec.close();
+    return {bilder, fps: dauer ? Math.max(1, Math.min(30, Math.round(n * 1e6 / dauer))) : 8};
+  } catch (e) { return null; }
+}
 async function oeffnen(datei) {
   try {
     if (/\.json$/i.test(datei.name) || datei.type === 'application/json') { await projektLaden(JSON.parse(await datei.text())); meldung('Projekt geöffnet.'); return; }
-    const bild = await bildLaden(datei);
-    let w = bild.naturalWidth, h = bild.naturalHeight, img;
+    const gif = await gifFrames(datei), quellen = gif ? gif.bilder : [await bildLaden(datei)];
+    let w = quellen[0].naturalWidth || quellen[0].width, h = quellen[0].naturalHeight || quellen[0].height, imgs;
     if (w * h > 4096 * 4096) throw new Error('zu groß');
-    const voll = pixelVon(bild, w, h, false), k = blockFaktor(voll);
+    const voll = quellen.map(q => pixelVon(q, w, h, false));
+    const k = voll.reduce((a, v) => ggt(a, blockFaktor(v)), 0);   // gilt für alle Frames
     let hinweis = '';
-    if (k > 1) { w /= k; h /= k; img = pixelVon(bild, w, h, false); hinweis = ' (war ' + k + '-fach vergrößert)'; }
-    else if (w > MAX || h > MAX) { const f = 128 / Math.max(w, h); w = Math.max(1, Math.round(w * f)); h = Math.max(1, Math.round(h * f)); img = pixelVon(bild, w, h, true); hinweis = ' – verkleinert auf ' + w + ' × ' + h; }
-    else img = voll;
-    merken(); const g = doc.w + 'x' + doc.h;
-    doc = {w, h, ebenen: [], aktiv: 0}; const e = neueEbene(datei.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Bild');
-    e.img = img; auffrischen(e); doc.ebenen.push(e); sel = null;
+    if (k > 1) { w /= k; h /= k; imgs = quellen.map(q => pixelVon(q, w, h, false)); hinweis = ' (war ' + k + '-fach vergrößert)'; }
+    else if (w > MAX || h > MAX) { const f = 128 / Math.max(w, h); w = Math.max(1, Math.round(w * f)); h = Math.max(1, Math.round(h * f)); imgs = quellen.map(q => pixelVon(q, w, h, true)); hinweis = ' – verkleinert auf ' + w + ' × ' + h; }
+    else imgs = voll;
+    anhalten(); merken(); const g = doc.w + 'x' + doc.h, name = datei.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Bild';
+    doc = machDoc(w, h, [neuerFrame([])], 0, gif ? gif.fps : doc.fps);
+    doc.frames = imgs.map(img => { const e = neueEbene(name); e.img = img; auffrischen(e); return neuerFrame([e]); });
+    sel = null;
     $('#docName').value = datei.name.replace(/\.[^.]+$/, '');
-    fertig(g); einpassen(); meldung('Geöffnet: ' + w + ' × ' + h + hinweis);
+    fertig(g); einpassen(); meldung('Geöffnet: ' + w + ' × ' + h + (gif ? ', ' + imgs.length + ' Frames' : '') + hinweis);
   } catch (err) { meldung('Die Datei ließ sich nicht öffnen.', true); }
 }
 async function alsEbene(datei) {
@@ -988,23 +1254,31 @@ async function alsEbene(datei) {
   } catch (err) { meldung('Das Bild ließ sich nicht laden.', true); }
 }
 function projektDaten() {
-  return {format: 'pixel/1', name: $('#docName').value, breite: doc.w, hoehe: doc.h, aktiv: doc.aktiv,
+  return {format: 'pixel/2', name: $('#docName').value, breite: doc.w, hoehe: doc.h, fps: doc.fps, frame: doc.frame,
     farben: [hex(fg), hex(bg)],
-    ebenen: doc.ebenen.map(e => ({name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, png: e.cv.toDataURL('image/png')}))};
+    frames: doc.frames.map(f => ({aktiv: f.aktiv,
+      ebenen: f.ebenen.map(e => ({name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, png: e.cv.toDataURL('image/png')}))}))};
 }
 async function projektLaden(p, ohneUndo) {
-  if (!p || p.format !== 'pixel/1' || !Array.isArray(p.ebenen) || !p.ebenen.length) throw new Error('kein Projekt');
+  const liste = p && p.format === 'pixel/2' && Array.isArray(p.frames) ? p.frames
+    : p && p.format === 'pixel/1' && Array.isArray(p.ebenen) ? [{ebenen: p.ebenen, aktiv: p.aktiv}] : null;   // pixel/1: ein Frame
+  if (!liste || !liste.length || !liste.every(f => f && Array.isArray(f.ebenen) && f.ebenen.length)) throw new Error('kein Projekt');
   const w = Math.min(MAX, Math.max(1, p.breite | 0)), h = Math.min(MAX, Math.max(1, p.hoehe | 0));
-  const ebenen = [];
-  for (const s of p.ebenen.slice(0, 30)) {
-    const e = {id: ++nid, name: String(s.name || 'Ebene').slice(0, 40), sichtbar: s.sichtbar !== false,
-      deckkraft: Math.max(0, Math.min(1, +s.deckkraft || (s.deckkraft === 0 ? 0 : 1))), cv: leinwand(w, h)};
-    e.img = /^data:image\//.test(s.png || '') ? pixelVon(await bildLaden(s.png), w, h, false) : new ImageData(w, h);
-    auffrischen(e); ebenen.push(e);
+  const frames = [];
+  for (const f of liste.slice(0, MAXF)) {
+    const ebenen = [];
+    for (const s of f.ebenen.slice(0, 30)) {
+      const e = {id: ++nid, name: String(s.name || 'Ebene').slice(0, 40), sichtbar: s.sichtbar !== false,
+        deckkraft: Math.max(0, Math.min(1, +s.deckkraft || (s.deckkraft === 0 ? 0 : 1))), cv: leinwand(w, h)};
+      e.img = /^data:image\//.test(s.png || '') ? pixelVon(await bildLaden(s.png), w, h, false) : new ImageData(w, h);
+      auffrischen(e); ebenen.push(e);
+    }
+    frames.push(neuerFrame(ebenen, Math.min(ebenen.length - 1, Math.max(0, f.aktiv | 0))));
   }
+  anhalten();
   if (!ohneUndo && doc) merken();
   const g = doc ? doc.w + 'x' + doc.h : '';
-  doc = {w, h, ebenen, aktiv: Math.min(ebenen.length - 1, Math.max(0, p.aktiv | 0))}; sel = null;
+  doc = machDoc(w, h, frames, p.frame, p.fps); sel = null;
   if (p.name) $('#docName').value = p.name;
   if (Array.isArray(p.farben)) { fg = vonHex(p.farben[0] || '') || fg; bg = vonHex(p.farben[1] || '') || bg; farbenZeigen(); }
   fertig(g || 'neu');
@@ -1079,6 +1353,10 @@ function tastenDialog() {
     '<tr><td><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>zoomen, einpassen (auch Mausrad)</td></tr>' +
     '<tr><td><kbd>Leertaste</kbd></td><td>gedrückt halten: Ansicht ziehen</td></tr>' +
     '<tr><td><kbd>Bild ↑</kbd> <kbd>Bild ↓</kbd></td><td>Ebene darüber / darunter wählen</td></tr>' +
+    '<tr><td><kbd>P</kbd></td><td>Animation abspielen / anhalten</td></tr>' +
+    '<tr><td><kbd>,</kbd> <kbd>.</kbd></td><td>vorheriger / nächster Frame</td></tr>' +
+    '<tr><td><kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd></td><td>Frame duplizieren</td></tr>' +
+    '<tr><td><kbd>U</kbd></td><td>Zwiebelhaut (vorheriger Frame blass)</td></tr>' +
     '<tr><td>Pfeiltasten</td><td>beim Verschieben: 1 Pixel</td></tr>' +
     '<tr><td><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>rückgängig / wiederholen</td></tr>' +
     '<tr><td><kbd>Entf</kbd></td><td>Auswahl (oder Ebene) leeren</td></tr></table>';
@@ -1092,6 +1370,19 @@ const BEFEHLE = {
   oeffnen: () => $('#datei').click(),
   alsEbene: () => $('#dateiEbene').click(),
   export: exportDialog,
+  gif: gifDialog,
+  spielen: abspielen,
+  frNeu: () => frameEinfuegen(true),
+  frKopie: () => frameEinfuegen(false),
+  frLinks: () => frameVerschieben(doc.frame, doc.frame - 1),
+  frRechts: () => frameVerschieben(doc.frame, doc.frame + 1),
+  frLoeschen: () => {
+    if (doc.frames.length < 2) return meldung('Der letzte Frame kann nicht gelöscht werden.', true);
+    anhalten(); merken(); doc.frames.splice(doc.frame, 1); doc.frame = Math.max(0, doc.frame - 1); fertig();
+  },
+  frVor: () => frameWaehlen((doc.frame - 1 + doc.frames.length) % doc.frames.length),
+  frNach: () => frameWaehlen((doc.frame + 1) % doc.frames.length),
+  zwiebel: () => { opt.zwiebel = !opt.zwiebel; $('#zwiebel').checked = opt.zwiebel; optSpeichern(); zeichnen(); },
   projekt: () => herunterladen(new Blob([JSON.stringify(projektDaten())], {type: 'application/json'}), dateiname() + '.pixel.json'),
   rueck, vor,
   ausschneiden: () => { kopieren(); leeren(); },
@@ -1167,6 +1458,7 @@ document.addEventListener('keydown', e => {
     const m = {z: e.shiftKey ? 'vor' : 'rueck', y: 'vor', c: 'kopieren', x: 'ausschneiden', a: e.shiftKey ? 'nichts' : 'alles', s: 'projekt', o: 'oeffnen', e: 'export', ',': 'fuellenFg'}[k];
     if (k === 'n' && e.shiftKey) { e.preventDefault(); return befehl('ebNeu'); }
     if (k === 'n' && e.altKey) { e.preventDefault(); return befehl('neu'); }
+    if (k === 'd' && e.altKey) { e.preventDefault(); return befehl('frKopie'); }
     if (k === 'd' && e.shiftKey) { e.preventDefault(); return befehl('ebKopie'); }
     if (k === 'd') { e.preventDefault(); return befehl('nichts'); }
     if (m) { e.preventDefault(); befehl(m); }
@@ -1175,7 +1467,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey) return;
   const w = WZ.find(x => x.taste.toLowerCase() === k);
   if (w) { werkzeug(w.id); return; }
-  if (e.key === ' ') { e.preventDefault(); if (!leertaste) { leertaste = true; buehne.classList.add('ziehen'); } return; }
+  if (e.key === ' ') { e.preventDefault(); if (!leertaste) { leertaste = true; buehne.classList.add('ziehen'); zeichnen(); } return; }
   if (e.key.startsWith('Arrow') && wz === 'bewegen') {
     e.preventDefault(); const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
     merken(); const z = bewegenStart({x: 0, y: 0}); verschiebeTeil(z, dx * (e.shiftKey ? 8 : 1), dy * (e.shiftKey ? 8 : 1));
@@ -1185,12 +1477,13 @@ document.addEventListener('keydown', e => {
   const m = {x: () => $('#tausch').click(), d: () => $('#std').click(), g: BEFEHLE.raster, '+': BEFEHLE.zoomPlus, '=': BEFEHLE.zoomPlus, '-': BEFEHLE.zoomMinus,
     '0': einpassen, '[': () => setGroesse(opt.groesse - 1), ']': () => setGroesse(opt.groesse + 1),
     delete: leeren, backspace: leeren,
+    p: () => befehl('spielen'), ',': () => befehl('frVor'), '.': () => befehl('frNach'), u: () => befehl('zwiebel'),
     pageup: () => { if (doc.aktiv < doc.ebenen.length - 1) { doc.aktiv++; ebeneMarkieren(); } },
     pagedown: () => { if (doc.aktiv > 0) { doc.aktiv--; ebeneMarkieren(); } }}[k];
   if (m) { e.preventDefault(); m(); }
 });
-document.addEventListener('keyup', e => { if (e.key === ' ') { leertaste = false; buehne.classList.toggle('ziehen', wz === 'hand'); } });
-window.addEventListener('blur', () => { leertaste = false; buehne.classList.toggle('ziehen', wz === 'hand'); });
+document.addEventListener('keyup', e => { if (e.key === ' ') { leertaste = false; buehne.classList.toggle('ziehen', wz === 'hand'); zeichnen(); } });
+window.addEventListener('blur', () => { leertaste = false; buehne.classList.toggle('ziehen', wz === 'hand'); zeichnen(); });
 document.addEventListener('paste', e => {
   if (e.target.closest && e.target.closest('input,textarea') || !doc) return;
   const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
