@@ -3,7 +3,7 @@
   --glut:#78f0d7;--rot:#e2685e;--mono:ui-monospace,Consolas,"Liberation Mono",monospace;--schild:Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif}
 *{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#ns{position:relative;height:640px;min-height:440px;overflow:hidden;--akte:440px;outline:0}
+#ns{position:relative;outline:0;height:640px;min-height:440px;overflow:hidden;--akte:440px;outline:0}
 #ns #buehne{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-offset:2px}
@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .name{display:flex;align-items:baseline;gap:8px;font:700 15px var(--schild);color:var(--muted)}
 .name input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px dashed #6b5132;color:var(--glut);font:700 21px var(--schild);padding:2px 4px}.name input::placeholder{color:#5d7d78}
 .auftrag{margin:10px 0}.auftrag p{margin:0 0 6px}.auftrag code,.zug code,.tipp code,.buch code{font-family:var(--mono);color:#ffcf7a}
-.ed{border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.ed{border:1px solid var(--border);border-radius:0 0 9px 9px;overflow:hidden}
 .CodeMirror{height:auto;font:15px/1.65 var(--mono);background:#0e0b11;color:#efe6d6}.CodeMirror-scroll{min-height:150px;max-height:330px}
 .CodeMirror-gutters{background:#150f16;border-right:1px solid var(--border)}.CodeMirror-linenumber{color:#7c6b5a}.CodeMirror-cursor{border-left:2px solid var(--glut)}
 .CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#3b3140}
@@ -60,6 +60,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .buch button>*{min-width:0;overflow-wrap:anywhere}.buch time{color:var(--muted);font-family:var(--mono)}.buch em{font-style:normal;font-weight:700;color:#ffd75e;text-align:right}
 .boni>div{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 10px;margin-bottom:4px;border-radius:7px;background:var(--panel2);border-left:3px solid #4a3b34;font-size:14px;color:var(--muted)}.boni b{color:var(--text)}.boni em{font-style:normal;font-weight:700;color:#ffd75e}.boni span{grid-column:1/-1}.boni .hat{border-color:var(--glut)}.boni .neu{background:#3a2f18}
 #high{font-size:15px;color:var(--muted)}#high b{color:#ffd75e}.st{color:#ffd75e;letter-spacing:1px}
+/* Reiter, Zeilen, Programm des Azubis */
+.reiter{display:flex;gap:4px;margin-top:8px}.reiter button{flex:1;border:1px solid var(--border);border-bottom:0;background:#120e14;color:var(--muted);border-radius:8px 8px 0 0;padding:6px 8px;font-weight:600;cursor:pointer}
+.reiter button[aria-selected=true]{background:#2a1e1a;color:var(--text);border-color:#6b5132}
+.zeilen{font-size:14px;color:var(--muted);margin:6px 2px 0}.zeilen b{color:var(--text)}
+.skript{position:relative;border:1px solid var(--border);border-radius:0 0 9px 9px;background:#0e0b11;padding:6px 0;max-height:420px;overflow:auto;font:13.5px/1.5 var(--mono);color:#efe6d6;counter-reset:z}
+.skript div{white-space:pre;padding:0 10px 0 38px;position:relative}.skript div:before{counter-increment:z;content:counter(z);position:absolute;left:0;width:28px;text-align:right;color:#7c6b5a}
+.skript div.an{background:rgba(255,215,94,.18)}
+.hilfe{position:absolute;left:0;right:var(--akte);bottom:12px;text-align:center;font-size:15px;color:#e6d7bd;text-shadow:0 2px 4px #000;pointer-events:none}
+.hilfe kbd{font:700 13px var(--mono);border:1px solid #b08d55;border-bottom-width:3px;border-radius:5px;padding:1px 7px;background:#2a1e18}
 /* Ergebnis */
 .ergebnis{position:absolute;left:0;right:var(--akte);bottom:0;display:flex;justify-content:center;padding:14px;z-index:3;pointer-events:none}
 .karte{pointer-events:auto;max-width:560px;background:#f1e6cb;color:#2a1b14;border-radius:6px;padding:14px 20px;box-shadow:0 10px 40px #000;transform:rotate(-.6deg);animation:hoch .4s cubic-bezier(.2,1.3,.4,1)}

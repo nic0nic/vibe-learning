@@ -15,6 +15,9 @@
             boo direkt nach rest wirkt doppelt. Dazu die BONI, jeder einmal je Schicht.
   Maschen   azubi  geht nah ran; nach stomp hält er Abstand, nach sweep kommt er wieder nah
             runde  dreht seine Runde: nah, links hinten, nah, rechts hinten (alle RUNDE s); nach stomp flieht er kurz
+            mensch wird mit Tasten gesteuert (versteckter Testmodus), W.tick({x, y, saugen})
+  SKRIPT[masche] ist dasselbe Verhalten als lesbares Python für die Schüler. Wer wunsch(), schlag() oder tick() ändert, pflegt es mit.
+  W.p.regel sagt, welcher Zweig von „Wohin er geht“ gerade gilt (boden, ausholen, angst, pause, platz), für die Markierung im Skript.
 
   const W = new NachtWelt({art, beiEreignis(typ, daten)})
     W.tick()                   ein Schritt (NachtWelt.SCHRITT s)
@@ -183,6 +186,7 @@
 
     wunsch() {                                        // wohin der Azubi will
       const p = this.p, g = this.g;
+      p.regel = p.unten ? (p.unten.art === 'starr' ? 'ausholen' : 'boden') : this.holtAus ? 'ausholen' : p.flieht ? 'angst' : this.offen ? 'pause' : 'platz';
       if (p.unten || this.holtAus) return {x: 0, y: 0, saugen: false};
       let nah = p.lust === 'nah', seite = p.x >= g.x ? 1 : -1;
       if (this.art === 'runde') { const ph = Math.floor(this.t / RUNDE) % 4; nah = ph % 2 === 0; if (!p.flieht) seite = ph === 1 ? -1 : 1; }
@@ -195,7 +199,12 @@
       const zx = ziel.x - p.x, zy = ziel.y - p.y, z = Math.hypot(zx, zy);
       return {x: z > 3 ? zx / z : 0, y: z > 3 ? zy / z : 0, saugen: this.offen && !p.flieht && d < SAUGWEITE - 5};
     }
-    tick() {
+    steuer(e = {}) {                                   // Testmodus: Tasten statt Masche
+      const p = this.p; p.regel = '';
+      if (p.unten) return {x: 0, y: 0, saugen: false};
+      return {x: e.x || 0, y: e.y || 0, saugen: !!e.saugen && this.offen && abstand(p, this.g) < SAUGWEITE};
+    }
+    tick(eingabe) {
       const dt = SCHRITT, p = this.p, g = this.g;
       if (this.ende) { this.endeT += dt; return; }
       if (this.wartet) return;
@@ -203,7 +212,8 @@
       // Azubi
       p.flieht = Math.max(0, p.flieht - dt);
       if (p.unten && (p.unten.t -= dt) <= 0) { if (p.unten.art === 'heult') p.nerven = 50; p.unten = null; }
-      const e = this.wunsch(), v = (p.herzen <= 2 ? 100 : 115) * (e.saugen ? 0.6 : 1), weich = Math.min(1, dt * (p.unten ? 6 : 12));
+      const e = this.art === 'mensch' ? this.steuer(eingabe) : this.wunsch(), l = Math.hypot(e.x, e.y); if (l > 1) { e.x /= l; e.y /= l; }
+      const v = (p.herzen <= 2 ? 100 : 115) * (e.saugen ? 0.6 : 1), weich = Math.min(1, dt * (p.unten ? 6 : 12));
       p.vx += (e.x * v - p.vx) * weich; p.vy += (e.y * v * 0.85 - p.vy) * weich;
       p.x = klemme(p.x + p.vx * dt, FELD.x, FELD.x + FELD.w); p.y = klemme(p.y + p.vy * dt, FELD.y, FELD.y + FELD.h);
       const d = abstand(p, g);
@@ -237,5 +247,70 @@
     }
   }
   Object.assign(NachtWelt, {SCHRITT, NACHT, SCHRITTWEITE, SCHRAEG, NAH, FELD, MITTE, TUER, SAUGWEITE, LEBEN, HERZEN, NERVEN, SCHWACH, ZUG, BONI, abstand, feldNr, feldRechteck});
+  // Das Verhalten des Azubis zum Lesen. Muss zu wunsch(), schlag(), nerv() und tick() passen.
+  const KOPF = {
+    azubi: `place = "near"              # sein Lieblingsplatz: "near" (nah) oder "far" (weit weg)`,
+    runde: `# Er dreht eine Runde. Alle 2,6 Sekunden will er woanders hin:
+# "near", "far left", "near", "far right", dann wieder von vorn.`
+  };
+  const SKRIPT = {};
+  ['azubi', 'runde'].forEach(m => { SKRIPT[m] = `# So denkt der Azubi. Das Programm läuft 60-mal pro Sekunde.
+# Er ändert nie etwas daran. Wer es liest, weiß, was er tut.
+hearts = 5
+nerves = 100
+${KOPF[m]}
+
+while True:
+    # ---------- Wenn ihn ein Angriff trifft ----------
+    if hit():                     # stomp, sweep oder throw
+        hearts = hearts - 1
+        nerves = nerves - 8
+        lie_down(1.7)             # 1,7 s am Boden: Dort trifft ihn kein Angriff
+        if hit_by("stomp"):
+            scared(3.2)${m === 'azubi' ? `
+            place = "far"
+        elif hit_by("sweep"):
+            place = "near"` : ''}
+
+    # ---------- Wenn der Geist "Buh" macht ----------
+    if boo_heard() and not crying():
+        lost = 25
+        if ghost_rested_before():   # vorher Stille (rest)
+            lost = lost * 2
+        for i in range(boos_in_a_row()):   # boo nach boo, Pausen dazwischen zählen nicht
+            lost = lost / 2
+        nerves = nerves - lost
+        scared(3.2)
+        if lost >= 20 and not on_floor():
+            freeze(1.6)           # ohne Stille davor nur 0.8 s
+
+    if said_something_new():      # jeder Spruch wirkt nur einmal
+        nerves = nerves - 5
+    if stumbled_over_suitcase():  # Koffer, die daneben gingen, bleiben liegen
+        lie_down(1.5)
+        nerves = nerves - 8
+    if nerves <= 0:
+        cry(3.2)                  # weint am Boden, danach:
+        nerves = 50
+
+    # ---------- Wohin er geht ----------
+    speed = 115
+    if hearts <= 2:
+        speed = 100               # er humpelt
+    if on_floor():                # liegt oder weint
+        stand_still()
+    elif ghost_winds_up() or frozen():   # Geist holt aus
+        stand_still()             # vor Schreck wie angewurzelt
+    elif is_scared():
+        walk_to("far")            # zur Seite, auf der er gerade ist
+    elif ghost_rests():
+        walk_to("near")
+        vacuum()                  # saugt, sobald er nah genug ist (dabei langsamer)
+    else:
+        walk_to(${m === 'azubi' ? 'place' : 'next_place_of_round()'})
+`; });
+  // Zeile im Skript je Zweig von „Wohin er geht“
+  const REGEL = {boden: 'if on_floor():', ausholen: 'elif ghost_winds_up()', angst: 'elif is_scared():', pause: 'elif ghost_rests():', platz: 'else:'};   // jeweils das letzte Vorkommen
+  Object.assign(NachtWelt, {SKRIPT, REGEL});
   window.NachtWelt = NachtWelt;
 })();

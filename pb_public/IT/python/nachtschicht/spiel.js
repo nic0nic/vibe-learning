@@ -3,13 +3,16 @@
 
   NachtSpiel.start({stockwerke, befehle, jammer})   baut alles in <div id="ns">; die Stockwerke (Level) stehen als Daten in der Seite:
     {id, nr, titel, thema, fertig: false}                        gesperrte Taste im Aufzug
-    {id, nr, titel, thema, raum, masche, auftrag, befehle: [...], boni: [...], ziele: [a, b, c], start, fest, tipps}
-      masche   Verhalten des Azubis (welt.js)
+    {id, nr, titel, thema, raum, masche, auftrag, befehle: [...], boni: [...], ziel, zeilen: [a, b], start, fest, tipps}
+      masche   Verhalten des Azubis (welt.js); sein Programm (NachtWelt.SKRIPT) kann man im zweiten Reiter lesen
       boni     Kennungen aus NachtWelt.BONI, die es hier zu sammeln gibt
-      ziele    Punkte für 1, 2, 3 Sterne; mit dem ersten Stern gilt das Stockwerk als geschafft
+      ziel     so viele Punkte braucht eine Schicht, damit sie zählt (dann gilt das Stockwerk als geschafft)
+      zeilen   Sterne für kurze Programme: höchstens a Zeilen ★★★, höchstens b ★★☆, sonst ★☆☆ (leere und Kommentarzeilen zählen nicht)
+               Highscore (Punkte) und beste Sterne werden getrennt gespeichert.
       fest     so viele Zeilen am Anfang sind gesperrt (der graue Rahmen)
     jammer: {treffer, schreck, spruch, sturz, heult, feierabend: [Texte]}   Was der Azubi sagt, reihum
   Gespeichert werden je Stockwerk Code, Name des Geistes, Highscore und gesammelte Boni (Schlüssel pynacht-…).
+  Versteckter Testmodus: Mit #duell an der Adresse steuert man den Azubi selbst (Pfeiltasten, Leertaste saugt). Zählt nicht.
   window.NACHT: Zugriff für Tests.
 */
 (function () {
@@ -32,15 +35,19 @@
 <div class="blase" id="blase" hidden></div><div class="blase azubi" id="blaseA" hidden></div>
 <div class="pops" id="pops" aria-live="polite"></div>
 <div class="banner" id="banner" hidden></div>
+<div class="hilfe" id="hilfe" hidden><kbd>← ↑ ↓ →</kbd> laufen &nbsp; <kbd>Leertaste</kbd> saugen, wenn der Geist Pause macht</div>
 <div class="ecke" id="ecke" hidden><button class="knopf klein" id="bTempo" type="button" aria-pressed="false">⏩ Schneller</button><button class="knopf klein" id="bAbbruch" type="button">Abbrechen</button></div>
 <div class="ergebnis" id="ergebnis" aria-live="polite" hidden></div>
 <aside class="akte" id="akte" aria-label="Gehirn des Geistes">
   <div class="kopf"><button class="knopf klein" id="bAufzug" type="button">🛎 Aufzug</button><span class="sp"></span><span id="high"></span></div>
   <label class="name">Gehirn von <input id="name" maxlength="22" placeholder="Wie heißt dein Geist?" autocomplete="off" spellcheck="false"></label>
   <div class="auftrag" id="auftrag"></div>
-  <div class="ed"><textarea id="code"></textarea></div>
+  <div class="reiter" role="tablist"><button type="button" role="tab" id="rGehirn" aria-selected="true">Dein Geist</button><button type="button" role="tab" id="rAzubi" aria-selected="false">So denkt der Azubi</button></div>
+  <div class="ed" id="edWrap"><textarea id="code"></textarea></div>
+  <div class="skript" id="skript" hidden></div>
+  <div class="zeilen" id="zeilen"></div>
   <div id="meld" aria-live="polite"></div>
-  <div class="leiste"><button class="knopf haupt" id="bTest" type="button" title="Strg + Enter">▶ Schicht starten</button></div>
+  <div class="leiste"><button class="knopf haupt" id="bTest" type="button" title="Strg + Enter">▶ Schicht starten</button><button class="knopf" id="bDuell" type="button" hidden>🎮 Selbst spielen</button></div>
   <div class="zuege" id="zuege"></div>
   <div class="leiste"><button class="knopf klein" id="bTipp" type="button">Tipp</button><button class="knopf klein" id="bReset" type="button">Code zurücksetzen</button></div>
   <div id="tipps"></div><div class="boni" id="boni"></div><div class="buch" id="buch"></div>
@@ -69,10 +76,10 @@
     /* ---------- Editor ---------- */
     const ed = CodeMirror.fromTextArea($('#code'), {
       mode: {name: 'python', version: 3}, lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false, lineWrapping: true,
-      extraKeys: {Tab: cm => cm.somethingSelected() ? cm.indentSelection('add') : cm.replaceSelection('    ', 'end'), 'Shift-Tab': cm => cm.indentSelection('subtract'), 'Ctrl-Enter': () => testen(), 'Cmd-Enter': () => testen()}
+      extraKeys: {Tab: cm => cm.somethingSelected() ? cm.indentSelection('add') : cm.replaceSelection('    ', 'end'), 'Shift-Tab': cm => cm.indentSelection('subtract'), 'Ctrl-Enter': () => testen(false), 'Cmd-Enter': () => testen(false)}
     });
     ed.getInputField().setAttribute('aria-label', 'Python-Programm des Geistes');
-    ed.on('change', () => { if (geladen && !schicht) { ls.set('code-' + L.id, ed.getValue()); markiere(); meldung(''); } });
+    ed.on('change', () => { if (geladen && !schicht) { ls.set('code-' + L.id, ed.getValue()); markiere(); meldung(''); zeigeZeilen(); } });
     function markiere(nr, klasse) {
       markiert.forEach(([h, k]) => ed.removeLineClass(h, 'background', k)); markiert = [];
       if (nr && nr <= ed.lineCount()) { const h = ed.getLineHandle(nr - 1); ed.addLineClass(h, 'background', klasse); markiert.push([h, klasse]); ed.scrollIntoView({line: nr - 1, ch: 0}, 30); }
@@ -139,53 +146,85 @@
       $('#buch').innerHTML = b && b.length ? '<h3>Schichtbuch</h3>' + b.slice(-60).map(z => `<button type="button" data-z="${z.zeile || ''}"><time>${z.uhr}</time><code>${esc(z.befehl)}</code><span>${esc(z.text)}</span><em>${z.punkte ? '+' + z.punkte : ''}</em></button>`).join('') : '';
     }
     $('#buch').onclick = e => { const b = e.target.closest('button'); if (b && !schicht) markiere(+b.dataset.z || 0, 'z-buch'); };
-    const gesammelt = () => (ls.get('boni-' + L.id) || '').split(',').filter(Boolean), high = s => +(ls.get('high-' + s.id) || 0), rang = (s, n) => s.ziele.filter(z => n >= z).length;
+    const gesammelt = () => (ls.get('boni-' + L.id) || '').split(',').filter(Boolean), high = s => +(ls.get('high-' + s.id) || 0), besteSterne = s => +(ls.get('sterne-' + s.id) || 0);
+    const zeilenZahl = c => c.split('\n').filter(z => z.trim() && !z.trim().startsWith('#')).length;
+    const sterneFuer = (s, n) => n <= s.zeilen[0] ? 3 : n <= s.zeilen[1] ? 2 : 1;
+    function zeigeZeilen() { const n = zeilenZahl(ed.getValue()); $('#zeilen').innerHTML = `<b>${n} Zeilen</b> <span class="st">${sterne(sterneFuer(L, n))}</span> wenn die Schicht ${zahl(L.ziel)} Punkte bringt. ★★★ bis ${L.zeilen[0]} Zeilen, ★★☆ bis ${L.zeilen[1]}.`; }
     function boni() {                                        // ✓ schon einmal geholt, leuchtet: in dieser Schicht geholt
       const alt = gesammelt();
       $('#boni').innerHTML = `<h3>Boni ${alt.length} von ${L.boni.length}</h3>` + L.boni.map(id => { const b = BONI[id], hat = alt.includes(id); return `<div class="${hat ? 'hat' : ''} ${W.boni.includes(id) ? 'neu' : ''}"><b>${hat ? '✓ ' : ''}${esc(b.name)}</b><em>+${b.punkte}</em><span>${esc(b.text)}</span></div>`; }).join('');
-      const h = high(L); $('#high').innerHTML = `${h ? `Highscore <b>${zahl(h)}</b> ` : ''}<span class="st" title="Sterne ab ${L.ziele.map(zahl).join(', ')} Punkten">${sterne(rang(L, h))}</span>`;
+      const h = high(L); $('#high').innerHTML = `${h ? `Highscore <b>${zahl(h)}</b> ` : ''}<span class="st" title="beste Sterne (kurze Programme)">${sterne(besteSterne(L))}</span>`;
     }
     function fehlerZeigen(text, zeile) { markiere(zeile, 'z-fehler'); meldung(`${zeile ? `<b>Zeile ${zeile}:</b> ` : ''}${esc(text)}`); }
 
-    async function testen() {
+    async function testen(mensch) {
       if (schicht || !L) return;
       const f = NachtGehirn.pruefe(ed.getValue());
       if (f) { fehlerZeigen(f.text, f.zeile); ed.setCursor({line: f.zeile - 1, ch: f.ch}); return ed.focus(); }
       meldung(''); markiere(); buch(null); $('#ergebnis').hidden = $('#blase').hidden = $('#blaseA').hidden = true; $('#pops').innerHTML = '';
       const k = schicht = {laeuft: false}, st = L; tempo = 1; tempoKnopf();
-      W = new NachtWelt({art: L.masche, beiEreignis: ereignis}); B.neuerKampf(); boni();
+      const code = ed.getValue();
+      W = new NachtWelt({art: mensch ? 'mensch' : L.masche, beiEreignis: ereignis}); B.neuerKampf(); boni(); tasten.clear();
+      if (mensch) { ns.classList.add('ohne-akte'); $('#hilfe').hidden = false; ed.getInputField().blur(); ns.focus({preventScroll: true}); }
       $('#hGeist').textContent = geistName(); $('#hud').hidden = false; knoepfe(); ns.scrollIntoView({block: 'end'}); $('#akte').scrollTop = 0;
       NachtTon.spiele('gong'); await banner('22:00 Uhr', geistName() + ' gegen den Azubi', B.ruhig ? 700 : 1000);
       let erg = {fehler: null};
       if (!W.ende) {
         k.laeuft = true; denk.text = '';
-        erg = await NachtGehirn.lauf(ed.getValue(), W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w)});
+        erg = await NachtGehirn.lauf(code, W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w)});
         if (erg.fehler) W.abbrechen();
         markiere(); rechnungWeg(); NachtTon.sauger(0);
         if (W.ende.wer !== 'abbruch') await warte(W.ende.wer === 'tot' ? 2400 : 1500);
       }
-      schicht = null; knoepfe(); buch(W.buch);
+      schicht = null; knoepfe(); buch(W.buch); $('#hilfe').hidden = true;
+      if (mensch) ns.classList.remove('ohne-akte');
       if (erg.fehler) return fehlerZeigen(erg.fehler, erg.zeile);
       if (W.ende.wer === 'abbruch') return boni();
-      bericht(st, W.ende);
+      if (mensch) return duellBericht(W.ende);
+      bericht(st, W.ende, zeilenZahl(code));
     }
-    function bericht(st, e) {                                // Unfallbericht: Summe, Boni, nächster Schritt
-      const alt = high(st), neu = e.punkte > alt;
+    function bericht(st, e, n) {                             // Unfallbericht: Punkte, Sterne für die Kürze, Boni
+      const alt = high(st), neu = e.gut && e.punkte > alt, zaehlt = e.gut && e.punkte >= st.ziel, st3 = zaehlt ? sterneFuer(st, n) : 0, altSt = besteSterne(st);
       if (e.gut) {
         ls.set('boni-' + st.id, [...new Set(gesammelt().concat(e.boni))].filter(id => st.boni.includes(id)).join(','));
         if (neu) ls.set('high-' + st.id, e.punkte);
-        if (neu && rang(st, e.punkte) > rang(st, alt) && window.TrainerSync) TrainerSync.event({modus: 'uebungen', stufe: st.stufe, aufgabe: st.id, titel: st.titel, gesamt: 1, erstmals: rang(st, alt) === 0});
+        if (st3 > altSt) { ls.set('sterne-' + st.id, st3); if (window.TrainerSync) TrainerSync.event({modus: 'uebungen', stufe: st.stufe, aufgabe: st.id, titel: st.titel, gesamt: 1, erstmals: !altSt}); }
       }
       boni();
-      const r = rang(st, e.punkte), ziel = st.ziele[r];
+      const zust = e.herzen === 5 && e.nerven > 80 ? 'Dem Azubi geht es prima. Leider.' : `Der Azubi geht mit ${e.herzen === 1 ? '1 Herz' : e.herzen + ' Herzen'} und ${e.nerven} Nerven heim.`;
       const [titel, text] = e.wer === 'tot' ? ['Zu viel.', `Der Azubi spukt jetzt selbst.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''}`]
         : e.wer === 'eingesaugt' ? ['Eingesaugt!', `${geistName()} steckt im Staubsaugerbeutel.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''} Pause nur, wenn er am Boden liegt oder Angst hat.`]
-        : [`${zahl(e.punkte)} Punkte ${sterne(r)}`, `${neu ? (alt ? 'Neuer Highscore! ' : '') : `Dein Highscore bleibt ${zahl(alt)}. `}${e.herzen === 5 && e.nerven > 80 ? 'Dem Azubi geht es prima. Leider.' : `Der Azubi geht mit ${e.herzen === 1 ? '1 Herz' : e.herzen + ' Herzen'} und ${e.nerven} Nerven heim.`}${ziel ? ` Nächster Stern ab ${zahl(ziel)}.` : ''}`];
+        : zaehlt ? [`${zahl(e.punkte)} Punkte ${sterne(st3)}`, `${neu && alt ? 'Neuer Highscore! ' : ''}${zust} ${n} Zeilen${st3 < 3 ? `, für ${sterne(st3 + 1)} höchstens ${st.zeilen[3 - st3 - 1]}` : ''}.`]
+        : [`${zahl(e.punkte)} Punkte`, `${zust} Für Sterne braucht die Schicht ${zahl(st.ziel)} Punkte.${neu && alt ? ' Trotzdem: neuer Highscore!' : ''}`];
       const k = $('#ergebnis'), naechstes = stockwerke[stockwerke.indexOf(st) + 1];
-      k.innerHTML = `<div class="karte"><small>Unfallbericht</small><h2>${esc(titel)}</h2><p>${esc(text)}</p>${e.gut && e.boni.length ? `<ul>${e.boni.map((id, i) => `<li style="animation-delay:${.2 + i * .16}s"><span>${esc(BONI[id].name)}</span><b>+${BONI[id].punkte}</b></li>`).join('')}</ul>` : ''}<div class="leiste"><button type="button" class="knopf haupt">Gehirn umbauen</button>${r && naechstes && naechstes.fertig !== false ? '<button type="button" class="knopf">Nächstes Stockwerk</button>' : ''}</div></div>`;
+      k.innerHTML = `<div class="karte"><small>Unfallbericht</small><h2>${esc(titel)}</h2><p>${esc(text)}</p>${e.gut && e.boni.length ? `<ul>${e.boni.map((id, i) => `<li style="animation-delay:${.2 + i * .16}s"><span>${esc(BONI[id].name)}</span><b>+${BONI[id].punkte}</b></li>`).join('')}</ul>` : ''}<div class="leiste"><button type="button" class="knopf haupt">Gehirn umbauen</button>${zaehlt && naechstes && naechstes.fertig !== false ? '<button type="button" class="knopf">Nächstes Stockwerk</button>' : ''}</div></div>`;
       const [a, b] = k.querySelectorAll('button'); a.onclick = () => { k.hidden = true; ed.focus(); }; if (b) b.onclick = () => lade(naechstes);
       k.hidden = false; a.focus({preventScroll: true});
     }
+    function duellBericht(e) {                               // Testmodus: nur sagen, wie es ausging
+      const t = {tot: 'Der Geist hat gewonnen.', eingesaugt: 'Der Azubi hat gewonnen.', weg: 'Unentschieden: Das Programm ist zu Ende.', morgen: 'Unentschieden: 6 Uhr.'}[e.wer];
+      const k = $('#ergebnis'); k.innerHTML = `<div class="karte"><small>Testmodus</small><h2>${esc(t)}</h2><p>Herzen ${e.herzen}, Kraft des Geistes ${e.leben}.</p><div class="leiste"><button type="button" class="knopf haupt">Zurück</button><button type="button" class="knopf">Nochmal</button></div></div>`;
+      const [a, b] = k.querySelectorAll('button'); a.onclick = () => { k.hidden = true; }; b.onclick = () => { k.hidden = true; testen(true); };
+      k.hidden = false; a.focus({preventScroll: true});
+    }
+    /* ---------- Reiter: das Programm des Azubis lesen ---------- */
+    let skriptZeilen = [], skriptAn = -1;
+    function zeigeSkript() {
+      const t = NachtWelt.SKRIPT[L.masche] || '', el = $('#skript'); el.innerHTML = '';
+      skriptZeilen = t.replace(/\n$/, '').split('\n').map((z, i) => { const d = document.createElement('div'); d.className = 'cm-s-default'; d.dataset.nr = i + 1; CodeMirror.runMode(z || ' ', {name: 'python', version: 3}, d); el.appendChild(d); return z; });
+      skriptAn = -1;
+    }
+    function markiereSkript(regel) {
+      const such = NachtWelt.REGEL[regel]; let i = -1;
+      if (such) for (let j = skriptZeilen.length - 1; j >= 0; j--) if (skriptZeilen[j].includes(such)) { i = j; break; }
+      if (i === skriptAn) return;
+      const k = $('#skript').children; if (k[skriptAn]) k[skriptAn].classList.remove('an'); if (k[i]) { k[i].classList.add('an'); const el = $('#skript'), z = k[i]; if (z.offsetTop < el.scrollTop || z.offsetTop + z.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = z.offsetTop - el.clientHeight / 2; } skriptAn = i;
+    }
+    function reiter(azubi) {
+      $('#rGehirn').setAttribute('aria-selected', !azubi); $('#rAzubi').setAttribute('aria-selected', azubi);
+      $('#edWrap').hidden = $('#zeilen').hidden = azubi; $('#skript').hidden = !azubi; if (!azubi) setTimeout(() => ed.refresh(), 0);
+    }
+    $('#rGehirn').onclick = () => reiter(false); $('#rAzubi').onclick = () => reiter(true);
 
     /* ---------- Stockwerke ---------- */
     function lade(s) {
@@ -195,18 +234,19 @@
       $('#name').value = ls.get('name') || '';
       $('#zuege').innerHTML = s.befehle.map(n => `<button type="button" class="zug" data-n="${n}"><code>${esc(befehle[n].zeig || n + '()')}</code><span>${esc(befehle[n].text)}</span></button>`).join('');
       const kopf = c => c.split('\n').slice(0, s.fest || 0).join('\n'), alt = ls.get('code-' + s.id);
-      setzeCode(alt !== null && kopf(alt) === kopf(s.start) ? alt : s.start); boni(); knoepfe();
+      setzeCode(alt !== null && kopf(alt) === kopf(s.start) ? alt : s.start); boni(); knoepfe(); zeigeZeilen(); zeigeSkript(); reiter(false);
       ns.classList.remove('ohne-akte'); $('#akte').scrollTop = 0; setTimeout(() => { ed.refresh(); ed.focus(); ed.setCursor(ed.lineCount(), 0); }, 0);
     }
     function aufzug() {
       if (schicht) return;
       ns.classList.add('ohne-akte'); ['#titel', '#ergebnis', '#hud', '#blase', '#blaseA'].forEach(x => { $(x).hidden = true; }); $('#aufzug').hidden = false;
-      $('#tafel').innerHTML = stockwerke.slice().reverse().map(s => `<button type="button" class="etage" data-id="${s.id}" ${s.fertig === false ? 'disabled' : ''}><span class="nr">${s.nr}</span><span><b>${esc(s.titel)}</b><small>${esc(s.thema)}${s.fertig === false ? ' · wird renoviert' : ''}</small></span>${s.fertig !== false && high(s) ? `<span class="ok">${sterne(rang(s, high(s)))}<br>${zahl(high(s))}</span>` : ''}</button>`).join('');
+      $('#tafel').innerHTML = stockwerke.slice().reverse().map(s => `<button type="button" class="etage" data-id="${s.id}" ${s.fertig === false ? 'disabled' : ''}><span class="nr">${s.nr}</span><span><b>${esc(s.titel)}</b><small>${esc(s.thema)}${s.fertig === false ? ' · wird renoviert' : ''}</small></span>${s.fertig !== false && high(s) ? `<span class="ok">${sterne(besteSterne(s))}<br>${zahl(high(s))}</span>` : ''}</button>`).join('');
     }
     $('#tafel').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) { NachtTon.spiele('ping'); lade(stockwerke.find(s => s.id === b.dataset.id)); } };
     $('#bStart').onclick = () => { if (stockwerke.some(s => ls.get('high-' + s.id))) aufzug(); else lade(stockwerke.find(s => s.fertig !== false)); };
     $('#bTitel').onclick = () => { $('#aufzug').hidden = true; $('#titel').hidden = false; };
-    $('#bAufzug').onclick = aufzug; $('#bTest').onclick = testen;
+    $('#bAufzug').onclick = aufzug; $('#bTest').onclick = () => testen(false); $('#bDuell').onclick = () => testen(true);
+    $('#bDuell').hidden = !/duell/.test(location.hash + location.search);
     $('#name').oninput = e => ls.set('name', e.target.value);
     $('#zuege').onclick = e => { const b = e.target.closest('button[data-n]'); if (b) einfuegen(b.dataset.n); };
     $('#bTipp').onclick = () => { const n = $('#tipps').children.length; if (n < L.tipps.length) $('#tipps').insertAdjacentHTML('beforeend', `<div class="tipp">${L.tipps[n]}</div>`); $('#bTipp').hidden = n + 1 >= L.tipps.length; };
@@ -214,7 +254,16 @@
     function tempoKnopf() { $('#bTempo').setAttribute('aria-pressed', tempo > 1); $('#bTempo').textContent = tempo > 1 ? '▶ Normal' : '⏩ Schneller'; }
     $('#bTempo').onclick = () => { tempo = tempo === 1 ? 4 : 1; tempoKnopf(); };
     $('#bAbbruch').onclick = () => W.abbrechen();
-    addEventListener('keydown', e => { if (schicht && e.code === 'Escape') W.abbrechen(); });
+    const tasten = new Set(), TASTE = {ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'o', ArrowDown: 'u', KeyA: 'l', KeyD: 'r', KeyW: 'o', KeyS: 'u', Space: 's'};
+    addEventListener('keydown', e => {
+      if (!schicht) return;
+      if (e.code === 'Escape') return W.abbrechen();
+      const t = TASTE[e.code]; if (!t || W.art !== 'mensch' || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault(); tasten.add(t);
+    });
+    addEventListener('keyup', e => { const t = TASTE[e.code]; if (t) tasten.delete(t); });
+    addEventListener('blur', () => tasten.clear());
+    const eingabe = () => { const t = k => tasten.has(k) ? 1 : 0; return {x: t('r') - t('l'), y: t('u') - t('o'), saugen: tasten.has('s')}; };
 
     /* ---------- Bildschleife ---------- */
     function masse() {
@@ -232,7 +281,7 @@
       const dt = Math.min(.1, (jetzt - vorher) / 1000); vorher = jetzt; masse();
       if (schicht && schicht.laeuft || W.ende) {
         rest += dt * (W.ende ? 1 : tempo);
-        while (rest >= NachtWelt.SCHRITT) { rest -= NachtWelt.SCHRITT; if (W.wartet) { rest = 0; break; } W.tick(); }
+        while (rest >= NachtWelt.SCHRITT) { rest -= NachtWelt.SCHRITT; if (W.wartet) { rest = 0; break; } W.tick(W.art === 'mensch' ? eingabe() : null); }
       }
       if (schicht) NachtTon.sauger(W.g.gesaugt ? 1 : 0);
       B.zeige(W, dt, {felder: L && L.befehle.includes('throw')});
@@ -241,12 +290,13 @@
         hudAlt = h; $('#hUhr').textContent = W.uhr(); $('#hPunkte').textContent = zahl(W.punkte); $('#hHerzen').innerHTML = '♥'.repeat(W.p.herzen) + `<i>${'♥'.repeat(NachtWelt.HERZEN - W.p.herzen)}</i>`;
         $('#hLeben i').style.width = W.g.leben + '%'; $('#hLeben').classList.toggle('knapp', W.g.leben <= NachtWelt.SCHWACH); $('#hNerven i').style.width = W.p.nerven + '%';
       }
+      if (schicht && !$('#skript').hidden) markiereSkript(W.p.regel);
       haenge($('#blase'), blaseBis, jetzt, W.g.x, W.g.y - 88);
       const nahe = NachtWelt.abstand(W.p, W.g) < NachtWelt.NAH; haenge($('#blaseA'), blaseABis, jetzt, W.p.x, W.p.y - 48, nahe ? (W.p.x >= W.g.x ? 120 : -120) : 0);
       requestAnimationFrame(bild);
     }
     requestAnimationFrame(bild);
-    window.NACHT = {stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.masche, s.befehle); }};
+    window.NACHT = {reiter, zeilenZahl, stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.masche, s.befehle); }};
   }
   window.NachtSpiel = {start};
 })();

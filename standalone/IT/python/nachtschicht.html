@@ -2531,7 +2531,7 @@ Sk.builtinFiles={"files":{"src/builtin/sys.js":"var $builtinmodule=function(){va
   --glut:#78f0d7;--rot:#e2685e;--mono:ui-monospace,Consolas,"Liberation Mono",monospace;--schild:Rockwell,"Roboto Slab","Bookman Old Style",Georgia,serif}
 *{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#ns{position:relative;height:640px;min-height:440px;overflow:hidden;--akte:440px;outline:0}
+#ns{position:relative;outline:0;height:640px;min-height:440px;overflow:hidden;--akte:440px;outline:0}
 #ns #buehne{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-offset:2px}
@@ -2568,7 +2568,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .name{display:flex;align-items:baseline;gap:8px;font:700 15px var(--schild);color:var(--muted)}
 .name input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px dashed #6b5132;color:var(--glut);font:700 21px var(--schild);padding:2px 4px}.name input::placeholder{color:#5d7d78}
 .auftrag{margin:10px 0}.auftrag p{margin:0 0 6px}.auftrag code,.zug code,.tipp code,.buch code{font-family:var(--mono);color:#ffcf7a}
-.ed{border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.ed{border:1px solid var(--border);border-radius:0 0 9px 9px;overflow:hidden}
 .CodeMirror{height:auto;font:15px/1.65 var(--mono);background:#0e0b11;color:#efe6d6}.CodeMirror-scroll{min-height:150px;max-height:330px}
 .CodeMirror-gutters{background:#150f16;border-right:1px solid var(--border)}.CodeMirror-linenumber{color:#7c6b5a}.CodeMirror-cursor{border-left:2px solid var(--glut)}
 .CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:#3b3140}
@@ -2588,6 +2588,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .buch button>*{min-width:0;overflow-wrap:anywhere}.buch time{color:var(--muted);font-family:var(--mono)}.buch em{font-style:normal;font-weight:700;color:#ffd75e;text-align:right}
 .boni>div{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 10px;margin-bottom:4px;border-radius:7px;background:var(--panel2);border-left:3px solid #4a3b34;font-size:14px;color:var(--muted)}.boni b{color:var(--text)}.boni em{font-style:normal;font-weight:700;color:#ffd75e}.boni span{grid-column:1/-1}.boni .hat{border-color:var(--glut)}.boni .neu{background:#3a2f18}
 #high{font-size:15px;color:var(--muted)}#high b{color:#ffd75e}.st{color:#ffd75e;letter-spacing:1px}
+/* Reiter, Zeilen, Programm des Azubis */
+.reiter{display:flex;gap:4px;margin-top:8px}.reiter button{flex:1;border:1px solid var(--border);border-bottom:0;background:#120e14;color:var(--muted);border-radius:8px 8px 0 0;padding:6px 8px;font-weight:600;cursor:pointer}
+.reiter button[aria-selected=true]{background:#2a1e1a;color:var(--text);border-color:#6b5132}
+.zeilen{font-size:14px;color:var(--muted);margin:6px 2px 0}.zeilen b{color:var(--text)}
+.skript{position:relative;border:1px solid var(--border);border-radius:0 0 9px 9px;background:#0e0b11;padding:6px 0;max-height:420px;overflow:auto;font:13.5px/1.5 var(--mono);color:#efe6d6;counter-reset:z}
+.skript div{white-space:pre;padding:0 10px 0 38px;position:relative}.skript div:before{counter-increment:z;content:counter(z);position:absolute;left:0;width:28px;text-align:right;color:#7c6b5a}
+.skript div.an{background:rgba(255,215,94,.18)}
+.hilfe{position:absolute;left:0;right:var(--akte);bottom:12px;text-align:center;font-size:15px;color:#e6d7bd;text-shadow:0 2px 4px #000;pointer-events:none}
+.hilfe kbd{font:700 13px var(--mono);border:1px solid #b08d55;border-bottom-width:3px;border-radius:5px;padding:1px 7px;background:#2a1e18}
 /* Ergebnis */
 .ergebnis{position:absolute;left:0;right:var(--akte);bottom:0;display:flex;justify-content:center;padding:14px;z-index:3;pointer-events:none}
 .karte{pointer-events:auto;max-width:560px;background:#f1e6cb;color:#2a1b14;border-radius:6px;padding:14px 20px;box-shadow:0 10px 40px #000;transform:rotate(-.6deg);animation:hoch .4s cubic-bezier(.2,1.3,.4,1)}
@@ -2629,6 +2638,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
             boo direkt nach rest wirkt doppelt. Dazu die BONI, jeder einmal je Schicht.
   Maschen   azubi  geht nah ran; nach stomp hält er Abstand, nach sweep kommt er wieder nah
             runde  dreht seine Runde: nah, links hinten, nah, rechts hinten (alle RUNDE s); nach stomp flieht er kurz
+            mensch wird mit Tasten gesteuert (versteckter Testmodus), W.tick({x, y, saugen})
+  SKRIPT[masche] ist dasselbe Verhalten als lesbares Python für die Schüler. Wer wunsch(), schlag() oder tick() ändert, pflegt es mit.
+  W.p.regel sagt, welcher Zweig von „Wohin er geht“ gerade gilt (boden, ausholen, angst, pause, platz), für die Markierung im Skript.
 
   const W = new NachtWelt({art, beiEreignis(typ, daten)})
     W.tick()                   ein Schritt (NachtWelt.SCHRITT s)
@@ -2797,6 +2809,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 
     wunsch() {                                        // wohin der Azubi will
       const p = this.p, g = this.g;
+      p.regel = p.unten ? (p.unten.art === 'starr' ? 'ausholen' : 'boden') : this.holtAus ? 'ausholen' : p.flieht ? 'angst' : this.offen ? 'pause' : 'platz';
       if (p.unten || this.holtAus) return {x: 0, y: 0, saugen: false};
       let nah = p.lust === 'nah', seite = p.x >= g.x ? 1 : -1;
       if (this.art === 'runde') { const ph = Math.floor(this.t / RUNDE) % 4; nah = ph % 2 === 0; if (!p.flieht) seite = ph === 1 ? -1 : 1; }
@@ -2809,7 +2822,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
       const zx = ziel.x - p.x, zy = ziel.y - p.y, z = Math.hypot(zx, zy);
       return {x: z > 3 ? zx / z : 0, y: z > 3 ? zy / z : 0, saugen: this.offen && !p.flieht && d < SAUGWEITE - 5};
     }
-    tick() {
+    steuer(e = {}) {                                   // Testmodus: Tasten statt Masche
+      const p = this.p; p.regel = '';
+      if (p.unten) return {x: 0, y: 0, saugen: false};
+      return {x: e.x || 0, y: e.y || 0, saugen: !!e.saugen && this.offen && abstand(p, this.g) < SAUGWEITE};
+    }
+    tick(eingabe) {
       const dt = SCHRITT, p = this.p, g = this.g;
       if (this.ende) { this.endeT += dt; return; }
       if (this.wartet) return;
@@ -2817,7 +2835,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
       // Azubi
       p.flieht = Math.max(0, p.flieht - dt);
       if (p.unten && (p.unten.t -= dt) <= 0) { if (p.unten.art === 'heult') p.nerven = 50; p.unten = null; }
-      const e = this.wunsch(), v = (p.herzen <= 2 ? 100 : 115) * (e.saugen ? 0.6 : 1), weich = Math.min(1, dt * (p.unten ? 6 : 12));
+      const e = this.art === 'mensch' ? this.steuer(eingabe) : this.wunsch(), l = Math.hypot(e.x, e.y); if (l > 1) { e.x /= l; e.y /= l; }
+      const v = (p.herzen <= 2 ? 100 : 115) * (e.saugen ? 0.6 : 1), weich = Math.min(1, dt * (p.unten ? 6 : 12));
       p.vx += (e.x * v - p.vx) * weich; p.vy += (e.y * v * 0.85 - p.vy) * weich;
       p.x = klemme(p.x + p.vx * dt, FELD.x, FELD.x + FELD.w); p.y = klemme(p.y + p.vy * dt, FELD.y, FELD.y + FELD.h);
       const d = abstand(p, g);
@@ -2851,6 +2870,71 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
     }
   }
   Object.assign(NachtWelt, {SCHRITT, NACHT, SCHRITTWEITE, SCHRAEG, NAH, FELD, MITTE, TUER, SAUGWEITE, LEBEN, HERZEN, NERVEN, SCHWACH, ZUG, BONI, abstand, feldNr, feldRechteck});
+  // Das Verhalten des Azubis zum Lesen. Muss zu wunsch(), schlag(), nerv() und tick() passen.
+  const KOPF = {
+    azubi: `place = "near"              # sein Lieblingsplatz: "near" (nah) oder "far" (weit weg)`,
+    runde: `# Er dreht eine Runde. Alle 2,6 Sekunden will er woanders hin:
+# "near", "far left", "near", "far right", dann wieder von vorn.`
+  };
+  const SKRIPT = {};
+  ['azubi', 'runde'].forEach(m => { SKRIPT[m] = `# So denkt der Azubi. Das Programm läuft 60-mal pro Sekunde.
+# Er ändert nie etwas daran. Wer es liest, weiß, was er tut.
+hearts = 5
+nerves = 100
+${KOPF[m]}
+
+while True:
+    # ---------- Wenn ihn ein Angriff trifft ----------
+    if hit():                     # stomp, sweep oder throw
+        hearts = hearts - 1
+        nerves = nerves - 8
+        lie_down(1.7)             # 1,7 s am Boden: Dort trifft ihn kein Angriff
+        if hit_by("stomp"):
+            scared(3.2)${m === 'azubi' ? `
+            place = "far"
+        elif hit_by("sweep"):
+            place = "near"` : ''}
+
+    # ---------- Wenn der Geist "Buh" macht ----------
+    if boo_heard() and not crying():
+        lost = 25
+        if ghost_rested_before():   # vorher Stille (rest)
+            lost = lost * 2
+        for i in range(boos_in_a_row()):   # boo nach boo, Pausen dazwischen zählen nicht
+            lost = lost / 2
+        nerves = nerves - lost
+        scared(3.2)
+        if lost >= 20 and not on_floor():
+            freeze(1.6)           # ohne Stille davor nur 0.8 s
+
+    if said_something_new():      # jeder Spruch wirkt nur einmal
+        nerves = nerves - 5
+    if stumbled_over_suitcase():  # Koffer, die daneben gingen, bleiben liegen
+        lie_down(1.5)
+        nerves = nerves - 8
+    if nerves <= 0:
+        cry(3.2)                  # weint am Boden, danach:
+        nerves = 50
+
+    # ---------- Wohin er geht ----------
+    speed = 115
+    if hearts <= 2:
+        speed = 100               # er humpelt
+    if on_floor():                # liegt oder weint
+        stand_still()
+    elif ghost_winds_up() or frozen():   # Geist holt aus
+        stand_still()             # vor Schreck wie angewurzelt
+    elif is_scared():
+        walk_to("far")            # zur Seite, auf der er gerade ist
+    elif ghost_rests():
+        walk_to("near")
+        vacuum()                  # saugt, sobald er nah genug ist (dabei langsamer)
+    else:
+        walk_to(${m === 'azubi' ? 'place' : 'next_place_of_round()'})
+`; });
+  // Zeile im Skript je Zweig von „Wohin er geht“
+  const REGEL = {boden: 'if on_floor():', ausholen: 'elif ghost_winds_up()', angst: 'elif is_scared():', pause: 'elif ghost_rests():', platz: 'else:'};   // jeweils das letzte Vorkommen
+  Object.assign(NachtWelt, {SKRIPT, REGEL});
   window.NachtWelt = NachtWelt;
 })();
 
@@ -3543,13 +3627,16 @@ void main(){
 
   NachtSpiel.start({stockwerke, befehle, jammer})   baut alles in <div id="ns">; die Stockwerke (Level) stehen als Daten in der Seite:
     {id, nr, titel, thema, fertig: false}                        gesperrte Taste im Aufzug
-    {id, nr, titel, thema, raum, masche, auftrag, befehle: [...], boni: [...], ziele: [a, b, c], start, fest, tipps}
-      masche   Verhalten des Azubis (welt.js)
+    {id, nr, titel, thema, raum, masche, auftrag, befehle: [...], boni: [...], ziel, zeilen: [a, b], start, fest, tipps}
+      masche   Verhalten des Azubis (welt.js); sein Programm (NachtWelt.SKRIPT) kann man im zweiten Reiter lesen
       boni     Kennungen aus NachtWelt.BONI, die es hier zu sammeln gibt
-      ziele    Punkte für 1, 2, 3 Sterne; mit dem ersten Stern gilt das Stockwerk als geschafft
+      ziel     so viele Punkte braucht eine Schicht, damit sie zählt (dann gilt das Stockwerk als geschafft)
+      zeilen   Sterne für kurze Programme: höchstens a Zeilen ★★★, höchstens b ★★☆, sonst ★☆☆ (leere und Kommentarzeilen zählen nicht)
+               Highscore (Punkte) und beste Sterne werden getrennt gespeichert.
       fest     so viele Zeilen am Anfang sind gesperrt (der graue Rahmen)
     jammer: {treffer, schreck, spruch, sturz, heult, feierabend: [Texte]}   Was der Azubi sagt, reihum
   Gespeichert werden je Stockwerk Code, Name des Geistes, Highscore und gesammelte Boni (Schlüssel pynacht-…).
+  Versteckter Testmodus: Mit #duell an der Adresse steuert man den Azubi selbst (Pfeiltasten, Leertaste saugt). Zählt nicht.
   window.NACHT: Zugriff für Tests.
 */
 (function () {
@@ -3572,15 +3659,19 @@ void main(){
 <div class="blase" id="blase" hidden></div><div class="blase azubi" id="blaseA" hidden></div>
 <div class="pops" id="pops" aria-live="polite"></div>
 <div class="banner" id="banner" hidden></div>
+<div class="hilfe" id="hilfe" hidden><kbd>← ↑ ↓ →</kbd> laufen &nbsp; <kbd>Leertaste</kbd> saugen, wenn der Geist Pause macht</div>
 <div class="ecke" id="ecke" hidden><button class="knopf klein" id="bTempo" type="button" aria-pressed="false">⏩ Schneller</button><button class="knopf klein" id="bAbbruch" type="button">Abbrechen</button></div>
 <div class="ergebnis" id="ergebnis" aria-live="polite" hidden></div>
 <aside class="akte" id="akte" aria-label="Gehirn des Geistes">
   <div class="kopf"><button class="knopf klein" id="bAufzug" type="button">🛎 Aufzug</button><span class="sp"></span><span id="high"></span></div>
   <label class="name">Gehirn von <input id="name" maxlength="22" placeholder="Wie heißt dein Geist?" autocomplete="off" spellcheck="false"></label>
   <div class="auftrag" id="auftrag"></div>
-  <div class="ed"><textarea id="code"></textarea></div>
+  <div class="reiter" role="tablist"><button type="button" role="tab" id="rGehirn" aria-selected="true">Dein Geist</button><button type="button" role="tab" id="rAzubi" aria-selected="false">So denkt der Azubi</button></div>
+  <div class="ed" id="edWrap"><textarea id="code"></textarea></div>
+  <div class="skript" id="skript" hidden></div>
+  <div class="zeilen" id="zeilen"></div>
   <div id="meld" aria-live="polite"></div>
-  <div class="leiste"><button class="knopf haupt" id="bTest" type="button" title="Strg + Enter">▶ Schicht starten</button></div>
+  <div class="leiste"><button class="knopf haupt" id="bTest" type="button" title="Strg + Enter">▶ Schicht starten</button><button class="knopf" id="bDuell" type="button" hidden>🎮 Selbst spielen</button></div>
   <div class="zuege" id="zuege"></div>
   <div class="leiste"><button class="knopf klein" id="bTipp" type="button">Tipp</button><button class="knopf klein" id="bReset" type="button">Code zurücksetzen</button></div>
   <div id="tipps"></div><div class="boni" id="boni"></div><div class="buch" id="buch"></div>
@@ -3609,10 +3700,10 @@ void main(){
     /* ---------- Editor ---------- */
     const ed = CodeMirror.fromTextArea($('#code'), {
       mode: {name: 'python', version: 3}, lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false, lineWrapping: true,
-      extraKeys: {Tab: cm => cm.somethingSelected() ? cm.indentSelection('add') : cm.replaceSelection('    ', 'end'), 'Shift-Tab': cm => cm.indentSelection('subtract'), 'Ctrl-Enter': () => testen(), 'Cmd-Enter': () => testen()}
+      extraKeys: {Tab: cm => cm.somethingSelected() ? cm.indentSelection('add') : cm.replaceSelection('    ', 'end'), 'Shift-Tab': cm => cm.indentSelection('subtract'), 'Ctrl-Enter': () => testen(false), 'Cmd-Enter': () => testen(false)}
     });
     ed.getInputField().setAttribute('aria-label', 'Python-Programm des Geistes');
-    ed.on('change', () => { if (geladen && !schicht) { ls.set('code-' + L.id, ed.getValue()); markiere(); meldung(''); } });
+    ed.on('change', () => { if (geladen && !schicht) { ls.set('code-' + L.id, ed.getValue()); markiere(); meldung(''); zeigeZeilen(); } });
     function markiere(nr, klasse) {
       markiert.forEach(([h, k]) => ed.removeLineClass(h, 'background', k)); markiert = [];
       if (nr && nr <= ed.lineCount()) { const h = ed.getLineHandle(nr - 1); ed.addLineClass(h, 'background', klasse); markiert.push([h, klasse]); ed.scrollIntoView({line: nr - 1, ch: 0}, 30); }
@@ -3679,53 +3770,85 @@ void main(){
       $('#buch').innerHTML = b && b.length ? '<h3>Schichtbuch</h3>' + b.slice(-60).map(z => `<button type="button" data-z="${z.zeile || ''}"><time>${z.uhr}</time><code>${esc(z.befehl)}</code><span>${esc(z.text)}</span><em>${z.punkte ? '+' + z.punkte : ''}</em></button>`).join('') : '';
     }
     $('#buch').onclick = e => { const b = e.target.closest('button'); if (b && !schicht) markiere(+b.dataset.z || 0, 'z-buch'); };
-    const gesammelt = () => (ls.get('boni-' + L.id) || '').split(',').filter(Boolean), high = s => +(ls.get('high-' + s.id) || 0), rang = (s, n) => s.ziele.filter(z => n >= z).length;
+    const gesammelt = () => (ls.get('boni-' + L.id) || '').split(',').filter(Boolean), high = s => +(ls.get('high-' + s.id) || 0), besteSterne = s => +(ls.get('sterne-' + s.id) || 0);
+    const zeilenZahl = c => c.split('\n').filter(z => z.trim() && !z.trim().startsWith('#')).length;
+    const sterneFuer = (s, n) => n <= s.zeilen[0] ? 3 : n <= s.zeilen[1] ? 2 : 1;
+    function zeigeZeilen() { const n = zeilenZahl(ed.getValue()); $('#zeilen').innerHTML = `<b>${n} Zeilen</b> <span class="st">${sterne(sterneFuer(L, n))}</span> wenn die Schicht ${zahl(L.ziel)} Punkte bringt. ★★★ bis ${L.zeilen[0]} Zeilen, ★★☆ bis ${L.zeilen[1]}.`; }
     function boni() {                                        // ✓ schon einmal geholt, leuchtet: in dieser Schicht geholt
       const alt = gesammelt();
       $('#boni').innerHTML = `<h3>Boni ${alt.length} von ${L.boni.length}</h3>` + L.boni.map(id => { const b = BONI[id], hat = alt.includes(id); return `<div class="${hat ? 'hat' : ''} ${W.boni.includes(id) ? 'neu' : ''}"><b>${hat ? '✓ ' : ''}${esc(b.name)}</b><em>+${b.punkte}</em><span>${esc(b.text)}</span></div>`; }).join('');
-      const h = high(L); $('#high').innerHTML = `${h ? `Highscore <b>${zahl(h)}</b> ` : ''}<span class="st" title="Sterne ab ${L.ziele.map(zahl).join(', ')} Punkten">${sterne(rang(L, h))}</span>`;
+      const h = high(L); $('#high').innerHTML = `${h ? `Highscore <b>${zahl(h)}</b> ` : ''}<span class="st" title="beste Sterne (kurze Programme)">${sterne(besteSterne(L))}</span>`;
     }
     function fehlerZeigen(text, zeile) { markiere(zeile, 'z-fehler'); meldung(`${zeile ? `<b>Zeile ${zeile}:</b> ` : ''}${esc(text)}`); }
 
-    async function testen() {
+    async function testen(mensch) {
       if (schicht || !L) return;
       const f = NachtGehirn.pruefe(ed.getValue());
       if (f) { fehlerZeigen(f.text, f.zeile); ed.setCursor({line: f.zeile - 1, ch: f.ch}); return ed.focus(); }
       meldung(''); markiere(); buch(null); $('#ergebnis').hidden = $('#blase').hidden = $('#blaseA').hidden = true; $('#pops').innerHTML = '';
       const k = schicht = {laeuft: false}, st = L; tempo = 1; tempoKnopf();
-      W = new NachtWelt({art: L.masche, beiEreignis: ereignis}); B.neuerKampf(); boni();
+      const code = ed.getValue();
+      W = new NachtWelt({art: mensch ? 'mensch' : L.masche, beiEreignis: ereignis}); B.neuerKampf(); boni(); tasten.clear();
+      if (mensch) { ns.classList.add('ohne-akte'); $('#hilfe').hidden = false; ed.getInputField().blur(); ns.focus({preventScroll: true}); }
       $('#hGeist').textContent = geistName(); $('#hud').hidden = false; knoepfe(); ns.scrollIntoView({block: 'end'}); $('#akte').scrollTop = 0;
       NachtTon.spiele('gong'); await banner('22:00 Uhr', geistName() + ' gegen den Azubi', B.ruhig ? 700 : 1000);
       let erg = {fehler: null};
       if (!W.ende) {
         k.laeuft = true; denk.text = '';
-        erg = await NachtGehirn.lauf(ed.getValue(), W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w)});
+        erg = await NachtGehirn.lauf(code, W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w)});
         if (erg.fehler) W.abbrechen();
         markiere(); rechnungWeg(); NachtTon.sauger(0);
         if (W.ende.wer !== 'abbruch') await warte(W.ende.wer === 'tot' ? 2400 : 1500);
       }
-      schicht = null; knoepfe(); buch(W.buch);
+      schicht = null; knoepfe(); buch(W.buch); $('#hilfe').hidden = true;
+      if (mensch) ns.classList.remove('ohne-akte');
       if (erg.fehler) return fehlerZeigen(erg.fehler, erg.zeile);
       if (W.ende.wer === 'abbruch') return boni();
-      bericht(st, W.ende);
+      if (mensch) return duellBericht(W.ende);
+      bericht(st, W.ende, zeilenZahl(code));
     }
-    function bericht(st, e) {                                // Unfallbericht: Summe, Boni, nächster Schritt
-      const alt = high(st), neu = e.punkte > alt;
+    function bericht(st, e, n) {                             // Unfallbericht: Punkte, Sterne für die Kürze, Boni
+      const alt = high(st), neu = e.gut && e.punkte > alt, zaehlt = e.gut && e.punkte >= st.ziel, st3 = zaehlt ? sterneFuer(st, n) : 0, altSt = besteSterne(st);
       if (e.gut) {
         ls.set('boni-' + st.id, [...new Set(gesammelt().concat(e.boni))].filter(id => st.boni.includes(id)).join(','));
         if (neu) ls.set('high-' + st.id, e.punkte);
-        if (neu && rang(st, e.punkte) > rang(st, alt) && window.TrainerSync) TrainerSync.event({modus: 'uebungen', stufe: st.stufe, aufgabe: st.id, titel: st.titel, gesamt: 1, erstmals: rang(st, alt) === 0});
+        if (st3 > altSt) { ls.set('sterne-' + st.id, st3); if (window.TrainerSync) TrainerSync.event({modus: 'uebungen', stufe: st.stufe, aufgabe: st.id, titel: st.titel, gesamt: 1, erstmals: !altSt}); }
       }
       boni();
-      const r = rang(st, e.punkte), ziel = st.ziele[r];
+      const zust = e.herzen === 5 && e.nerven > 80 ? 'Dem Azubi geht es prima. Leider.' : `Der Azubi geht mit ${e.herzen === 1 ? '1 Herz' : e.herzen + ' Herzen'} und ${e.nerven} Nerven heim.`;
       const [titel, text] = e.wer === 'tot' ? ['Zu viel.', `Der Azubi spukt jetzt selbst.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''}`]
         : e.wer === 'eingesaugt' ? ['Eingesaugt!', `${geistName()} steckt im Staubsaugerbeutel.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''} Pause nur, wenn er am Boden liegt oder Angst hat.`]
-        : [`${zahl(e.punkte)} Punkte ${sterne(r)}`, `${neu ? (alt ? 'Neuer Highscore! ' : '') : `Dein Highscore bleibt ${zahl(alt)}. `}${e.herzen === 5 && e.nerven > 80 ? 'Dem Azubi geht es prima. Leider.' : `Der Azubi geht mit ${e.herzen === 1 ? '1 Herz' : e.herzen + ' Herzen'} und ${e.nerven} Nerven heim.`}${ziel ? ` Nächster Stern ab ${zahl(ziel)}.` : ''}`];
+        : zaehlt ? [`${zahl(e.punkte)} Punkte ${sterne(st3)}`, `${neu && alt ? 'Neuer Highscore! ' : ''}${zust} ${n} Zeilen${st3 < 3 ? `, für ${sterne(st3 + 1)} höchstens ${st.zeilen[3 - st3 - 1]}` : ''}.`]
+        : [`${zahl(e.punkte)} Punkte`, `${zust} Für Sterne braucht die Schicht ${zahl(st.ziel)} Punkte.${neu && alt ? ' Trotzdem: neuer Highscore!' : ''}`];
       const k = $('#ergebnis'), naechstes = stockwerke[stockwerke.indexOf(st) + 1];
-      k.innerHTML = `<div class="karte"><small>Unfallbericht</small><h2>${esc(titel)}</h2><p>${esc(text)}</p>${e.gut && e.boni.length ? `<ul>${e.boni.map((id, i) => `<li style="animation-delay:${.2 + i * .16}s"><span>${esc(BONI[id].name)}</span><b>+${BONI[id].punkte}</b></li>`).join('')}</ul>` : ''}<div class="leiste"><button type="button" class="knopf haupt">Gehirn umbauen</button>${r && naechstes && naechstes.fertig !== false ? '<button type="button" class="knopf">Nächstes Stockwerk</button>' : ''}</div></div>`;
+      k.innerHTML = `<div class="karte"><small>Unfallbericht</small><h2>${esc(titel)}</h2><p>${esc(text)}</p>${e.gut && e.boni.length ? `<ul>${e.boni.map((id, i) => `<li style="animation-delay:${.2 + i * .16}s"><span>${esc(BONI[id].name)}</span><b>+${BONI[id].punkte}</b></li>`).join('')}</ul>` : ''}<div class="leiste"><button type="button" class="knopf haupt">Gehirn umbauen</button>${zaehlt && naechstes && naechstes.fertig !== false ? '<button type="button" class="knopf">Nächstes Stockwerk</button>' : ''}</div></div>`;
       const [a, b] = k.querySelectorAll('button'); a.onclick = () => { k.hidden = true; ed.focus(); }; if (b) b.onclick = () => lade(naechstes);
       k.hidden = false; a.focus({preventScroll: true});
     }
+    function duellBericht(e) {                               // Testmodus: nur sagen, wie es ausging
+      const t = {tot: 'Der Geist hat gewonnen.', eingesaugt: 'Der Azubi hat gewonnen.', weg: 'Unentschieden: Das Programm ist zu Ende.', morgen: 'Unentschieden: 6 Uhr.'}[e.wer];
+      const k = $('#ergebnis'); k.innerHTML = `<div class="karte"><small>Testmodus</small><h2>${esc(t)}</h2><p>Herzen ${e.herzen}, Kraft des Geistes ${e.leben}.</p><div class="leiste"><button type="button" class="knopf haupt">Zurück</button><button type="button" class="knopf">Nochmal</button></div></div>`;
+      const [a, b] = k.querySelectorAll('button'); a.onclick = () => { k.hidden = true; }; b.onclick = () => { k.hidden = true; testen(true); };
+      k.hidden = false; a.focus({preventScroll: true});
+    }
+    /* ---------- Reiter: das Programm des Azubis lesen ---------- */
+    let skriptZeilen = [], skriptAn = -1;
+    function zeigeSkript() {
+      const t = NachtWelt.SKRIPT[L.masche] || '', el = $('#skript'); el.innerHTML = '';
+      skriptZeilen = t.replace(/\n$/, '').split('\n').map((z, i) => { const d = document.createElement('div'); d.className = 'cm-s-default'; d.dataset.nr = i + 1; CodeMirror.runMode(z || ' ', {name: 'python', version: 3}, d); el.appendChild(d); return z; });
+      skriptAn = -1;
+    }
+    function markiereSkript(regel) {
+      const such = NachtWelt.REGEL[regel]; let i = -1;
+      if (such) for (let j = skriptZeilen.length - 1; j >= 0; j--) if (skriptZeilen[j].includes(such)) { i = j; break; }
+      if (i === skriptAn) return;
+      const k = $('#skript').children; if (k[skriptAn]) k[skriptAn].classList.remove('an'); if (k[i]) { k[i].classList.add('an'); const el = $('#skript'), z = k[i]; if (z.offsetTop < el.scrollTop || z.offsetTop + z.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = z.offsetTop - el.clientHeight / 2; } skriptAn = i;
+    }
+    function reiter(azubi) {
+      $('#rGehirn').setAttribute('aria-selected', !azubi); $('#rAzubi').setAttribute('aria-selected', azubi);
+      $('#edWrap').hidden = $('#zeilen').hidden = azubi; $('#skript').hidden = !azubi; if (!azubi) setTimeout(() => ed.refresh(), 0);
+    }
+    $('#rGehirn').onclick = () => reiter(false); $('#rAzubi').onclick = () => reiter(true);
 
     /* ---------- Stockwerke ---------- */
     function lade(s) {
@@ -3735,18 +3858,19 @@ void main(){
       $('#name').value = ls.get('name') || '';
       $('#zuege').innerHTML = s.befehle.map(n => `<button type="button" class="zug" data-n="${n}"><code>${esc(befehle[n].zeig || n + '()')}</code><span>${esc(befehle[n].text)}</span></button>`).join('');
       const kopf = c => c.split('\n').slice(0, s.fest || 0).join('\n'), alt = ls.get('code-' + s.id);
-      setzeCode(alt !== null && kopf(alt) === kopf(s.start) ? alt : s.start); boni(); knoepfe();
+      setzeCode(alt !== null && kopf(alt) === kopf(s.start) ? alt : s.start); boni(); knoepfe(); zeigeZeilen(); zeigeSkript(); reiter(false);
       ns.classList.remove('ohne-akte'); $('#akte').scrollTop = 0; setTimeout(() => { ed.refresh(); ed.focus(); ed.setCursor(ed.lineCount(), 0); }, 0);
     }
     function aufzug() {
       if (schicht) return;
       ns.classList.add('ohne-akte'); ['#titel', '#ergebnis', '#hud', '#blase', '#blaseA'].forEach(x => { $(x).hidden = true; }); $('#aufzug').hidden = false;
-      $('#tafel').innerHTML = stockwerke.slice().reverse().map(s => `<button type="button" class="etage" data-id="${s.id}" ${s.fertig === false ? 'disabled' : ''}><span class="nr">${s.nr}</span><span><b>${esc(s.titel)}</b><small>${esc(s.thema)}${s.fertig === false ? ' · wird renoviert' : ''}</small></span>${s.fertig !== false && high(s) ? `<span class="ok">${sterne(rang(s, high(s)))}<br>${zahl(high(s))}</span>` : ''}</button>`).join('');
+      $('#tafel').innerHTML = stockwerke.slice().reverse().map(s => `<button type="button" class="etage" data-id="${s.id}" ${s.fertig === false ? 'disabled' : ''}><span class="nr">${s.nr}</span><span><b>${esc(s.titel)}</b><small>${esc(s.thema)}${s.fertig === false ? ' · wird renoviert' : ''}</small></span>${s.fertig !== false && high(s) ? `<span class="ok">${sterne(besteSterne(s))}<br>${zahl(high(s))}</span>` : ''}</button>`).join('');
     }
     $('#tafel').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) { NachtTon.spiele('ping'); lade(stockwerke.find(s => s.id === b.dataset.id)); } };
     $('#bStart').onclick = () => { if (stockwerke.some(s => ls.get('high-' + s.id))) aufzug(); else lade(stockwerke.find(s => s.fertig !== false)); };
     $('#bTitel').onclick = () => { $('#aufzug').hidden = true; $('#titel').hidden = false; };
-    $('#bAufzug').onclick = aufzug; $('#bTest').onclick = testen;
+    $('#bAufzug').onclick = aufzug; $('#bTest').onclick = () => testen(false); $('#bDuell').onclick = () => testen(true);
+    $('#bDuell').hidden = !/duell/.test(location.hash + location.search);
     $('#name').oninput = e => ls.set('name', e.target.value);
     $('#zuege').onclick = e => { const b = e.target.closest('button[data-n]'); if (b) einfuegen(b.dataset.n); };
     $('#bTipp').onclick = () => { const n = $('#tipps').children.length; if (n < L.tipps.length) $('#tipps').insertAdjacentHTML('beforeend', `<div class="tipp">${L.tipps[n]}</div>`); $('#bTipp').hidden = n + 1 >= L.tipps.length; };
@@ -3754,7 +3878,16 @@ void main(){
     function tempoKnopf() { $('#bTempo').setAttribute('aria-pressed', tempo > 1); $('#bTempo').textContent = tempo > 1 ? '▶ Normal' : '⏩ Schneller'; }
     $('#bTempo').onclick = () => { tempo = tempo === 1 ? 4 : 1; tempoKnopf(); };
     $('#bAbbruch').onclick = () => W.abbrechen();
-    addEventListener('keydown', e => { if (schicht && e.code === 'Escape') W.abbrechen(); });
+    const tasten = new Set(), TASTE = {ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'o', ArrowDown: 'u', KeyA: 'l', KeyD: 'r', KeyW: 'o', KeyS: 'u', Space: 's'};
+    addEventListener('keydown', e => {
+      if (!schicht) return;
+      if (e.code === 'Escape') return W.abbrechen();
+      const t = TASTE[e.code]; if (!t || W.art !== 'mensch' || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault(); tasten.add(t);
+    });
+    addEventListener('keyup', e => { const t = TASTE[e.code]; if (t) tasten.delete(t); });
+    addEventListener('blur', () => tasten.clear());
+    const eingabe = () => { const t = k => tasten.has(k) ? 1 : 0; return {x: t('r') - t('l'), y: t('u') - t('o'), saugen: tasten.has('s')}; };
 
     /* ---------- Bildschleife ---------- */
     function masse() {
@@ -3772,7 +3905,7 @@ void main(){
       const dt = Math.min(.1, (jetzt - vorher) / 1000); vorher = jetzt; masse();
       if (schicht && schicht.laeuft || W.ende) {
         rest += dt * (W.ende ? 1 : tempo);
-        while (rest >= NachtWelt.SCHRITT) { rest -= NachtWelt.SCHRITT; if (W.wartet) { rest = 0; break; } W.tick(); }
+        while (rest >= NachtWelt.SCHRITT) { rest -= NachtWelt.SCHRITT; if (W.wartet) { rest = 0; break; } W.tick(W.art === 'mensch' ? eingabe() : null); }
       }
       if (schicht) NachtTon.sauger(W.g.gesaugt ? 1 : 0);
       B.zeige(W, dt, {felder: L && L.befehle.includes('throw')});
@@ -3781,12 +3914,13 @@ void main(){
         hudAlt = h; $('#hUhr').textContent = W.uhr(); $('#hPunkte').textContent = zahl(W.punkte); $('#hHerzen').innerHTML = '♥'.repeat(W.p.herzen) + `<i>${'♥'.repeat(NachtWelt.HERZEN - W.p.herzen)}</i>`;
         $('#hLeben i').style.width = W.g.leben + '%'; $('#hLeben').classList.toggle('knapp', W.g.leben <= NachtWelt.SCHWACH); $('#hNerven i').style.width = W.p.nerven + '%';
       }
+      if (schicht && !$('#skript').hidden) markiereSkript(W.p.regel);
       haenge($('#blase'), blaseBis, jetzt, W.g.x, W.g.y - 88);
       const nahe = NachtWelt.abstand(W.p, W.g) < NachtWelt.NAH; haenge($('#blaseA'), blaseABis, jetzt, W.p.x, W.p.y - 48, nahe ? (W.p.x >= W.g.x ? 120 : -120) : 0);
       requestAnimationFrame(bild);
     }
     requestAnimationFrame(bild);
-    window.NACHT = {stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.masche, s.befehle); }};
+    window.NACHT = {reiter, zeilenZahl, stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.masche, s.befehle); }};
   }
   window.NachtSpiel = {start};
 })();
@@ -3819,15 +3953,15 @@ NachtSpiel.start({
   },
   stockwerke: [
     {id: 'empfang', nr: 'E', titel: 'Empfang', thema: 'Reihenfolge', stufe: 1, raum: 'lobby', masche: 'azubi',
-      auftrag: '<p>Bereite dem Azubi die schlimmste Nacht seines Lebens. Er muss sie <b>überleben</b>, und du darfst nicht <b>eingesaugt</b> werden.</p>',
-      befehle: ['stomp', 'sweep', 'boo', 'rest', 'say'], boni: ['emo', 'koerper', 'trauma', 'fast', 'ansage', 'loch', 'ueber'], ziele: [800, 1500, 2200],
+      auftrag: '<p>Bereite dem Azubi die schlimmste Nacht seines Lebens. Er muss sie <b>überleben</b>, und du darfst nicht <b>eingesaugt</b> werden. Wie er reagiert, steht in seinem Programm: Reiter <b>So denkt der Azubi</b>.</p>',
+      befehle: ['stomp', 'sweep', 'boo', 'rest', 'say'], boni: ['emo', 'koerper', 'trauma', 'fast', 'ansage', 'loch', 'ueber'], ziel: 1000, zeilen: [6, 9],
       start: 'stomp()\nrest()\n',
-      tipps: ['Nach <code>stomp()</code> rennt er weit weg. Welcher Angriff trifft dort?', 'Wer am Boden liegt, den trifft kein Angriff. Nutze die Zeit für <code>rest()</code>.', 'Dasselbe zweimal hintereinander bringt nur die Hälfte. Wechsle ab.']},
+      tipps: ['Lies im Reiter <b>So denkt der Azubi</b>, was er nach einem Treffer macht.', 'Nach <code>stomp()</code> rennt er weit weg. Welcher Angriff trifft dort?', 'Wer am Boden liegt, den trifft kein Angriff. Nutze die Zeit für <code>rest()</code>.', 'Dasselbe zweimal hintereinander bringt nur die Hälfte. Wechsle ab.']},
     {id: 'flur', nr: '1', titel: 'Flur im 1. Stock', thema: 'if und else', stufe: 2, raum: 'flur', masche: 'runde', fest: 1,
-      auftrag: '<p>Hier dreht der Azubi seine Runde: mal nah, mal fern. Dein Geist spukt <b>endlos</b>. Ohne Nachdenken bringt er ihn um. Spuke durch bis 6 Uhr.</p>',
-      befehle: ['stomp', 'sweep', 'throw', 'boo', 'rest', 'say', 'player_distance', 'player_hearts'], boni: ['ueber', 'fast', 'koerper', 'emo', 'trauma', 'stolper', 'alles', 'ansage', 'loch'], ziele: [1500, 2400, 3000],
+      auftrag: '<p>Hier dreht der Azubi seine Runde: mal nah, mal fern. Dein Geist spukt <b>endlos</b>. Ohne Nachdenken bringt er ihn um. Spuke durch bis 6 Uhr. Wer sein Programm genau liest, findet kürzere Wege.</p>',
+      befehle: ['stomp', 'sweep', 'throw', 'boo', 'rest', 'say', 'player_distance', 'player_hearts'], boni: ['ueber', 'fast', 'koerper', 'emo', 'trauma', 'stolper', 'alles', 'ansage', 'loch'], ziel: 1500, zeilen: [6, 8],
       start: 'while True:\n    if player_distance() < 4:\n        stomp()\n    else:\n        sweep()\n    rest()\n',
-      tipps: ['Fünf Treffer sind einer zu viel. Frag mit <code>player_hearts()</code>, wie es ihm geht.', 'Bei <code>player_hearts() == 1</code> nur noch erschrecken: <code>boo()</code> tut nicht weh.', 'Python nimmt den <b>ersten</b> Zweig, der passt. Frag also zuerst nach den Herzen und mach aus dem alten <code>if</code> ein <code>elif</code>.']},
+      tipps: ['Fünf Treffer sind einer zu viel. Frag mit <code>player_hearts()</code>, wie es ihm geht.', 'Bei <code>player_hearts() == 1</code> nur noch erschrecken: <code>boo()</code> tut nicht weh.', 'Python nimmt den <b>ersten</b> Zweig, der passt. Frag also zuerst nach den Herzen und mach aus dem alten <code>if</code> ein <code>elif</code>.', 'Für mehr Sterne: Was passiert laut seinem Programm mit Koffern, die danebengehen?']},
     {id: 'speisesaal', nr: '2', titel: 'Speisesaal', thema: 'while True', fertig: false},
     {id: 'waescherei', nr: '3', titel: 'Wäscherei', thema: 'while mit Bedingung', fertig: false},
     {id: 'kueche', nr: '4', titel: 'Küche', thema: 'eigene Funktionen', fertig: false},
