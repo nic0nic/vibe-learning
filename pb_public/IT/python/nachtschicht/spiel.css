@@ -4,7 +4,7 @@
 *{box-sizing:border-box}html,body{margin:0}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #ns{position:relative;height:640px;min-height:440px;overflow:hidden;--akte:440px;outline:0}
-#ns canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ns #buehne{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-offset:2px}
 .knopf{border:1px solid #6b5132;background:linear-gradient(#3a2a20,#271b16);color:var(--text);border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
@@ -17,18 +17,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .hud .wer{font:700 15px var(--schild);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .uhr{font:700 26px var(--mono);color:#ffcf7a;text-shadow:0 0 12px rgba(255,170,60,.55),0 2px 3px #000;line-height:1}
 .herzen{font-size:23px;line-height:1.15;letter-spacing:3px;color:var(--rot)}.herzen i{font-style:normal;color:#5a4a48}
-.leben{height:12px;max-width:230px;margin:6px 0 0 auto;border:1px solid #89b9b0;border-radius:7px;background:rgba(10,20,22,.75);overflow:hidden}.leben i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3fae9b,var(--glut));transition:width .1s linear}
+.leben{position:relative;height:15px;max-width:230px;margin:6px 0 0 auto;border:1px solid #89b9b0;border-radius:7px;background:rgba(10,20,22,.75);overflow:hidden}.leben i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3fae9b,var(--glut));transition:width .1s linear}
+.leben span{position:absolute;inset:0;font:700 10.5px/13px system-ui,sans-serif;text-align:center;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;letter-spacing:.04em}
+.leben.nerven{margin:5px 0 0}.leben.nerven i{background:linear-gradient(90deg,#8a5fc0,#cfa6f5)}.punkte{font:800 24px/1.2 var(--schild);color:#ffd75e}
 .leben.knapp i{background:linear-gradient(90deg,#c8473e,#f08a6a)}
-.hilfe{position:absolute;left:0;right:var(--akte);bottom:12px;text-align:center;font-size:15px;color:#e6d7bd;text-shadow:0 2px 4px #000;pointer-events:none}
-.hilfe kbd{font:700 13px var(--mono);border:1px solid #b08d55;border-bottom-width:3px;border-radius:5px;padding:1px 7px;background:#2a1e18}
 .ecke{position:absolute;right:calc(var(--akte) + 14px);bottom:10px;display:flex;gap:8px}
 .blase{position:absolute;left:0;top:0;max-width:250px;background:#f6eedc;color:#201714;border-radius:14px;padding:6px 13px;font:700 16px/1.3 var(--schild);transform:translate(-50%,-100%);pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 4px 14px rgba(0,0,0,.5);z-index:2}
 .blase:after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:#f6eedc;border-bottom:0}
+.blase.azubi{font:600 15px/1.3 system-ui,sans-serif;background:#fff;border-radius:12px;z-index:1}.blase.azubi:after{border-top-color:#fff}
 .blase.denkt{background:rgba(14,28,32,.9);color:var(--glut);border:1px solid rgba(120,240,215,.5);font:600 15px var(--mono)}.blase.denkt:after{border-top-color:rgba(120,240,215,.6)}
 .banner{position:absolute;left:0;right:var(--akte);top:36%;text-align:center;pointer-events:none;z-index:3;animation:rein .35s cubic-bezier(.2,1.6,.4,1)}
 .banner b{display:inline-block;max-width:94%;overflow-wrap:anywhere;font:900 clamp(30px,5vw,66px)/1.05 var(--schild);color:#ffdf9a;-webkit-text-stroke:2px #1a0d0d;paint-order:stroke fill;text-shadow:0 5px 0 #1a0d0d,0 0 34px rgba(255,160,60,.5)}
 .banner span{display:block;font:600 18px var(--schild);margin-top:8px;text-shadow:0 2px 4px #000}
 @keyframes rein{from{transform:scale(.6);opacity:0}}
+.pops{position:absolute;left:18px;top:104px;display:grid;gap:6px;justify-items:start;pointer-events:none;z-index:3}
+.pops div{background:rgba(30,12,16,.92);border:2px solid #ffd75e;border-radius:8px;padding:5px 12px;font:700 17px var(--schild);color:#ffd75e;animation:pop 2.6s both}.pops b{color:#fff}
+@keyframes pop{0%{transform:translateX(-60px) scale(.7);opacity:0}10%{transform:scale(1.12);opacity:1}16%,85%{transform:none;opacity:1}100%{opacity:0}}
 /* Gehirn des Geistes */
 .akte{position:absolute;right:0;top:0;bottom:0;width:var(--akte);background:linear-gradient(90deg,#100c12,#17121a 14px);border-left:3px solid #6b4a2b;box-shadow:-14px 0 40px rgba(0,0,0,.6);padding:12px 16px 16px 18px;overflow-y:auto;transition:transform .4s cubic-bezier(.3,.9,.3,1),visibility .4s;z-index:4}
 #ns.ohne-akte{--akte:0px}#ns.ohne-akte .akte{width:440px;transform:translateX(105%);visibility:hidden}
@@ -36,7 +40,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .name{display:flex;align-items:baseline;gap:8px;font:700 15px var(--schild);color:var(--muted)}
 .name input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px dashed #6b5132;color:var(--glut);font:700 21px var(--schild);padding:2px 4px}.name input::placeholder{color:#5d7d78}
 .auftrag{margin:10px 0}.auftrag p{margin:0 0 6px}.auftrag code,.zug code,.tipp code,.buch code{font-family:var(--mono);color:#ffcf7a}
-.gegner{font-size:15px;color:var(--muted);margin:0 0 4px;padding-left:12px;border-left:3px solid #a8242d}.gegner b{color:var(--text)}.gegner.gut{border-color:var(--glut)}.gegner.gut b:after{content:" ✓ FAST!";color:var(--glut)}
 .ed{border:1px solid var(--border);border-radius:9px;overflow:hidden}
 .CodeMirror{height:auto;font:15px/1.65 var(--mono);background:#0e0b11;color:#efe6d6}.CodeMirror-scroll{min-height:150px;max-height:330px}
 .CodeMirror-gutters{background:#150f16;border-right:1px solid var(--border)}.CodeMirror-linenumber{color:#7c6b5a}.CodeMirror-cursor{border-left:2px solid var(--glut)}
@@ -52,13 +55,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .leiste{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.leiste .haupt{flex:1 1 180px}
 .meld{border-radius:9px;padding:8px 12px;margin:8px 0;background:#3a1f20;border:1px solid #7b3a36}
 .tipp{background:var(--panel2);border-left:3px solid var(--accent);border-radius:6px;padding:6px 10px;margin:6px 0;font-size:15px}
-.buch h3{font:700 15px var(--schild);margin:14px 0 4px;color:var(--accent)}
-.buch button{display:grid;grid-template-columns:48px 112px 1fr;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid #2c2226;background:none;padding:4px 2px;font-size:14px;cursor:pointer}.buch button:hover{background:var(--panel2)}
-.buch button>*{min-width:0;overflow-wrap:anywhere}.buch time{color:var(--muted);font-family:var(--mono)}.buch .t{color:#ffb3a8}
+.buch h3,.boni h3{font:700 15px var(--schild);margin:14px 0 4px;color:var(--accent)}
+.buch button{display:grid;grid-template-columns:46px 100px 1fr 40px;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid #2c2226;background:none;padding:4px 2px;font-size:14px;cursor:pointer}.buch button:hover{background:var(--panel2)}
+.buch button>*{min-width:0;overflow-wrap:anywhere}.buch time{color:var(--muted);font-family:var(--mono)}.buch em{font-style:normal;font-weight:700;color:#ffd75e;text-align:right}
+.boni>div{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 10px;margin-bottom:4px;border-radius:7px;background:var(--panel2);border-left:3px solid #4a3b34;font-size:14px;color:var(--muted)}.boni b{color:var(--text)}.boni em{font-style:normal;font-weight:700;color:#ffd75e}.boni span{grid-column:1/-1}.boni .hat{border-color:var(--glut)}.boni .neu{background:#3a2f18}
+#high{font-size:15px;color:var(--muted)}#high b{color:#ffd75e}.st{color:#ffd75e;letter-spacing:1px}
 /* Ergebnis */
 .ergebnis{position:absolute;left:0;right:var(--akte);bottom:0;display:flex;justify-content:center;padding:14px;z-index:3;pointer-events:none}
 .karte{pointer-events:auto;max-width:560px;background:#f1e6cb;color:#2a1b14;border-radius:6px;padding:14px 20px;box-shadow:0 10px 40px #000;transform:rotate(-.6deg);animation:hoch .4s cubic-bezier(.2,1.3,.4,1)}
 @keyframes hoch{from{transform:translateY(60px);opacity:0}}
+.karte small{font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#7a6650}.karte ul{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}.karte li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted #a8946f;font-size:15px;animation:hoch .3s both}
 .karte h2{font:900 26px/1.1 var(--schild);margin:0 0 4px;color:#a8242d}.karte p{margin:0 0 10px;font-size:17px}.karte .leiste{margin:0}
 /* Titel und Aufzug */
 .schirm{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;overflow:auto;background:radial-gradient(ellipse at center,rgba(8,5,10,.35),rgba(8,5,10,.88))}
@@ -73,5 +79,5 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
 .etage b{display:block;font:800 18px/1.2 var(--schild)}.etage small{font-size:14px;color:#3b2812}
 .etage:disabled{cursor:default;opacity:.55}.etage .ok{margin-left:auto;font:800 14px var(--schild);color:#7d1620;padding-right:8px}
 .schalter{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:15px}.schalter label{cursor:pointer;display:flex;gap:6px;align-items:center}
-@media (max-width:900px){#ns{--akte:0px}.akte,#ns.ohne-akte .akte{width:100%;top:46%;border-left:0;border-top:3px solid #6b4a2b}#ns.ohne-akte .akte{transform:translateY(105%)}#ns:not(.ohne-akte) .ergebnis{bottom:54%}#ns:not(.ohne-akte) .ecke,#ns:not(.ohne-akte) .hilfe{bottom:55%}.banner{top:14%}}
-@media (prefers-reduced-motion:reduce){.schirm h1 i,.banner,.karte{animation:none}}
+@media (max-width:900px){#ns{--akte:0px}.akte,#ns.ohne-akte .akte{width:100%;top:46%;border-left:0;border-top:3px solid #6b4a2b}#ns.ohne-akte .akte{transform:translateY(105%)}#ns:not(.ohne-akte) .ergebnis{bottom:54%}#ns:not(.ohne-akte) .ecke{bottom:55%}.banner{top:14%}}
+@media (prefers-reduced-motion:reduce){.schirm h1 i,.banner,.karte,.karte li{animation:none}}

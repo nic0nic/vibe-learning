@@ -3,13 +3,14 @@
 
   const B = NachtBild.erzeugen(canvas)
     B.ruhig = true              weniger Bewegung: kein Wackeln, kein Rauschen, kein Blitz, kein Flackern
+    B.blut = false              ohne Blut (Pflaster und Verband bleiben)
     B.frei = {x, y, w, h}       sichtbarer Bereich des Canvas in CSS-Punkten (neben dem Editor); Kamera fährt dorthin
     B.raum('lobby' | 'flur')    Raum wählen
     B.zeige(W, dt)              ein Bild der Welt W (welt.js) zeichnen
     B.ereignis(typ, daten)      Ereignisse der Welt: Druckwellen, Staub, Geräuschwörter
     B.wort(text, x, y, farbe, gross)   Geräuschwort in die Bühne
     B.ort(x, y)                 Bühnenpunkt → CSS-Punkt im Canvas (für Sprechblasen)
-    B.neuerKampf()              Teilchen und Verkleidung zurücksetzen
+    B.neuerKampf()              Teilchen und Flecken zurücksetzen
 
   TEXTUREN (Platzhalter): Jede Textur ist ein Eintrag {b, h, mal(c, b, h)}. Für ein fertiges Bild
     NachtBild.TEXTUREN.teppich_lobby.src = 'nachtschicht/bilder/teppich.png'   (Größe b × h oder ein Vielfaches)
@@ -182,15 +183,21 @@
 
   /* ---------- Figuren ---------- */
   const GLUT = '120,240,215';
-  function malePortier(c, p, t, gekleidet, gegenueber) {
-    const laeuft = Math.hypot(p.vx, p.vy) > 14, takt = laeuft ? p.weg * .16 : 0, s = Math.sin(takt), hoch = laeuft ? Math.abs(s) * 1.6 : Math.sin(t * 2.2) * .5;
-    const bx = Math.cos(p.blick), by = Math.sin(p.blick), hinten = by < -.35, r = bx >= 0 ? 1 : -1;
-    const haut = '#e2b08c', jacke = gekleidet > 1 ? '#a8242d' : '#e8e3d6', hose = gekleidet > 0 ? '#2b2431' : '#f2ede2';
-    c.save(); c.translate(p.x, p.y - hoch);
+  // h: Herzen (5 heil … 1 fast hinüber), n: Nerven, pose: steht | liegt | heult | starr, blut: Nasenbluten zeigen
+  function maleAzubi(c, p, t, h, n, pose, blut) {
+    const boden = pose === 'liegt' || pose === 'heult', laeuft = !boden && Math.hypot(p.vx, p.vy) > 14, takt = laeuft ? p.weg * .16 : 0, s = Math.sin(takt);
+    const humpelt = h <= 2 && laeuft, hoch = laeuft ? Math.abs(s) * 1.6 + (humpelt && s > 0 ? 2.5 : 0) : Math.sin(t * 2.2) * .5, zittern = pose === 'starr' ? Math.sin(t * 70) * 1.1 : n < 40 && !boden ? Math.sin(t * 55) * .6 : 0;
+    const blick = boden || pose === 'starr' ? Math.PI / 2 : p.blick, bx = Math.cos(blick), by = Math.sin(blick), hinten = by < -.6, r = bx >= 0 ? 1 : -1;
+    const haut = n < 40 ? '#d9b9a2' : '#e2b08c', jacke = h > 2 ? '#a8242d' : '#e8e3d6', hose = h > 1 ? '#2b2431' : '#f2ede2', gold = h > 2 ? '#e0b04c' : '#d8d2c4';
+    c.save(); c.translate(p.x + zittern, p.y - (boden ? 0 : hoch));
+    if (pose === 'liegt') { c.translate(0, -5); c.rotate((p.x >= 380 ? 1 : -1) * 1.45); c.translate(0, 16); }
+    if (pose === 'heult') { c.translate(Math.sin(t * 5) * .8, 9); c.rotate(Math.sin(t * 5) * .05); }
     // Beine
-    for (const k of [-1, 1]) { const f = k * s * 3.5; re(c, hose, k * 4 - 2.5, -11 + Math.max(0, f), 5, 9 - Math.max(0, f)); if (gekleidet <= 0) { re(c, haut, k * 4 - 2, -7, 4, 6); ell(c, '#c94f6a', k * 4, -10, 1, 1); } re(c, '#14100f', k * 4 - 3, -3 + Math.min(0, -f * .4), 6, 3); }
+    if (pose === 'heult') { c.fillStyle = hose; c.beginPath(); c.roundRect(-10, -19, 20, 9, 4); c.fill(); re(c, '#14100f', -10, -12, 7, 3); re(c, '#14100f', 3, -12, 7, 3); }
+    else for (const k of [-1, 1]) { const f = k * s * 3.5; re(c, hose, k * 4 - 2.5, -11 + Math.max(0, f), 5, 9 - Math.max(0, f)); if (h <= 1) { re(c, haut, k * 4 - 2, -7, 4, 6); ell(c, '#c94f6a', k * 4, -10, 1, 1); } re(c, '#14100f', k * 4 - 3, -3 + Math.min(0, -f * .4), 6, 3); }
     const rucksack = () => { c.fillStyle = '#51606b'; c.beginPath(); c.roundRect(-9, -33, 18, 20, 4); c.fill(); re(c, '#8fa3ad', -7, -31, 4, 15); re(c, '#e0a33c', -9, -21, 18, 2); ell(c, p.saugt ? '#7dffc9' : '#b3312c', 5, -28, 1.8, 1.8); };
     const duese = () => {
+      if (boden) return;
       const hx = bx * 13, hy = -18 + by * 8, dx = bx * 25, dy = -18 + by * 17, w = p.saugt ? Math.sin(t * 60) * .8 : 0;
       linie(c, '#1d2226', 3.5, [[-r * 8, -18], [r * 2, -11], [hx, hy + w]]); linie(c, '#aab6bd', 3, [[hx, hy + w], [dx, dy + w]]);
       linie(c, '#e0a33c', 4.5, [[dx - by * 5, dy + bx * 4 + w], [dx + by * 5, dy - bx * 4 + w]]); ell(c, haut, hx, hy, 2.8, 2.8);
@@ -198,17 +205,34 @@
     if (hinten) duese(); else rucksack();
     // Rumpf
     c.fillStyle = jacke; c.beginPath(); c.roundRect(-8, -28, 16, 19, 4); c.fill();
-    if (gekleidet > 1 && !hinten) { re(c, '#e0b04c', -3 + bx * 2, -26, 1.6, 13); re(c, '#e0b04c', 2 + bx * 2, -26, 1.6, 13); re(c, '#1c1416', -8, -12, 16, 2); } else if (gekleidet > 1) re(c, '#1c1416', -8, -12, 16, 2);
-    re(c, gekleidet > 1 ? '#e0b04c' : '#d8d2c4', -9, -27, 4, 2); re(c, gekleidet > 1 ? '#e0b04c' : '#d8d2c4', 5, -27, 4, 2);
+    if (h > 2 && !hinten) { re(c, '#e0b04c', -3 + bx * 2, -26, 1.6, 13); re(c, '#e0b04c', 2 + bx * 2, -26, 1.6, 13); }
+    if (h > 2) re(c, '#1c1416', -8, -12, 16, 2);
+    re(c, gold, -9, -27, 4, 2); re(c, gold, 5, -27, 4, 2);
+    if (h <= 2 && !hinten) { form(c, '#f6f1e4', [[-8, -26], [-5, -26], [8, -17], [5, -13], [-7, -17]]); linie(c, haut, 3, [[5, -16], [-1, -17]]); }   // Arm in der Schlinge
+    if (h <= 2 && blut && !hinten) { ell(c, '#9c1c22', -4, -14, 2, 1.4); ell(c, '#9c1c22', -2, -12, 1, 1); }
     // Kopf
-    const kx = bx * 2, ky = -35 + by; ell(c, haut, kx, ky, 7, 7.5); form(c, '#3b2a20', [[kx - 7, ky - 1], [kx - 6, ky - 7], [kx, ky - 9], [kx + 6, ky - 7], [kx + 7, ky - 1], [kx + 5, ky - 4], [kx - 5, ky - 4]]);
+    const kx = bx * 2 + (pose === 'heult' ? Math.sin(t * 5) : 0), ky = -35 + by + (pose === 'heult' ? 5 : 0); ell(c, haut, kx, ky, 7, 7.5);
+    const steil = pose === 'starr' ? 5 : 0; form(c, '#3b2a20', [[kx - 7, ky - 1], [kx - 6, ky - 7 - steil], [kx - 3, ky - 7], [kx, ky - 9 - steil * 1.3], [kx + 3, ky - 7], [kx + 6, ky - 7 - steil], [kx + 7, ky - 1], [kx + 5, ky - 4], [kx - 5, ky - 4]]);
     if (hinten) ell(c, '#3b2a20', kx, ky - 2, 7, 6);
-    else { const angst = gegenueber ? 1.7 : 1.1; ell(c, '#1b1413', kx - 2.6 + bx * 2, ky, 1.1, angst); ell(c, '#1b1413', kx + 2.6 + bx * 2, ky, 1.1, angst); if (gegenueber) ell(c, '#5a2320', kx + bx * 2, ky + 4, 1.6, 1.8); else re(c, '#8a5a48', kx - 1.5 + bx * 2, ky + 4, 3, 1); }
-    if (gekleidet > 2) { c.fillStyle = '#a8242d'; c.beginPath(); c.roundRect(kx - 6, ky - 14, 12, 8, 2); c.fill(); re(c, '#e0b04c', kx - 6, ky - 8, 12, 1.8); ell(c, '#e0b04c', kx, ky - 14, 1.6, 1.4); }
+    else {
+      const ax = kx + bx * 2, auge = '#1b1413';
+      if (pose === 'liegt') for (const k of [-2.8, 2.8]) { linie(c, auge, 1, [[ax + k - 1.4, ky - 1.4], [ax + k + 1.4, ky + 1.4]]); linie(c, auge, 1, [[ax + k + 1.4, ky - 1.4], [ax + k - 1.4, ky + 1.4]]); }
+      else if (pose === 'heult') for (const k of [-2.8, 2.8]) linie(c, auge, 1.1, [[ax + k - 1.6, ky + .5], [ax + k, ky - .6], [ax + k + 1.6, ky + .5]]);
+      else if (pose === 'starr') for (const k of [-2.8, 2.8]) { ell(c, '#fff', ax + k, ky - .5, 2.4, 3); ell(c, auge, ax + k, ky - .5, .8, .8); }
+      else { for (const k of [-2.6, 2.6]) ell(c, auge, ax + k, ky, 1.1, n < 60 ? 1.7 : 1.1); if (n < 60) for (const k of [-1, 1]) linie(c, '#3b2a20', .9, [[ax + k * 1.4, ky - 3.6], [ax + k * 4.2, ky - 2.6]]); }
+      if (h <= 3) { c.globalAlpha = .55; ell(c, '#5a3a78', ax + 2.8, ky + .6, 2.6, 2.4); c.globalAlpha = 1; ell(c, auge, ax + 2.8, ky + .2, 1, .6); }                  // blaues Auge
+      if (pose === 'heult' || pose === 'starr') ell(c, '#5a2320', ax, ky + 4.2, 2, pose === 'starr' ? 2.6 : 1.7 + Math.sin(t * 9) * .6); else if (n < 60 || h <= 3) linie(c, '#8a4a40', 1, [[ax - 2, ky + 4.8], [ax, ky + 3.8], [ax + 2, ky + 4.8]]); else re(c, '#8a5a48', ax - 1.5, ky + 4, 3, 1);
+      if (n < 60 && !boden) ell(c, '#9fd8ff', ax - 3.4, ky + 2 + (t * 7) % 5, .9, 1.3);                                                  // Träne
+      if (h <= 4) { re(c, '#e9c9a0', kx - 6, ky - 3.4, 4.6, 2); re(c, '#c99f70', kx - 4.4, ky - 3.4, 1.4, 2); }                         // Pflaster
+      if (h <= 3 && blut) { re(c, '#b3202a', ax - .2, ky + 2, 1.1, 2 + Math.sin(t * 1.3) * .8); }                                          // Nasenbluten
+    }
+    if (h <= 2) { re(c, '#f6f1e4', kx - 7, ky - 7.5, 14, 4); if (blut) ell(c, '#b3202a', kx + 3.5, ky - 5.6, 1.8, 1.3); linie(c, '#f6f1e4', 1.6, [[kx + 6, ky - 5], [kx + 10, ky - 2]]); }   // Verband
+    if (h > 4) { const ab = steil ? -9 : 0; c.fillStyle = '#a8242d'; c.beginPath(); c.roundRect(kx - 6, ky - 14 + ab, 12, 8, 2); c.fill(); re(c, '#e0b04c', kx - 6, ky - 8 + ab, 12, 1.8); ell(c, '#e0b04c', kx, ky - 14 + ab, 1.6, 1.4); }
     if (hinten) rucksack(); else duese();
+    if (pose === 'heult') for (const k of [-1, 1]) linie(c, jacke, 4, [[k * 8, -24], [k * 9, -16], [k * 2, -15]]);                    // umarmt seine Knie
     c.restore();
-    const a = {x: p.x + bx * 27, y: p.y - 18 + by * 18 - hoch};
-    return a;                                                   // Spitze der Düse
+    if (pose === 'liegt') for (let i = 0; i < 3; i++) { const w = t * 5 + i * 2.1; c.fillStyle = '#ffd75e'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('★', p.x + (p.x >= 380 ? 20 : -20) + Math.cos(w) * 11, p.y - 18 + Math.sin(w) * 4); }
+    return {x: p.x + bx * 27, y: p.y - 18 + by * 18 - hoch};     // Spitze der Düse
   }
   // laune: ruhig, luft (holt aus), schlag, pause, schlaf; zug = Düse, in die er gezogen wird
   function maleGeist(c, g, t, laune, zug, auf, alpha, bart) {
@@ -281,7 +305,7 @@ void main(){
   c=mix(c,vec3(l),.12);
   c=mix(c*vec3(.80,.98,1.10)+vec3(.008,.016,.030),c*vec3(1.10,1.01,.86),smoothstep(.08,.55,l)); // Schatten petrol, Lichter bernstein
   c=mix(c,c*vec3(1.25,1.08,.9)+vec3(.10,.06,.03),morgen);
-  c=c*c*(3.-2.*c)*.45+c*.62;
+  c=clamp(c,0.,1.);c=c*c*(3.-2.*c)*.45+c*.62;
   c*=1.-smoothstep(.55,2.,r2)*.5;
   c=mix(c,vec3(l*1.1,l*.25,l*.2),treffer*.45);
   vec2 rand=min(p,quelle-p);c*=smoothstep(0.,26.,min(rand.x,rand.y));
@@ -321,27 +345,36 @@ void main(){
     let post = null;
     try { post = filter(canvas, buehne, klein); } catch (e) { console.warn('Nachtschicht ohne Filter:', e.message); }
     const c2 = post ? null : canvas.getContext('2d');
-    const B = {ruhig: false, frei: null, mitFilter: !!post};
-    let raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, kleid = null, guete = 1, langsam = 0, gutAus = false;
+    const B = {ruhig: false, blut: true, frei: null, mitFilter: !!post};
+    let flecken = [], raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, guete = 1, langsam = 0, gutAus = false;
     const kam = {x: 380, y: 222, s: 0, fx: 0, fy: 0};
     const staub = Array.from({length: 46}, () => ({x: R.x + Math.random() * R.w, y: R.y + 30 + Math.random() * 270, p: Math.random() * 9, v: .4 + Math.random()}));
 
     B.raum = n => { raum = n; };
-    B.neuerKampf = () => { teile = []; worte = []; wellen = []; kleid = null; bart = 0; treffer = wackel = ruck = schlagT = 0; };
+    B.neuerKampf = () => { teile = []; flecken = []; worte = []; wellen = []; bart = 0; treffer = wackel = ruck = schlagT = 0; };
     B.ort = (x, y) => { const f = canvas.clientWidth / canvas.width; return {x: ((x - kam.x) * kam.s + kam.fx) * f, y: ((y - kam.y) * kam.s + kam.fy) * f}; };
     B.wort = (text, x, y, farbe = '#ffe3a0', gross = 1) => worte.push({text, x, y, farbe, gross, t: 0, dreh: (Math.random() - .5) * .25});
     const wirf = (n, f) => { for (let i = 0; i < n; i++) teile.push(Object.assign({t: 0, leben: .5 + Math.random() * .6, z: 0, vz: 0, g: 0, r: 1.5}, f(i, n))); };
+    // wenige Tropfen, die als kleine Flecken im Teppich bleiben
+    function blute(x, y, n) { if (!B.blut) return; wirf(n, () => ({x, y: y - 2, z: 22, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 50, vz: 40 + Math.random() * 40, g: 240, r: 1.5, farbe: '178,28,38', leben: .7, fleck: true})); }
     B.ereignis = (typ, d = {}) => {
       const M = NachtWelt.MITTE;
       if (typ === 'schlag') {
         schlagT = .3;
         if (d.typ === 'stomp') { wellen.push({x: M.x, y: M.y, r: 6, v: 330, bis: NachtWelt.NAH + 22, k: 9}); wackel = 5; ruck = 1; B.wort('WUMMS', M.x, M.y - 92, '#ffc46b', 1.5); wirf(40, i => { const w = i / 40 * TAU, r = NachtWelt.NAH * (.8 + Math.random() * .25); return {x: M.x + Math.cos(w) * r, y: M.y + Math.sin(w) * r * .75, vx: Math.cos(w) * 40, vy: Math.sin(w) * 28, vz: 40 + Math.random() * 50, g: 190, r: 2.6, farbe: '190,150,120'}; }); }
         if (d.typ === 'sweep') { wellen.push({x: M.x, y: M.y, r: 280, v: -520, bis: NachtWelt.NAH, k: 8}); wackel = 2.5; B.wort('WUUUSCH', M.x, M.y - 98, '#9ff5e2', 1.3); wirf(70, () => { const w = Math.random() * TAU, r = 100 + Math.random() * 130; return {x: M.x + Math.cos(w) * r, y: klemme(M.y + Math.sin(w) * r * .75, BODEN, UNTEN), vx: -Math.sin(w) * 230, vy: Math.cos(w) * 120, vz: 25, g: 40, r: 1.8, farbe: '170,235,220'}; }); }
-        if (d.typ === 'throw') { const f = NachtWelt.feldRechteck(d.wert), x = f.x + f.w / 2, y = f.y + f.h / 2; wellen.push({x, y, r: 3, v: 260, bis: 70, k: 7}); wackel = 4; ruck = .7; B.wort('KLONK', x, y - 34, '#ffc46b', 1.3); wirf(22, () => ({x, y, vx: (Math.random() - .5) * 190, vy: (Math.random() - .5) * 110, vz: 70 + Math.random() * 70, g: 260, r: 3, farbe: ['232,227,214', '168,36,45', '91,134,160'][Math.floor(Math.random() * 3)], leben: 1.1})); }
+        if (d.typ === 'throw') { const f = NachtWelt.feldRechteck(d.wert), x = f.x + f.w / 2, y = f.y + f.h / 2; wellen.push({x, y, r: 3, v: 260, bis: 70, k: 7}); wackel = 4; ruck = .7; if (d.treffer) B.wort('KLONK', x, y - 34, '#ffc46b', 1.3); wirf(22, () => ({x, y, vx: (Math.random() - .5) * 190, vy: (Math.random() - .5) * 110, vz: 70 + Math.random() * 70, g: 260, r: 3, farbe: ['232,227,214', '168,36,45', '91,134,160'][Math.floor(Math.random() * 3)], leben: 1.1})); if (!d.treffer) B.wort('RUMMS', x, y - 34, '#d8c9a8', .9); }
+        if (d.typ === 'boo') { wellen.push({x: M.x, y: M.y - 30, r: 10, v: 620, bis: 320, k: 6}); wackel = 3; ruck = 1.8; B.wort('BUUUH!', M.x, M.y - 96, '#d9b8ff', 1.7); }
       }
-      if (typ === 'treffer') { treffer = 1; wackel = 8; ruck = 1.6; kleid = {x: d.x, y: d.y}; wirf(1, () => ({x: d.x, y: d.y - 30, vx: 70, vy: -20, vz: 120, g: 230, leben: 1.5, ding: ['hose', 'jacke', 'muetze'][d.herzen]})); B.wort(['AAAAAH', 'AUTSCH', 'AUA'][d.herzen] || 'AUA', d.x, d.y - 58, '#ff8d7d', 1.2); }
+      if (typ === 'treffer') {
+        treffer = .8; wackel = 8; ruck = 1.6; const teil = {4: 'muetze', 2: 'jacke', 1: 'hose'}[d.herzen]; if (teil) wirf(1, () => ({x: d.x, y: d.y - 30, vx: 70, vy: -20, vz: 120, g: 230, leben: 1.5, ding: teil}));
+        B.wort(['ÄCHZ', 'KNACKS', 'AUTSCH', 'AAAAH', 'AUA'][d.herzen] || 'AUA', d.x, d.y - 58, '#ff8d7d', 1.1); blute(d.x, d.y, 9);
+      }
+      if (typ === 'schreck') wirf(d.stark ? 10 : 4, () => ({x: d.x, y: d.y - 36, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 30, vz: 50 + Math.random() * 50, g: 170, r: 1.6, farbe: '170,220,255'}));
+      if (typ === 'sturz') { wackel = 3; B.wort('HOPPLA', d.x, d.y - 46, '#ffe3a0', 1.1); blute(d.x, d.y, 4); wirf(10, () => ({x: d.x, y: d.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 60, vz: 60, g: 220, r: 2.4, farbe: '200,170,130'})); }
+      if (typ === 'punkte') B.wort('+' + d.n, d.x + 34, d.y - 40, '#ffd75e', .75);
       if (typ === 'schlaf') B.wort('ZZZ', M.x + 34, M.y - 80, '#c9b8f0', 1);
-      if (typ === 'ende' && d.wer === 'portier') { B.wort('SCHLÜRF', M.x, M.y - 92, '#9ff5e2', 1.7); }
+      if (typ === 'ende' && d.wer === 'eingesaugt') { B.wort('SCHLÜRF', M.x, M.y - 92, '#9ff5e2', 1.7); }
     };
 
     function groesse(dt) {
@@ -401,16 +434,21 @@ void main(){
       if (D.uhr) { const m = W.t / NachtWelt.NACHT * 8 + 22, [x, y] = D.uhr; linie(c, '#1c0f08', 1.4, [[x, y], [x + Math.sin(m / 12 * TAU) * 4, y - Math.cos(m / 12 * TAU) * 4]]); linie(c, '#1c0f08', 1, [[x, y], [x + Math.sin(m * TAU) * 6.5, y - Math.cos(m * TAU) * 6.5]]); const s = Math.sin(zeit * 3.1) * 4; linie(c, '#d8ad55', 1, [[x, y + 18], [x + s, y + 38]]); ell(c, '#e8c877', x + s, y + 40, 3, 3); }
       D.augen.forEach(([x, y]) => { const w = Math.atan2(p.y - y, p.x - x - 20); for (const k of [-2.5, 2.5]) { re(c, '#f4ead2', x + 19 + k - .5, y + 12, 3, 2); re(c, '#1b1413', x + 19.4 + k + Math.cos(w), y + 12, 1.2, 2); } });
       if (o.felder) felder(1);
+      flecken.forEach(([x, y, g0]) => ell(c, 'rgba(120,12,22,.85)', x, y, g0 * 1.5, g0));
+      (W.koffer || []).forEach(k => { ell(c, 'rgba(0,0,0,.4)', k.x, k.y + 9, 17, 5); setz(c, 'koffer', k.x - 15, k.y - 13); });
       zonen(W, .95);
       // Schatten
-      const weg = ende && ende.wer === 'geist' && eT > .5 ? (eT - .5) * 190 : 0, P = weg ? Object.assign({}, p, {y: p.y + weg * .8, x: p.x + (380 - p.x) * Math.min(1, (eT - .5) * 1.6), vx: 0, vy: 160, weg: p.weg + weg * 1.6, blick: Math.PI / 2}) : p;
-      const drin = ende && ende.wer === 'portier' ? klemme(eT / .9, 0, 1) : 0, fort = ende && ende.wer === 'morgen' ? klemme(eT / 2.2, 0, 1) : 0;
+      // nach der Schicht geht der Azubi zur Tür hinaus, wenn er noch kann
+      const geht = ende && ende.gut && eT > .9, weg = geht ? (eT - .9) * 75 : 0, P = geht ? Object.assign({}, p, {y: p.y + weg * .8, x: p.x + (380 - p.x) * Math.min(1, (eT - .9) * .8), vx: 0, vy: 90, weg: p.weg + weg, blick: Math.PI / 2}) : p;
+      const pose = geht ? 'steht' : ende && ende.wer === 'tot' ? 'liegt' : p.unten ? p.unten.art : 'steht';
+      const drin = ende && ende.wer === 'eingesaugt' ? klemme(eT / .9, 0, 1) : 0, fort = ende && ende.gut ? klemme(eT / 2.2, 0, 1) : 0;
       ell(c, `rgba(0,0,0,${.4 * (1 - drin) * (1 - fort)})`, g.x, g.y + 5, 30 - drin * 26, 11 - drin * 9); if (P.y < UNTEN + 10) { ell(c, 'rgba(0,0,0,.42)', P.x, P.y, 11, 4.5); ell(c, 'rgba(0,0,0,.2)', P.x + (P.x - 380) * .05, P.y + 4, 13, 6); }
       // Koffer im Flug
       const koffer = a && a.typ === 'throw' && !a.geschlagen ? (() => { const f = NachtWelt.feldRechteck(a.wert), k = a.ansage, x = g.x + (f.x + f.w / 2 - g.x) * k, y = g.y + (f.y + f.h / 2 - g.y) * k; ell(c, `rgba(0,0,0,${.15 + .3 * k})`, x, y, 8 + 10 * k, 4 + 4 * k); return {x, y, z: 50 * (1 - k) + Math.sin(k * Math.PI) * 78, k}; })() : null;
       // Figuren nach Tiefe
-      const gekleidet = p.herzen; let duese = null;
-      const portier = () => { if (P.y > UNTEN + 46) return; if (p.schutz > 0 && !ende && Math.floor(zeit * 9) % 2 && !B.ruhig) c.globalAlpha = .55; c.save(); if (weg) { c.beginPath(); c.rect(0, 0, BW, UNTEN + 2); c.clip(); } duese = malePortier(c, P, zeit, gekleidet, p.schutz > .4 || weg > 0); c.restore(); c.globalAlpha = 1; };
+      let duese = null;
+      const portier = () => { if (P.y > UNTEN + 46) return; c.save(); if (geht) { c.beginPath(); c.rect(0, 0, BW, UNTEN + 2); c.clip(); } duese = maleAzubi(c, P, zeit, p.herzen, p.nerven, pose, B.blut); c.restore();
+        if (pose === 'heult' && Math.random() < dt * 26) { const k = Math.random() < .5 ? -1 : 1; wirf(1, () => ({x: P.x + k * 5, y: P.y, z: 22, vx: k * (25 + Math.random() * 25), vy: 8, vz: 45, g: 190, r: 1.4, farbe: '150,210,255', leben: .6})); } };
       const geist = () => {
         if (drin >= 1 || fort >= 1) return;
         const G = {x: g.x, y: g.y, blickX: g.blickX, blickY: g.blickY}; c.save();
@@ -418,6 +456,7 @@ void main(){
         maleGeist(c, G, zeit, laune, g.gesaugt ? p : null, a ? a.ansage : 0, .95 * (1 - fort), bart > 1.1); c.restore();
       };
       if (P.y < g.y) { portier(); geist(); } else { geist(); portier(); }
+      if (ende && ende.wer === 'tot' && eT > .5) { const k = klemme((eT - .5) / 1.6, 0, 1); c.save(); c.translate(p.x + Math.sin(zeit * 2) * 4, p.y - 8 - k * 46); c.scale(.42, .42); maleGeist(c, {x: 0, y: 0, blickX: 0, blickY: 0}, zeit, 'ruhig', null, 0, k * .9, false); c.fillStyle = '#a8242d'; c.beginPath(); c.roundRect(-13, -98, 26, 17, 4); c.fill(); re(c, '#e0b04c', -13, -85, 26, 4); c.restore(); }
       if (koffer) { c.save(); c.translate(koffer.x, koffer.y - koffer.z); c.rotate(koffer.k * 9); c.drawImage(T('koffer'), -15, -12, 30, 24); c.restore(); }
       // Teilchen
       if (g.gesaugt && duese) { wirf(2, () => ({x: g.x + (Math.random() - .5) * 40, y: g.y - 14 - Math.random() * 44, zu: 1, leben: .35, r: 2, farbe: GLUT})); }
@@ -426,13 +465,13 @@ void main(){
       teile = teile.filter(q => (q.t += dt) < q.leben);
       teile.forEach(q => {
         if (q.zu && duese) { const k = q.t / q.leben; q.x += (duese.x - q.x) * k * .35; q.y += (duese.y - q.y) * k * .35; }
-        else { q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; q.vz -= q.g * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0 && q.vz < 0) { q.vz *= -.35; q.vx *= .6; q.vy *= .6; } }
+        else { q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; q.vz -= q.g * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0 && q.vz < 0) { if (q.fleck && flecken.length < 60) { flecken.push([q.x, klemme(q.y, BODEN + 4, UNTEN - 2), 1 + Math.random() * 1.6]); q.leben = 0; } q.vz *= -.35; q.vx *= .6; q.vy *= .6; } }
         if (q.ding) ding(q); else ell(c, `rgba(${q.farbe},${klemme((1 - q.t / q.leben) * 1.3, 0, .9)})`, q.x, q.y - q.z, q.r, q.r);
       });
       c.drawImage(vorne, 0, 0);
 
       // Licht: dunkle Fläche, in die Lampen hineinleuchten, dann multiplizieren
-      const hell = fort * .55 + blitz * .22, u = D.grund; L.globalCompositeOperation = 'source-over'; L.setTransform(.25, 0, 0, .25, 0, 0);
+      const hell = (ende && ende.wer === 'morgen' ? fort * .55 : 0) + blitz * .22, u = D.grund; L.globalCompositeOperation = 'source-over'; L.setTransform(.25, 0, 0, .25, 0, 0);
       re(L, `rgb(${u.map((v, i) => Math.min(255, v * (1 + hell * [2.2, 1.8, 1.2][i]))).join(',')})`, 0, 0, BW, BH); L.globalCompositeOperation = 'lighter';
       D.licht.forEach(([x, y, r, f, st, un], i) => { const fl = B.ruhig ? 1 : 1 - un * (1 + Math.sin(zeit * (5 + i) + i * 2) * Math.sin(zeit * 2.3 + i)); L.save(); L.translate(x, y); L.scale(1, .82); glanz(L, 0, 0, r, f, st * fl); L.restore(); });
       D.fenster.forEach(([x, y]) => { const s = .38 + blitz * .6; const gr = L.createLinearGradient(0, y, 0, y + 170); gr.addColorStop(0, `rgba(${KALT},${s})`); gr.addColorStop(1, `rgba(${KALT},0)`); form(L, gr, [[x - 22, y - 8], [x + 22, y - 8], [x + 76, y + 170], [x - 6, y + 170]]); glanz(L, x, y - 44, 60, KALT, .5 + blitz * .5); });
@@ -459,7 +498,7 @@ void main(){
       const vek = w => w ? [w.x, w.y, w.r, w.k * Math.min(1, w.t * 8 + .2) * (w.v > 0 ? klemme((w.bis + 40 - w.r) / 60, 0, 1) : 1) * (B.ruhig ? .5 : 1)] : [0, 0, 0, 0];
       const wx = B.ruhig ? 0 : Math.sin(zeit * 71) * wackel * .5, wy = B.ruhig ? 0 : Math.cos(zeit * 83) * wackel * .5, s = kam.s * (1 + (B.ruhig ? 0 : ruck * .022));
       if (post && !gutAus) K.drawImage(buehne, 0, 0, 95, 55);
-      if (post) post({mitte: [kam.x + wx, kam.y + wy], fokus: [kam.fx, kam.fy], halb, skala: s, zeit: zeit % 200, ruhig: B.ruhig ? 1 : 0, treffer: B.ruhig ? treffer * .4 : treffer, morgen: klemme((W.t / NachtWelt.NACHT - .85) * 2, 0, .3) + fort * .5, gut: gutAus ? 0 : 1, w0: vek(wellen[wellen.length - 1]), w1: vek(wellen[wellen.length - 2]), geist: [g.x, g.y - 40, (B.ruhig ? .3 : .9) * (1 - drin) * (1 - fort)]});
+      if (post) post({mitte: [kam.x + wx, kam.y + wy], fokus: [kam.fx, kam.fy], halb, skala: s, zeit: zeit % 200, ruhig: B.ruhig ? 1 : 0, treffer: B.ruhig ? treffer * .4 : treffer, morgen: klemme((W.t / NachtWelt.NACHT - .85) * 2, 0, .3) + (ende && ende.wer === 'morgen' ? fort * .5 : 0), gut: gutAus ? 0 : 1, w0: vek(wellen[wellen.length - 1]), w1: vek(wellen[wellen.length - 2]), geist: [g.x, g.y - 40, (B.ruhig ? .3 : .9) * (1 - drin) * (1 - fort)]});
       else { c2.fillStyle = '#07060b'; c2.fillRect(0, 0, canvas.width, canvas.height); c2.imageSmoothingEnabled = false; c2.drawImage(buehne, kam.fx - (kam.x + wx) * s, kam.fy - (kam.y + wy) * s, BW * s, BH * s); }
     };
     return B;

@@ -1,35 +1,55 @@
 /*
   welt.js – Nachtschicht: Spielregeln (ohne Bild, ohne Python, ohne DOM)
 
-  Ein Kampf dauert höchstens NACHT Sekunden (22:00 bis 6:00 Uhr). In der Mitte schwebt der Geist, sein Verhalten
-  kommt aus dem Programm. Der Portier wird mit Tasten gesteuert (art 'mensch') oder hat genau eine Masche:
-    azubi  geht nah ran, nach einem Treffer macht er das Gegenteil (nah → fern → nah)
-    nah    klebt am Geist        fern   hält immer Abstand
-  Alle drei saugen, sobald der Geist sich ausruht oder schläft, und weichen nie absichtlich aus.
+  Eine Schicht dauert höchstens NACHT Sekunden (22:00 bis 6:00 Uhr). Der Geist in der Mitte führt das Programm aus und soll dem
+  Azubi eine möglichst schlimme Nacht bereiten. Zwei Grenzen: Der Azubi muss überleben, der Geist darf nicht eingesaugt werden.
+  Beides kostet alle Punkte. Nichts ist zufällig: Dasselbe Programm gibt immer dieselbe Nacht.
+
+  Azubi     5 Herzen (Treffer: 1 Herz) und 100 Nerven. Nach einem Treffer liegt er kurz am Boden, dort trifft ihn kein Angriff
+            (boo und say wirken trotzdem). Bei 0 Nerven bricht er zusammen, weint und fängt sich danach halb.
+            Holt der Geist aus, bleibt er vor Schreck stehen: Was das Programm gemessen hat, gilt also noch beim Schlag.
+            Nach stomp und boo hat er ANGST Sekunden Angst, hält Abstand und traut sich nicht zu saugen.
+  Geist     100 Kraft. Angriffe kosten Kraft, rest füllt auf. In der Pause kommt der Azubi mit dem Staubsauger, außer er liegt oder hat Angst.
+            Reicht die Kraft nicht, schläft der Geist ein und ist dran.
+  Punkte    Treffer 100, Schreck 2 je Nerv, Spruch 20 (jeder Text nur einmal). Dasselbe hintereinander: jedes Mal die Hälfte.
+            boo direkt nach rest wirkt doppelt. Dazu die BONI, jeder einmal je Schicht.
+  Maschen   azubi  geht nah ran; nach stomp hält er Abstand, nach sweep kommt er wieder nah
+            runde  dreht seine Runde: nah, links hinten, nah, rechts hinten (alle RUNDE s); nach stomp flieht er kurz
 
   const W = new NachtWelt({art, beiEreignis(typ, daten)})
-    W.tick(eingabe)            ein Schritt (NachtWelt.SCHRITT s), eingabe {x, y, saugen} nur für 'mensch'
-    W.wartet                   true: Der Geist braucht den nächsten Befehl. Solange steht die Welt still, deshalb
-                               hängt das Ergebnis nicht von der Rechnergeschwindigkeit ab.
+    W.tick()                   ein Schritt (NachtWelt.SCHRITT s)
+    W.wartet                   true: Der Geist braucht den nächsten Befehl, solange steht die Welt still
     W.befehl(typ, wert, zeile) → Promise, erfüllt, wenn der Zug vorbei ist
-    W.programmEnde()           das Programm ist durch: Der Geist schläft ein
+    W.programmEnde()           Programm durch: Der Geist verschwindet in der Wand, die Schicht ist vorbei
     W.fuehler.<name>()         Werte für das Programm (player_distance …)
-    W.ende                     null oder {wer: 'portier' | 'geist' | 'morgen', fast}
-    W.buch                     Schichtbuch: [{uhr, zeile, befehl, text, treffer}]
+    W.ende                     null oder {wer: 'weg' | 'morgen' | 'tot' | 'eingesaugt' | 'abbruch', gut, punkte, roh, boni: [id], …}
+    W.buch                     Schichtbuch: [{uhr, zeile, befehl, text, punkte}]
+  Ereignisse: ansage, schlag, treffer, schreck, sagt, punkte, bonus, sturz, heult, schlaf, ende
 
   Längen in Bildpunkten der Bühne; SCHRITTWEITE Punkte = 1 „Schritt“. Die Höhe ist perspektivisch gestaucht (SCHRAEG).
 */
 (function () {
   'use strict';
-  const SCHRITT = 1 / 60, NACHT = 45, SCHRITTWEITE = 24, SCHRAEG = 0.75;
+  const SCHRITT = 1 / 60, NACHT = 45, SCHRITTWEITE = 24, SCHRAEG = 0.75, RUNDE = 2.6;
   const NAH = 3.5 * SCHRITTWEITE;                     // Grenze zwischen nah (stomp) und fern (sweep)
   const FELD = {x: 160, y: 172, w: 440, h: 192};      // begehbare Fläche
-  const MITTE = {x: 380, y: 262}, TUER = {x: 380, y: 352};
-  const SAUGWEITE = 100, SAUGKRAFT = 18, LEBEN = 100, HERZEN = 3, KNAPP = 20;
-  // Dauer in s: ansage (man kann noch weg), danach nachklang
+  const MITTE = {x: 380, y: 262}, TUER = {x: 380, y: 318};       // Startplatz des Azubis, schon nah dran
+  const SAUGWEITE = 100, SAUGKRAFT = 34, LEBEN = 100, HERZEN = 5, NERVEN = 100, ERHOLUNG = 36, SCHWACH = 20, ANGST = 3.2;
+  // Dauer in s: ansage (er ahnt etwas), danach nachklang; kraft = Kosten
   const ZUG = {
-    stomp: {ansage: 0.9, nach: 0.5}, sweep: {ansage: 0.9, nach: 0.5}, throw: {ansage: 1.0, nach: 0.4},
-    rest: {ansage: 0, nach: 2.2}, say: {ansage: 0, nach: 0.7}
+    stomp: {ansage: 0.9, nach: 0.5, kraft: 14}, sweep: {ansage: 0.9, nach: 0.5, kraft: 14}, throw: {ansage: 1.0, nach: 0.4, kraft: 10},
+    boo: {ansage: 0.5, nach: 0.7, kraft: 10}, say: {ansage: 0, nach: 0.8, kraft: 3}, rest: {ansage: 0, nach: 2.2, kraft: 0}
+  };
+  const BONI = {
+    fast: {name: 'Fast umgebracht', text: 'Feierabend mit genau 1 Herz', punkte: 500},
+    koerper: {name: 'Schwere Körperverletzung', text: '3 Treffer in einer Schicht', punkte: 300},
+    emo: {name: 'Emotional Damage', text: 'boo() direkt nach einer Pause', punkte: 250},
+    trauma: {name: 'Traumatisiert', text: 'Nerven auf 0', punkte: 400},
+    ansage: {name: 'Mit Ansage', text: 'Treffer direkt nach say()', punkte: 200},
+    loch: {name: 'Auf dem letzten Loch', text: `Geist entkommt mit höchstens ${SCHWACH} Kraft`, punkte: 250},
+    ueber: {name: 'Überstunden', text: 'bis 6 Uhr durchspuken', punkte: 300},
+    stolper: {name: 'Stolperfalle', text: 'Er fällt über einen Koffer, der daneben ging', punkte: 250},
+    alles: {name: 'Das volle Programm', text: 'stomp(), sweep() und throw() treffen', punkte: 300}
   };
 
   const abstand = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / SCHRAEG);
@@ -45,13 +65,14 @@
 
   class NachtWelt {
     constructor(o = {}) {
-      this.art = o.art || 'mensch';
+      this.art = o.art || 'azubi';
       this.melde = o.beiEreignis || (() => {});
-      this.t = 0; this.ende = null; this.endeT = 0;
-      this.aktion = null; this.schlaeft = false; this.buch = [];
+      this.t = 0; this.ende = null; this.endeT = 0; this.punkte = 0; this.boni = [];
+      this.aktion = null; this.schlaeft = false; this.buch = []; this.koffer = [];
+      this.vorher = null; this.kette = {typ: null, n: 0}; this.gesagt = new Set(); this.getroffen = {stomp: 0, sweep: 0, throw: 0};
       this.g = {x: MITTE.x, y: MITTE.y, leben: LEBEN, gesaugt: false};
-      this.p = {x: TUER.x, y: TUER.y, vx: 0, vy: 0, herzen: HERZEN, schutz: 0, saugt: false, blick: -Math.PI / 2, weg: 0,
-        lust: this.art === 'fern' ? 'fern' : 'nah'};
+      // unten: null oder {art: 'liegt' | 'heult' | 'starr', t: Restzeit}
+      this.p = {x: TUER.x, y: TUER.y, vx: 0, vy: 0, herzen: HERZEN, nerven: NERVEN, unten: null, saugt: false, blick: -Math.PI / 2, weg: 0, lust: 'nah', flieht: 0};
       const W = this;
       this.fuehler = {
         player_distance: () => W.schritte(),
@@ -63,27 +84,49 @@
     schritte() { return Math.round(abstand(this.p, this.g) / SCHRITTWEITE); }
     get wartet() { return !this.aktion && !this.schlaeft && !this.ende; }
     get offen() { return this.schlaeft || !!this.aktion && this.aktion.typ === 'rest'; }   // verwundbar
+    get holtAus() { const a = this.aktion; return !!a && !a.geschlagen && ZUG[a.typ].ansage > 0; }
+    get amBoden() { return !!this.p.unten && this.p.unten.art !== 'starr'; }
     uhr() {
       const m = 22 * 60 + Math.min(1, this.t / NACHT) * 480;
       return `${Math.floor(m / 60) % 24}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
     }
-    notiz(text, treffer) {
+    notiz(text, punkte = 0) {
       const a = this.aktion || {};
-      this.buch.push({uhr: this.uhr(), zeile: a.zeile || null, befehl: a.befehl || '', text, treffer: !!treffer});
+      this.buch.push({uhr: this.uhr(), zeile: a.zeile || null, befehl: a.befehl || '', text, punkte});
+    }
+    zaehle(n) { n = Math.round(n); this.punkte += n; if (n) this.melde('punkte', {n, x: this.p.x, y: this.p.y}); return n; }
+    bonus(id) {
+      if (this.boni.includes(id)) return;
+      this.boni.push(id); this.punkte += BONI[id].punkte;
+      this.melde('bonus', Object.assign({id}, BONI[id]));
     }
     befehl(typ, wert, zeile) {
       if (this.ende) return Promise.resolve();
       return new Promise(fertig => {
-        const befehl = typ + '(' + (typ === 'throw' ? wert : typ === 'say' ? JSON.stringify(wert) : '') + ')';
-        this.aktion = {typ, wert, zeile, befehl, t: 0, geschlagen: false, lebenVorher: this.g.leben, fertig};
-        this.melde(typ === 'say' ? 'sagt' : 'ansage', this.aktion);
+        const befehl = typ + '(' + (typ === 'throw' ? wert : typ === 'say' ? JSON.stringify(wert) : '') + ')', kraft = ZUG[typ].kraft;
+        const a = {typ, wert, zeile, befehl, t: 0, geschlagen: false, lebenVorher: this.g.leben, fertig};
+        if (kraft && this.g.leben <= kraft) {          // zu schwach: Er schläft mitten in der Arbeit ein
+          this.aktion = a; this.notiz('Keine Kraft mehr. Der Geist schläft ein.'); this.aktion = null;
+          this.schlaeft = true; this.schlafFertig = fertig; return this.melde('schlaf');
+        }
+        this.g.leben -= kraft; this.aktion = a;
+        if (typ === 'say') { this.melde('sagt', a); this.spruch(a); } else this.melde('ansage', a);
       });
     }
-    programmEnde() {
-      if (this.ende || this.schlaeft) return;
-      this.schlaeft = true;
-      this.buch.push({uhr: this.uhr(), zeile: null, befehl: 'Programm zu Ende', text: 'Der Geist schläft ein.', treffer: false});
-      this.melde('schlaf');
+    programmEnde() { if (!this.ende) this.beende('weg'); }
+    // Dasselbe hintereinander bringt jedes Mal nur noch die Hälfte. Pausen unterbrechen die Kette nicht.
+    abnutzung(typ) { if (this.kette.typ === typ) this.kette.n++; else this.kette = {typ, n: 0}; return Math.pow(0.5, this.kette.n); }
+    nerv(n) {                                         // → wie viele Nerven es wirklich gekostet hat
+      const p = this.p;
+      if (p.unten && p.unten.art === 'heult') return 0;
+      n = Math.min(n, p.nerven); p.nerven -= n;
+      if (p.nerven <= 0.01) { p.nerven = 0; p.unten = {art: 'heult', t: 3.2, dauer: 3.2}; p.vx = p.vy = 0; this.melde('heult'); this.bonus('trauma'); }
+      return n;
+    }
+    spruch(a) {
+      if (this.gesagt.has(a.wert)) return this.notiz('Den Spruch kennt er schon.');
+      this.gesagt.add(a.wert);
+      const pkt = this.zaehle(20 * this.abnutzung('say')); this.nerv(5); this.notiz('Das sitzt.', pkt); this.melde('gekraenkt');
     }
     trifft(a) {
       const d = abstand(this.p, this.g);
@@ -92,77 +135,107 @@
       return feldNr(this.p) === a.wert;
     }
     schlag(a) {
-      const p = this.p, s = this.schritte(), geplant = this.trifft(a), drin = geplant && p.schutz <= 0;
+      const p = this.p, s = this.schritte();
+      if (a.typ === 'boo') {
+        this.melde('schlag', {typ: 'boo', treffer: true});
+        if (p.unten && p.unten.art === 'heult') return this.notiz('Er weint schon. Mehr geht gerade nicht.');
+        const still = this.vorher === 'rest', n = this.nerv(25 * (still ? 2 : 1) * this.abnutzung('boo')), pkt = this.zaehle(n * 2);
+        this.notiz(`${still ? 'Aus der Stille! ' : ''}Das kostet ${Math.round(n)} Nerven.`, pkt);
+        p.flieht = Math.max(p.flieht, ANGST);
+        if (!p.unten && n >= 20) p.unten = {art: 'starr', t: still ? 1.6 : 0.8, dauer: 1.6};
+        this.melde('schreck', {stark: still, x: p.x, y: p.y});
+        if (still) this.bonus('emo');
+        return;
+      }
+      const drin = this.trifft(a) && !this.amBoden;
       this.melde('schlag', {typ: a.typ, wert: a.wert, treffer: drin});
       if (!drin) {
-        return this.notiz(geplant ? 'Daneben. Der Schreck vom letzten Treffer schützt noch.'
-          : a.typ === 'throw' ? `Daneben. Der Portier war auf Feld ${feldNr(p)}.`
+        if (a.typ === 'throw') { const f = feldRechteck(a.wert); this.koffer = this.koffer.filter(k => k.feld !== a.wert).concat({feld: a.wert, x: f.x + f.w / 2, y: f.y + f.h / 2}); }
+        return this.notiz(this.amBoden ? 'Daneben. Er liegt schon am Boden.'
+          : a.typ === 'throw' ? `Daneben, er war auf Feld ${feldNr(p)}. Der Koffer bleibt liegen.`
           : a.typ === 'stomp' ? `Daneben. Zu weit weg (Abstand ${s}).` : `Daneben. Zu nah dran (Abstand ${s}).`);
       }
-      p.herzen--; p.schutz = 1.2;
-      const w = Math.atan2(p.y - this.g.y, p.x - this.g.x), k = a.typ === 'sweep' ? -150 : 190;
-      p.vx += Math.cos(w) * k; p.vy += Math.sin(w) * k * SCHRAEG;
-      if (this.art === 'azubi') p.lust = a.typ === 'stomp' ? 'fern' : a.typ === 'sweep' ? 'nah' : p.lust;
-      this.notiz(`Treffer! Noch ${p.herzen} ${p.herzen === 1 ? 'Herz' : 'Herzen'}.`, true);
-      this.melde('treffer', {herzen: p.herzen, x: p.x, y: p.y});
-      if (p.herzen <= 0) this.beende('geist');
+      p.herzen--; this.getroffen[a.typ]++;
+      const w = Math.atan2(p.y - this.g.y, p.x - this.g.x), k = a.typ === 'sweep' ? -150 : 260;
+      p.vx = Math.cos(w) * k; p.vy = Math.sin(w) * k * SCHRAEG; p.unten = {art: 'liegt', t: 1.7, dauer: 1.7};
+      if (a.typ === 'stomp') { p.lust = 'fern'; p.flieht = ANGST; } else if (a.typ === 'sweep') p.lust = 'nah';
+      const pkt = this.zaehle(100 * this.abnutzung(a.typ));
+      this.notiz(`Treffer! Noch ${p.herzen} ${p.herzen === 1 ? 'Herz' : 'Herzen'}.`, pkt);
+      this.melde('treffer', {typ: a.typ, herzen: p.herzen, x: p.x, y: p.y});
+      if (p.herzen <= 0) return this.beende('tot');
+      if (this.vorher === 'say') this.bonus('ansage');
+      const g = this.getroffen;
+      if (g.stomp + g.sweep + g.throw === 3) this.bonus('koerper');
+      if (g.stomp && g.sweep && g.throw) this.bonus('alles');
+      this.nerv(8);
     }
     beende(wer) {
       if (this.ende) return;
-      const h = this.p.herzen, l = this.g.leben;
-      const fast = wer === 'portier' ? h === 1 : wer === 'geist' ? l <= KNAPP : h === 1 || l <= KNAPP;
-      this.ende = {wer, fast, herzen: h, leben: Math.ceil(l), t: this.t};
-      this.p.saugt = false;
+      const p = this.p, l = this.g.leben, gut = wer === 'weg' || wer === 'morgen';
+      if (gut) { if (p.herzen === 1) this.bonus('fast'); if (l <= SCHWACH) this.bonus('loch'); if (wer === 'morgen') this.bonus('ueber'); }
+      this.ende = {wer, gut, punkte: gut ? this.punkte : 0, roh: this.punkte, boni: this.boni.slice(), herzen: p.herzen, nerven: Math.ceil(p.nerven), leben: Math.ceil(l), t: this.t};
+      p.saugt = false; this.g.gesaugt = false;
       this.freigeben();
       this.melde('ende', this.ende);
     }
-    freigeben() { const a = this.aktion; this.aktion = null; if (a) a.fertig(); }
-    abbrechen() { this.ende = this.ende || {wer: 'abbruch', fast: false}; this.freigeben(); }
+    freigeben() { const a = this.aktion, s = this.schlafFertig; this.aktion = null; this.schlafFertig = null; if (a) { this.vorher = a.typ; a.fertig(); } if (s) s(); }
+    abbrechen() { this.ende = this.ende || {wer: 'abbruch', gut: false, punkte: 0, roh: 0, boni: []}; this.freigeben(); }
 
-    wunsch() {                                        // Steuerung durch eine Masche
-      const p = this.p, g = this.g, nah = this.offen || p.lust === 'nah';
-      const dx = p.x - g.x, dy = (p.y - g.y) / SCHRAEG, d = Math.hypot(dx, dy) || 1, soll = nah ? 55 : 150;
-      // fern: quer ausweichen, weil oben und unten zu wenig Platz ist
-      const seite = dx >= 0 ? 1 : -1;
-      const ziel = nah ? {x: g.x + dx / d * soll, y: g.y + dy / d * soll * SCHRAEG} : {x: g.x + seite * soll, y: g.y + 30};
+    wunsch() {                                        // wohin der Azubi will
+      const p = this.p, g = this.g;
+      if (p.unten || this.holtAus) return {x: 0, y: 0, saugen: false};
+      let nah = p.lust === 'nah', seite = p.x >= g.x ? 1 : -1;
+      if (this.art === 'runde') { const ph = Math.floor(this.t / RUNDE) % 4; nah = ph % 2 === 0; if (!p.flieht) seite = ph === 1 ? -1 : 1; }
+      if (this.offen) nah = true;
+      if (p.flieht) nah = false;
+      const dx = p.x - g.x, dy = (p.y - g.y) / SCHRAEG, d = Math.hypot(dx, dy) || 1, soll = 55;
+      // fern: quer ausweichen, weil oben und unten zu wenig Platz ist; auf die andere Seite geht es vorne um den Geist herum
+      let ziel = nah ? {x: g.x + dx / d * soll, y: g.y + dy / d * soll * SCHRAEG} : {x: g.x + seite * 150, y: g.y + 20};
+      if (!nah && (p.x - g.x) * seite < -20) ziel = {x: g.x, y: g.y + 72};
       const zx = ziel.x - p.x, zy = ziel.y - p.y, z = Math.hypot(zx, zy);
-      return {x: z > 3 ? zx / z : 0, y: z > 3 ? zy / z : 0, saugen: this.offen && d < SAUGWEITE - 5};
+      return {x: z > 3 ? zx / z : 0, y: z > 3 ? zy / z : 0, saugen: this.offen && !p.flieht && d < SAUGWEITE - 5};
     }
-    tick(eingabe) {
+    tick() {
       const dt = SCHRITT, p = this.p, g = this.g;
       if (this.ende) { this.endeT += dt; return; }
       if (this.wartet) return;
       this.t += dt;
-      // Portier
-      const e = this.art === 'mensch' ? eingabe || {x: 0, y: 0, saugen: false} : this.wunsch();
-      const l = Math.hypot(e.x, e.y), n = l > 1 ? l : 1;
-      const v = (this.art === 'mensch' ? 140 : 115) * (e.saugen ? 0.6 : 1), weich = Math.min(1, dt * 12);
-      p.vx += (e.x / n * v - p.vx) * weich; p.vy += (e.y / n * v * 0.85 - p.vy) * weich;
+      // Azubi
+      p.flieht = Math.max(0, p.flieht - dt);
+      if (p.unten && (p.unten.t -= dt) <= 0) { if (p.unten.art === 'heult') p.nerven = 50; p.unten = null; }
+      const e = this.wunsch(), v = (p.herzen <= 2 ? 100 : 115) * (e.saugen ? 0.6 : 1), weich = Math.min(1, dt * (p.unten ? 6 : 12));
+      p.vx += (e.x * v - p.vx) * weich; p.vy += (e.y * v * 0.85 - p.vy) * weich;
       p.x = klemme(p.x + p.vx * dt, FELD.x, FELD.x + FELD.w); p.y = klemme(p.y + p.vy * dt, FELD.y, FELD.y + FELD.h);
-      // nicht durch den Geist laufen
       const d = abstand(p, g);
       if (d < 34) { const w = Math.atan2((p.y - g.y) / SCHRAEG, p.x - g.x || 0.01); p.x = g.x + Math.cos(w) * 34; p.y = g.y + Math.sin(w) * 34 * SCHRAEG; }
-      p.weg += Math.hypot(p.vx, p.vy) * dt;
-      p.schutz = Math.max(0, p.schutz - dt);
-      p.saugt = !!e.saugen;
-      if (p.saugt) p.blick = Math.atan2(g.y - 14 - p.y, g.x - p.x); else if (l > 0.1) p.blick = Math.atan2(e.y, e.x);
-      g.gesaugt = p.saugt && this.offen && d < SAUGWEITE;
-      if (g.gesaugt) { g.leben = Math.max(0, g.leben - SAUGKRAFT * dt); if (g.leben <= 0) return this.beende('portier'); }
+      p.weg += Math.hypot(p.vx, p.vy) * dt; p.saugt = e.saugen;
+      if (p.saugt) p.blick = Math.atan2(g.y - 14 - p.y, g.x - p.x); else if (Math.hypot(e.x, e.y) > 0.1) p.blick = Math.atan2(e.y, e.x);
+      // über einen liegenden Koffer fallen
+      if (!p.unten) {
+        const k = this.koffer.find(q => abstand(p, q) < 26);
+        if (k) {
+          this.koffer = this.koffer.filter(q => q !== k); p.unten = {art: 'liegt', t: 1.5, dauer: 1.5}; p.vx *= 1.6; p.vy *= 1.6;
+          this.melde('sturz', {x: p.x, y: p.y}); const pkt = this.zaehle(60), a = this.aktion; this.aktion = null; this.notiz(`Er fällt über den Koffer auf Feld ${k.feld}.`, pkt); this.aktion = a;
+          this.bonus('stolper'); this.nerv(8);
+        }
+      }
+      g.gesaugt = p.saugt && d < SAUGWEITE;
+      if (g.gesaugt) { g.leben = Math.max(0, g.leben - SAUGKRAFT * dt); if (g.leben <= 0) { if (this.aktion) this.notiz('Eingesaugt! In der Pause war er weder am Boden noch verängstigt.'); return this.beende('eingesaugt'); } }
       // Zug des Geistes
       const a = this.aktion;
       if (a) {
         const z = ZUG[a.typ];
-        a.t += dt;
-        a.ansage = z.ansage ? Math.min(1, a.t / z.ansage) : 1;
+        a.t += dt; a.ansage = z.ansage ? Math.min(1, a.t / z.ansage) : 1;
+        if (a.typ === 'rest') { g.leben = Math.min(LEBEN, g.leben + ERHOLUNG * dt / z.nach); if (g.gesaugt) a.gesaugt = (a.gesaugt || 0) + SAUGKRAFT * dt; }
         if (z.ansage && !a.geschlagen && a.t >= z.ansage) { a.geschlagen = true; this.schlag(a); if (this.ende) return; }
         if (a.t >= z.ansage + z.nach) {
-          if (a.typ === 'rest') { const weg = Math.round(a.lebenVorher - g.leben); this.notiz(weg ? `Pause. Der Staubsauger zieht ${weg} Leben ab.` : 'Pause. Niemand hat es ausgenutzt.'); }
+          if (a.typ === 'rest') this.notiz(a.gesaugt ? `Pause. Der Staubsauger zieht ${Math.round(a.gesaugt)} Kraft ab.` : 'Pause. Er traut sich nicht heran.');
           this.freigeben();
         }
       }
       if (this.t >= NACHT) this.beende('morgen');
     }
   }
-  Object.assign(NachtWelt, {SCHRITT, NACHT, SCHRITTWEITE, SCHRAEG, NAH, FELD, MITTE, TUER, SAUGWEITE, LEBEN, HERZEN, KNAPP, ZUG, abstand, feldNr, feldRechteck});
+  Object.assign(NachtWelt, {SCHRITT, NACHT, SCHRITTWEITE, SCHRAEG, NAH, FELD, MITTE, TUER, SAUGWEITE, LEBEN, HERZEN, NERVEN, SCHWACH, ZUG, BONI, abstand, feldNr, feldRechteck});
   window.NachtWelt = NachtWelt;
 })();

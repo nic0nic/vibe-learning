@@ -3,14 +3,14 @@
 
   NachtGehirn.pruefe(code)  → null oder {zeile, ch, text}: häufige Tippfehler mit Stelle für den Cursor
   NachtGehirn.lauf(code, W, {erlaubt: [namen], zeile(nr), fuehler(name, wert)})
-      steuert die Welt W (welt.js) → Promise {fehler, zeile}. Am Programmende schläft der Geist ein.
+      steuert die Welt W (welt.js) → Promise {fehler, zeile}. Am Programmende ist die Schicht vorbei.
       Es darf immer nur ein Programm laufen (Skulpt hat einen gemeinsamen Zustand).
   NachtGehirn.schnell(code, art, erlaubt) → Promise {ende, buch, fehler, zeile}: ganzer Kampf ohne Bild in Millisekunden
 */
 (function () {
   'use strict';
   const MAX_ZEILEN = 4000;                            // Zeilen ohne einen einzigen Zug
-  const ZUEGE = ['stomp', 'sweep', 'throw', 'rest', 'say'], FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life'];
+  const ZUEGE = ['stomp', 'sweep', 'throw', 'boo', 'rest', 'say'], FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life'];
   const ALLE = ZUEGE.concat(FUEHLER);
 
   const intern = n => n === 'throw' ? 'throw_$rw$' : n;   // in JavaScript reserviert, Skulpt hängt das intern an
