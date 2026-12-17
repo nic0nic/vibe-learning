@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de" data-trainer="pynacht" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nachtschicht – vibe learning</title>
+<!--
+  Nachtschicht (Spiel, Demo mit 2 Stockwerken): Man programmiert den Hausgeist eines Hotels mit Python, andere treten als
+  Nachtportier mit den Pfeiltasten gegen ihn an. Es gewinnt nicht der stärkste Geist, sondern der knappste: FAST!
+  Technik in nachtschicht/: welt.js (Regeln), gehirn.js (Python), bild.js (Räume, Licht, Filter, Texturen), ton.js, spiel.js (Ablauf).
+  Die Stockwerke stehen unten als Daten, Felder siehe Kopf von spiel.js.
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<link rel="stylesheet" href="lib/codemirror.css">
+<script src="lib/codemirror.min.js"></script>
+<script src="lib/skulpt.min.js"></script>
+<script src="lib/skulpt-stdlib.js"></script>
+<link rel="stylesheet" href="nachtschicht/spiel.css">
+<script src="nachtschicht/welt.js"></script>
+<script src="nachtschicht/gehirn.js"></script>
+<script src="nachtschicht/bild.js"></script>
+<script src="nachtschicht/ton.js"></script>
+<script src="nachtschicht/spiel.js"></script>
+</head>
+<body>
+<noscript><p>Bitte JavaScript aktivieren.</p></noscript>
+<div id="ns"></div>
+<script>
+NachtSpiel.start({
+  // wert: liefert einen Wert (wird an der Cursorstelle eingesetzt), setz: eingesetzter Text, zeig: Anzeige
+  befehle: {
+    stomp: {text: 'trifft alle, die nah dran sind'},
+    sweep: {text: 'trifft alle, die weit weg sind'},
+    throw: {text: 'Koffer auf ein Feld von 1 bis 9', zeig: 'throw(5)', setz: 'throw(5)'},
+    rest: {text: 'Pause: Jetzt kann man ihn einsaugen'},
+    say: {text: 'sagt etwas (darf auch lügen)', zeig: 'say("Buh")', setz: 'say("Buh")'},
+    player_distance: {wert: true, text: 'Abstand in Schritten, unter 4 ist nah'},
+    player_hearts: {wert: true, text: 'Herzen des Portiers: 3, 2, 1'}
+  },
+  stockwerke: [
+    {id: 'empfang', nr: 'E', titel: 'Empfang', thema: 'Reihenfolge', stufe: 1, raum: 'lobby',
+      intro: {code: 'stomp()\nstomp()\n', titel: 'Das war’s schon?', text: 'Zweimal stampfen, dann schläft er ein. Mehr steht in seinem Gehirn nicht drin. Das kannst du besser.'},
+      auftrag: '<p>Mach es <b>spannend</b>: Der Azubi soll den Geist erst mit seinem <b>letzten Herz</b> fangen.</p>',
+      gegner: [{art: 'azubi', name: 'Der Azubi', knopf: 'Den Azubi reinschicken', masche: 'macht nach jedem Treffer das Gegenteil', text: 'geht nah ran. Nach einem Treffer macht er das Gegenteil.'}],
+      befehle: ['stomp', 'sweep', 'rest', 'say'],
+      start: 'stomp()\nstomp()\n',
+      tipps: ['Nach dem ersten <code>stomp()</code> rennt er weit weg. Welcher Angriff trifft, wer weit weg ist?', 'Er startet mit 3 Herzen. Wie viele Treffer braucht es für genau 1 Herz?']},
+    {id: 'flur', nr: '1', titel: 'Flur im 1. Stock', thema: 'if und else', stufe: 2, raum: 'flur', fest: 1,
+      auftrag: '<p>Ein Gehirn für zwei ganz verschiedene Leute. Schaffst du bei <b>beiden</b> ein FAST! (gefangen mit dem letzten Herz)?</p>',
+      gegner: [{art: 'nah', name: 'Mia', masche: 'bleibt immer nah dran', text: 'bleibt immer nah dran.'}, {art: 'fern', name: 'Tom', masche: 'hält immer Abstand', text: 'hält immer Abstand. Nur zum Saugen kommt er her.'}],
+      befehle: ['stomp', 'sweep', 'throw', 'rest', 'say', 'player_distance', 'player_hearts'],
+      start: 'while True:\n    if player_distance() < 4:\n        stomp()\n    else:\n        rest()\n',
+      tipps: ['Tom steht weit weg, und dein Geist macht dann nur Pause. Was gehört in den <code>else</code>-Zweig?', 'Wer nur noch 1 Herz hat, soll glauben, er hätte Glück: <code>if player_hearts() == 1:</code> und dann <code>rest()</code>.', 'Python nimmt den <b>ersten</b> Zweig, der passt. Also zuerst nach den Herzen fragen und aus dem alten <code>if</code> ein <code>elif</code> machen.']},
+    {id: 'speisesaal', nr: '2', titel: 'Speisesaal', thema: 'while True', fertig: false},
+    {id: 'waescherei', nr: '3', titel: 'Wäscherei', thema: 'while mit Bedingung', fertig: false},
+    {id: 'kueche', nr: '4', titel: 'Küche', thema: 'eigene Funktionen', fertig: false},
+    {id: 'ballsaal', nr: '5', titel: 'Ballsaal', thema: 'Listen und for', fertig: false}
+  ]
+});
+</script>
+</body>
+</html>

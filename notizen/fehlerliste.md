@@ -67,6 +67,9 @@ Gesammelt im Thread „Aufbau der Seite“. Umgesetzt wird erst, wenn die Lehrkr
 
 ## Erledigt
 
+82. **Nachtschicht (Spiel): Python-Spiel im Spukhotel** (gewünscht 17.12., Demo mit 2 Stockwerken)
+    `IT/python/nachtschicht.html`, Technik in `IT/python/nachtschicht/` (welt, gehirn, bild, ton, spiel). Idee „Endboss“ aus `~/austausch/Python-Spiel Ideen`: Man programmiert den Geist, andere spielen den Nachtportier mit Pfeiltasten und Staubsauger. Fertig: Empfang (Reihenfolge), Flur (if/else); vier weitere Stockwerke sind als „wird renoviert“ gesperrt. Texturen sind Platzhalter (`NachtBild.TEXTUREN`, je Eintrag `src` setzen). Noch nicht auf Schulrechnern getestet.
+
 ### Version vom 03.12.
 
 78. **Tools: Abschrift-Vorlage** (gewünscht 03.12.)
