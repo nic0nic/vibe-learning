@@ -124,7 +124,7 @@ window.KATALOG = {
             {id: 'mdblatt', gruppe: 'Arbeitsblätter', datei: 'md-arbeitsblatt.html', titel: 'Markdown → Arbeitsblatt', text: 'Markdown mit Blöcken wie [!AUFTRAG] oder [!ALLTAG] wird ein A4-Arbeitsblatt im Heft-Layout, mit Lehrkraftfassung, Lösungsblättern und Block-Editor.'},
             {id: 'abschrift', gruppe: 'Arbeitsblätter', datei: 'abschrift.html', titel: 'Abschrift-Vorlage', text: 'Text eingeben, fertig ist die Vorlage zum Zehnfingerschreiben: Courier New, gleich lange Zeilen, Anschläge nach BSLS und Zeilennummern am Rand, Übungsabschnitte, Logo und Fußzeile. Als PDF, HTML oder JSON, mit Import und Prompt-Generator.'},
             {id: 'pdfanordnen', gruppe: 'PDF', datei: 'pdf-anordnen.html', titel: 'PDF anordnen', text: 'PDF-Dateien zusammenfügen und Seiten sortieren, drehen oder löschen – per Ziehen und Ablegen, ganz ohne Hochladen. Auch als HTML-Datei zum Mitnehmen.'},
-            {id: 'pixeleditor', gruppe: 'Bilder und Farben', datei: 'pixel-editor.html', titel: 'Pixel-Editor', text: 'Pixel-Bilder zeichnen wie in GIMP: Werkzeugkasten mit Stift, Füllen, Formen und Auswahl, einstellbare Pinselgröße, Ebenen zum Verschieben und Ausblenden. Speichern als vergrößertes PNG oder als Projekt mit Ebenen.'}
+            {id: 'pixeleditor', gruppe: 'Bilder und Farben', datei: 'pixel-editor.html', titel: 'Pixel-Editor', text: 'Pixel-Bilder zeichnen wie in GIMP: Werkzeugkasten mit Stift, Füllen, Formen und Auswahl, einstellbare Pinselgröße, Ebenen zum Verschieben und Ausblenden, Frames für Animationen. Speichern als vergrößertes PNG, animiertes GIF oder als Projekt.'}
           ]
         }
       ]
@@ -1149,6 +1149,7 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
  *
  * Markdown:
  *   Vorspann     ---\nfach: BwR 9 · Finanzierung\nfuss: Fußzeile\nkopf: nein\n---   (alles optional)
+ *                dazu format: a5 (statt A4), nummern: nein (Kapitel ohne Nummer), logo: bild.svg (rechts neben dem Titel)
  *   # Titel      Kopfzeile Name/Klasse/Datum + Überschrift      ## Kapitel (nummeriert)      ### Zwischenüberschrift
  *   ---          Seitenumbruch          normaler Text → Info-Block (Linie links)
  *   > [!TYP|attr|attr] Titel            Warnungsblock, Inhalt in den folgenden >-Zeilen
@@ -1156,12 +1157,18 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
  *            LEGENDE, INFO, HTML (roh); GitHub: NOTE=Info, TIP=Beispiel, IMPORTANT=Überblick, WARNING=Auftrag,
  *            CAUTION=Hinweis; unbekannte Namen werden ein grauer Kasten mit diesem Namen
  *       attr: 2spaltig, zusammen (nie trennen), neue-seite, nr=3 (Lösungsblatt), klasse=…, stil=… (CSS)
+ *             fertige Klassen: schmal (Tabellen nur so breit wie nötig), steckbrief (zweispaltige Tabelle als Steckbrief)
  *   ## Titel {neue-seite|stil=…}        Attribute für Überschriften
  *   [[Antwort]] [[Antwort|30mm]]        Lücke (Schüler leer, Lehrkraft blau)
  *   [[linien 3]] [[karo 4]]             Schreibplatz auf dem Blatt (eigene Zeile)
+ *   [[seite 2]] [[seite .bil]]          Seitenzahl von Kapitel 2 bzw. des ersten Elements mit diesem CSS-Selektor
+ *   \\frac{Zähler}{Nenner}              Bruch
  *   |||                                 eigene Zeile: Spaltenumbruch (zwei feste Spalten)
  *   ![Text|60%](bild.png)               Bild mit Breite
  *   Aufgaben: nummerierte Liste in [!AUFGABEN], Zeile „Lösung: …“ im Punkt erscheint nur in der Lehrkraftfassung
+ *                (beginnt die Liste mit 3., wird ab 3 weitergezählt)
+ *   In eigenem HTML/SVG: class="a" = Lücke, class="lsg" = SVG-Text nur in der Lösung, class="nur-lsg" = Element nur in der Lösung
+ *   Nach dem Umbruch stehen Seitenzahl und zu große Blöcke in <html data-seiten data-zugross>.
  *   Rohes HTML (Zeile beginnt mit <div, <table, <svg, <style …) bleibt erhalten.
  */
 (function () {
@@ -1280,7 +1287,7 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
   function schreiben(doc) {
     const teile = [];
     const m = doc.meta || {};
-    const mz = ['fach', 'fuss', 'kopf'].filter(k => m[k]).map(k => k + ': ' + m[k]);
+    const mz = ['fach', 'fuss', 'kopf', 'format', 'nummern', 'logo'].filter(k => m[k]).map(k => k + ': ' + m[k]);
     if (mz.length) teile.push('---\n' + mz.join('\n') + '\n---');
     doc.bloecke.forEach(b => {
       const a = attrText(b.attr);
@@ -1300,18 +1307,20 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
   }
 
   /* ---------- Markdown-Text → HTML ---------- */
-  function luecke(inhalt) {
+  function luecke(inhalt, halt) {
     const t = inhalt.split('|');
     const w = t.length > 1 ? t.pop().trim() : '';
     const text = t.join('|').trim();
-    return `<span class="a${text.length > 28 ? ' lang' : ''}"${w ? ` style="min-width:${esc(w)}"` : ''}>${inline(text, true)}</span>`;
+    return `<span class="a${text.length > 28 ? ' lang' : ''}"${w ? ` style="min-width:${esc(w)}"` : ''}>${inline(text, true, halt)}</span>`;
   }
 
-  function inline(s, ohneLuecken) {
-    const halt = [];
+  function inline(s, ohneLuecken, halt) {
+    halt = halt || [];                                     // gemeinsam mit den Lücken, damit `Code` in einer Lücke erhalten bleibt
     const merk = h => '\u0001' + (halt.push(h) - 1) + '\u0002';
     s = s.replace(/`([^`]+)`/g, (x, c) => merk('<code>' + esc(c) + '</code>'));
-    if (!ohneLuecken) s = s.replace(/\[\[((?:(?!\]\]).)+)\]\]/g, (x, c) => merk(luecke(c)));
+    if (!ohneLuecken) s = s.replace(/\[\[seite\s+([^\]]+)\]\]/gi, (x, c) => merk(`<span class="sref" data-sel="${esc(c.trim())}">?</span>`));
+    if (!ohneLuecken) s = s.replace(/\[\[((?:(?!\]\]).)+)\]\]/g, (x, c) => merk(luecke(c, halt)));
+    s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (x, a, b) => merk('<span class="frac"><span>') + a + merk('</span><span>') + b + merk('</span></span>'));
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (x, alt, src) => {
       const t = alt.split('|');
       const w = t.length > 1 ? t.pop().trim() : '';
@@ -1343,14 +1352,15 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
   const LISTE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   const PLATZ = /^\s*\[\[(linien|karo)\s+(\d+(?:[.,]\d+)?)\]\]\s*$/i;
 
+  let KAROBREITE = 180;                                     // mm, wird je Blattformat gesetzt
   function platz(art, n, inhalt) {
     n = parseFloat(String(n).replace(',', '.'));
-    if (art.toLowerCase() === 'linien') return `<div class="ab" style="height:${n * 7.5}mm"><div class="at">${inhalt || ''}</div></div>`;
-    const W = 180, H = Math.round(n) * 5;
+    if (art.toLowerCase() === 'linien') return `<div class="ab" style="height:${n * 7.5}mm;--h:${n * 7.5}mm"><div class="at">${inhalt || ''}</div></div>`;
+    const W = KAROBREITE, H = Math.round(n) * 5;
     let d = '';
     for (let y = 0; y <= H; y += 5) d += `M0 ${y}H${W}`;
     for (let x = 0; x <= W; x += 5) d += `M${x} 0V${H}`;
-    return `<div class="karo" style="height:${H}mm"><svg class="grid" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H}mm"><path d="${d}" stroke="#8a8a8a" stroke-width="0.18" fill="none"/></svg><div class="at">${inhalt || ''}</div></div>`;
+    return `<div class="karo" style="height:${H}mm;--h:${H}mm"><svg class="grid" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H}mm"><path d="${d}" stroke="#8a8a8a" stroke-width="0.18" fill="none"/></svg><div class="at">${inhalt || ''}</div></div>`;
   }
 
   function block(md) {
@@ -1425,9 +1435,10 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
   function aufgaben(b, ctx, nrPrefix) {
     const z = b.text.split('\n');
     const vor = [], items = [];
-    let cur = null;
+    let cur = null, start = 1;
     z.forEach(l => {
       const m = /^(\d+)[.)]\s+(.*)$/.exec(l);
+      if (m && !items.length) start = +m[1] || 1;
       if (m) items.push(cur = [m[2]]);
       else if (cur) cur.push(l.replace(/^( {1,4}|\t)/, ''));
       else vor.push(l);
@@ -1435,7 +1446,7 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
     let out = '';
     if (vor.join('').trim()) out += `<div class="avor" data-b="${ctx.i}">${block(vor.join('\n'))}</div>`;
     items.forEach((it, k) => {
-      const nr = (nrPrefix ? nrPrefix + '.' : '') + (k + 1);
+      const nr = (nrPrefix ? nrPrefix + '.' : '') + (start + k);
       let li = it.findIndex(l => /^\s*L(ö|oe)sung\s*:/i.test(l));
       const auf = li >= 0 ? it.slice(0, li) : it.slice();
       const lsg = li >= 0 ? [it[li].replace(/^\s*L(ö|oe)sung\s*:\s*/i, '')].concat(it.slice(li + 1)).join('\n').trim() : '';
@@ -1462,8 +1473,13 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
 <div><span class="mini mc">✔ L1</span> Hole dir das Lösungsblatt, vergleiche und korrigiere.</div></div>`;
   const HINWEIS = '✎ Bearbeite alle Aufgaben auf einem <b>eigenen Blockblatt</b> (Aufgabennummer davor schreiben). <b>Ausnahme:</b> Lücken, Tabellen und Kästchen, die auf dem Blatt vorgegeben sind, füllst du direkt hier aus.';
 
+  const istA5 = doc => /^\s*a5\s*$/i.test((doc.meta || {}).format || '');
+  const mitLuecken = h => /class="(a|a lang|ab|karo|lsg)"/.test(h);
+
   function rendern(doc, modus) {
     const ctx = {modus, kap: 0, lsg: {}, kapTitel: {}};
+    const meta = doc.meta || {}, a5 = istA5(doc), ohneNr = (meta.nummern || '').toLowerCase() === 'nein';
+    KAROBREITE = a5 ? 130 : 180;
     const kaps = [];
     let k = 0;
     doc.bloecke.forEach(b => { if (b.typ === 'kap') kaps.push([++k, b.titel]); });
@@ -1480,14 +1496,15 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
       switch (b.typ) {
         case 'titel':
           h = box('blattkopf', ((doc.meta || {}).kopf || '').toLowerCase() === 'nein' ? '' :
+            a5 ? '<div class="kopf"><span>Name: ____________________</span><span>Klasse: _____</span><span>Datum: _________</span></div>' :
             '<div class="kopf"><span>Name: ______________________________</span><span>Klasse: ______</span><span>Datum: ______________</span></div>') +
-            `<div class="titel" data-b="${i}"><div>${doc.meta && doc.meta.fach ? `<div class="tsub">${inline(doc.meta.fach)}</div>` : ''}<h1>${inline(b.titel || '')}</h1></div></div>`;
+            `<div class="titel" data-b="${i}"><div>${doc.meta && doc.meta.fach ? `<div class="tsub">${inline(doc.meta.fach)}</div>` : ''}<h1>${inline(b.titel || '')}</h1></div>${meta.logo ? `<img class="logo" src="${esc(meta.logo)}" alt="">` : ''}</div>`;
           if (h.startsWith('<div class="blattkopf" data-b="' + i + '"></div>')) h = h.replace(/^<div class="blattkopf"[^>]*><\/div>/, '');
           break;
         case 'kap':
           ctx.kap++;
           ctx.kapTitel[ctx.kap] = b.titel;
-          h = `<h2 class="${kl('kap')}" data-b="${i}"${st}><span class="kn">${ctx.kap}</span>${inline(b.titel || '')}</h2>`;
+          h = `<h2 class="${kl('kap')}" data-b="${i}"${st}><span class="kn"${ohneNr ? ' hidden' : ''}>${ctx.kap}</span>${inline(b.titel || '')}</h2>`;
           break;
         case 'h3': h = `<h3 class="${kl('h3')}" data-b="${i}"${st}>${inline(b.titel || '')}</h3>`; break;
         case 'info': h = box('info', block(b.text)); break;
@@ -1497,12 +1514,14 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
           h = box('alltag', `<div class="allt">${label}${b.titel ? ' · ' + inline(b.titel) : ''}</div>${inhalt(block(b.text))}`);
           break;
         }
-        case 'ueberblick':
-          h = box('ueb', `<div class="uebt">ÜBERBLICK${b.titel ? ' · ' + inline(b.titel) : ''} <span>– ergänze die Lücken</span></div>${inhalt(block(b.text))}`);
+        case 'ueberblick': {
+          const ih = inhalt(block(b.text));
+          h = box('ueb', `<div class="uebt">${/^MERK/.test(norm(b.name || '')) ? 'MERKE' : 'ÜBERBLICK'}${b.titel ? ' · ' + inline(b.titel) : ''}${mitLuecken(ih) ? ' <span>– ergänze die Lücken</span>' : ''}</div>${ih}`);
           (ctx.lsg[nr] = ctx.lsg[nr] || []).push(h);
           break;
+        }
         case 'aufgaben':
-          h = box('aufgaben', `<div class="ak" data-b="${i}">✎ ${b.titel ? inline(b.titel) : 'Aufgaben'}</div>` + inhalt(aufgaben(b, ctx, a.nr || (ctx.kap && kaps.length > 1 ? ctx.kap : ''))));
+          h = box('aufgaben', `<div class="ak" data-b="${i}">✎ ${b.titel ? inline(b.titel) : 'Aufgaben'}</div>` + inhalt(aufgaben(b, ctx, a.nr || (ctx.kap && kaps.length > 1 && !ohneNr ? ctx.kap : ''))));
           (ctx.lsg[nr] = ctx.lsg[nr] || []).push(h);
           break;
         case 'material': h = box('mat', `<div class="matt">Material${b.titel ? ': ' + inline(b.titel) : ''}</div>${inhalt(block(b.text))}`); break;
@@ -1528,6 +1547,15 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
   /* ---------- läuft im Blatt: Tabellenzeilen mit Schreiblinien + Seitenumbruch (aus paginate.py) ---------- */
   function umbrechen(fuss) {
     const mm = 3.7795;
+    // Schülerfassung: Lösungstexte durch gleich breite Platzhalter ersetzen, damit sie nicht aus dem PDF kopiert werden können
+    if (document.body.classList.contains('s')) {
+      document.querySelectorAll('.nur-lsg').forEach(e => e.remove());
+      document.querySelectorAll('svg .lsg').forEach(e => { e.textContent = ''; });
+      document.querySelectorAll('.a, .at').forEach(e => {
+        const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/\S/g, 'x');
+      });
+    }
     document.querySelectorAll('tr').forEach(tr => {
       const tds = [...tr.children].filter(td => td.tagName === 'TD');
       if (!tr.querySelector('.a.lang') && !tds.some(td => td.querySelectorAll('.a').length >= 2)) return;
@@ -1551,7 +1579,10 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
     [...document.querySelectorAll('#quelle > section')].forEach(sec => {
       const blocks = [];
       [...sec.children].forEach(c => {
-        if (c.classList.contains('aufgaben') && !c.classList.contains('keep') && !c.getAttribute('style')) [...c.children].forEach(x => blocks.push(x));
+        if (c.classList.contains('aufgaben') && !c.classList.contains('keep') && !c.getAttribute('style')) {
+          const extra = [...c.classList].filter(k => k !== 'aufgaben' && k !== 'pb');     // klasse=… gilt für jede Aufgabe, neue-seite für die erste
+          [...c.children].forEach((x, i) => { x.classList.add(...extra, ...(i === 0 && c.classList.contains('pb') ? ['pb'] : [])); blocks.push(x); });
+        }
         else blocks.push(c);
       });
       sec.remove();
@@ -1590,7 +1621,14 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
     const seite = {};
     pages.forEach((p, i) => p.querySelectorAll('.kap .kn').forEach(e => { if (!seite[e.textContent.trim()]) seite[e.textContent.trim()] = i + 1; }));
     document.querySelectorAll('.plan tr').forEach(tr => { const td = tr.children; if (td.length > 3 && seite[td[0].textContent.trim()]) td[2].textContent = seite[td[0].textContent.trim()]; });
-    return {seiten: n, zuGross: [...new Set(zuGross)].filter(x => x === x)};
+    document.querySelectorAll('.sref').forEach(r => {
+      const s = r.dataset.sel, nr = /^\d+$/.test(s) ? seite[s] : 1 + pages.findIndex(p => { try { return p.querySelector(s); } catch (e) { return false; } });
+      r.textContent = nr || '?';
+    });
+    const erg = {seiten: n, zuGross: [...new Set(zuGross)].filter(x => x === x)};
+    document.documentElement.dataset.seiten = n;
+    document.documentElement.dataset.zugross = erg.zuGross.join(',');
+    return erg;
   }
 
   function vorschau() {
@@ -1626,7 +1664,7 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
     const melden = o.vorschau ? `parent.postMessage(Object.assign({blatt:'fertig'},r),'*');(${vorschau})();` : '';
     const zoom = o.zoom && o.zoom !== 1 ? `@media screen{body{zoom:${o.zoom}}}` : '';
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titel)}</title>` +
-      `<style>${CSS}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}"><div id="quelle">${quelle}</div>` +
+      `<style>${CSS}${istA5(doc) ? A5_CSS : ''}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}"><div id="quelle">${quelle}</div>` +
       `<script>window.addEventListener('load',function(){var r=${skript};${melden}});<\/script></body></html>`;
   }
 
@@ -1749,6 +1787,22 @@ mark{background:#ddd;color:inherit}
 .alltag>.cols,.szenario>.cols,.mat>.cols{margin-bottom:1.5mm}
 .leerhinweis{font-style:italic}
 .umbruch{height:0}
+.schmal .t{width:auto}.ueb li:has(.a){line-height:1.9}
+.l .ab,.l .karo{height:auto!important;min-height:var(--h);overflow:visible}
+.lsheet .ab,.lsheet .karo{min-height:0!important}
+.kn[hidden]{display:none}.titel .logo,.titel svg.logo{height:18mm;width:auto;max-width:45mm;flex:none;margin-left:5mm}
+svg .lsg{fill:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold}.s svg .lsg{visibility:hidden}.s .nur-lsg{display:none}.s .a .frac span{border-color:transparent!important}
+.steckbrief{border:0;padding:0}.steckbrief .t td:first-child{width:45mm;font-weight:bold;background:#eee}.steckbrief .t td{padding:.8mm 2mm}
+`;
+  // A5 (148 × 210 mm): gleiche Bausteine, etwas kleinere Schrift
+  const A5_CSS = `@page{size:A5;margin:0}
+body{font-size:9.6pt}.page{width:148mm;height:210mm;padding:8mm 9mm 11mm}
+.foot{left:9mm;right:9mm;bottom:5mm;font-size:7pt}
+.pc{height:calc(210mm - 19mm)}.lsheet .pc{height:calc(210mm - 25mm)}
+#quelle{width:130mm}.kopf{font-size:8pt;padding:1.2mm 2mm}.titel{padding-bottom:1.5mm;margin-bottom:3mm}.titel h1{font-size:16pt}.tsub{font-size:8pt;letter-spacing:.6pt}
+.titel .logo,.titel svg.logo{height:13mm}
+.kap{font-size:13pt;padding-bottom:1mm;margin-bottom:2mm}.kn{width:7.5mm;height:7.5mm;font-size:11pt}.h3{font-size:10.5pt;margin:2.5mm 0 1mm}
+.info,.alltag{font-size:9pt}.ak{font-size:10.5pt}.ueb{padding:4mm 3mm 1mm;margin:3.5mm 0 3mm}.ueb p{line-height:1.7}.t th,.t td{padding:.8mm 1.5mm}.lnr{font-size:20pt;right:9mm}
 `;
   const VORSCHAU_CSS = '@media screen{[data-b]{cursor:pointer}[data-b]:hover{outline:1px dashed #5e81ac;outline-offset:1mm}.gewaehlt{outline:2px solid #c05a1c!important;outline-offset:1mm}.umbruch.gewaehlt{outline-width:4px}}';
 
@@ -1854,6 +1908,9 @@ body.datei-drueber::after{content:"Markdown-Datei hier ablegen";position:fixed;i
           <tr><td><code>[[Antwort]]</code></td><td>Lücke, Breite mit <code>[[Antwort|30mm]]</code></td></tr>
           <tr><td><code>1. Aufgabe …</code></td><td>in <code>[!AUFGABEN]</code>; eingerückte Zeile <code>Lösung: …</code> steht nur in der Lehrkraftfassung</td></tr>
           <tr><td><code>[[linien 3]]</code> <code>[[karo 4]]</code></td><td>Schreibplatz auf dem Blatt (eigene Zeile)</td></tr>
+          <tr><td><code>[[seite 2]]</code></td><td>Seitenzahl von Kapitel 2 („siehe S. [[seite 2]]“)</td></tr>
+          <tr><td><code>\frac{a}{b}</code></td><td>Bruch</td></tr>
+          <tr><td>Vorspann</td><td>ganz oben zwischen zwei Zeilen <code>---</code>: <code>format: a5</code>, <code>nummern: nein</code> (Kapitel ohne Nummer), <code>logo: bild.svg</code></td></tr>
           <tr><td><code>|||</code></td><td>eigene Zeile: Spaltenumbruch (zwei Spalten)</td></tr>
           <tr><td><code>---</code></td><td>Seitenumbruch</td></tr>
           <tr><td><code>![Text|60%](bild.png)</code></td><td>Bild mit Breite; Bilddatei in das Textfeld ziehen bettet sie ein</td></tr>
