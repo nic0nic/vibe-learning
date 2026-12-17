@@ -8,6 +8,8 @@
   Pixel-Editor mit Ebenen, Aufbau wie GIMP: Werkzeugkasten und Werkzeugeinstellungen links, Bild in der Mitte,
   Vorschau, Farbpalette und Ebenen rechts. Alles läuft im Browser; der aktuelle Entwurf wird im Browser gespeichert
   (localStorage pixel-doc, eigene Farben pixel-farben). Speichern als PNG (vergrößert) oder als Projekt (.pixel.json mit Ebenen).
+  Rückgängig: lineare Liste von Abbildern des ganzen Dokuments. Unveränderte Ebenen teilen sich darin dasselbe Pixel-Array
+  (e.sicherung), kopiert wird nur, was sich seit dem letzten Abbild geändert hat (e.dirty, gesetzt in auffrischen).
   Bild intern: doc.frames sind die Einzelbilder der Animation (doc.frame = gerade bearbeitet, doc.fps). Jeder Frame hat eigene
   Ebenen; doc.ebenen und doc.aktiv zeigen auf die des aktuellen Frames. doc.ebenen[0] ist die unterste Ebene, jede Ebene hat
   ein ImageData (img) und eine Leinwand (cv) zum Zeichnen. Projektformat pixel/2 (pixel/1 = ein Frame wird weiter gelesen).
@@ -406,7 +408,7 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
 (function(){
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const MAX = 256, MAXF = 100, ls = {
+const MAX = 256, ls = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }};
 
@@ -469,7 +471,11 @@ function leinwand(w, h) { const c = document.createElement('canvas'); c.width = 
 function neueEbene(name, w = doc.w, h = doc.h) {
   return {id: ++nid, name, sichtbar: true, deckkraft: 1, img: new ImageData(w, h), cv: leinwand(w, h)};
 }
-function auffrischen(e) { e.cv.width = e.img.width; e.cv.height = e.img.height; e.cv.getContext('2d').putImageData(e.img, 0, 0); e.neu = true; }
+let verZaehler = 0;
+function auffrischen(e) {   // nach jeder Änderung an den Pixeln einer Ebene
+  e.cv.width = e.img.width; e.cv.height = e.img.height; e.cv.getContext('2d').putImageData(e.img, 0, 0);
+  e.neu = true; e.dirty = true; e.ver = ++verZaehler;
+}
 const aktiv = () => doc.ebenen[doc.aktiv];
 function machDoc(w, h, frames, frame = 0, fps = 8) {   // doc.ebenen/doc.aktiv = die des aktuellen Frames
   const d = {w, h, frames, frame: Math.max(0, Math.min(frames.length - 1, frame | 0)), fps: Math.max(1, Math.min(30, Math.round(+fps) || 8))};
@@ -487,22 +493,35 @@ function neuesDokument(w, h, hg) {
 }
 
 /* ---------- Rückgängig ---------- */
+function sicherung(e) {   // unverändert → dasselbe Array wie im letzten Abbild, sonst eine neue Kopie
+  if (!e.sicherung || e.dirty) { e.sicherung = new Uint8ClampedArray(e.img.data); e.dirty = false; }
+  return e.sicherung;
+}
 function abbild() {
   return {w: doc.w, h: doc.h, frame: doc.frame, fps: doc.fps, sel: sel && {...sel},
     frames: doc.frames.map(f => ({id: f.id, aktiv: f.aktiv,
-      ebenen: f.ebenen.map(e => ({id: e.id, name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, daten: new Uint8ClampedArray(e.img.data)}))}))};
+      ebenen: f.ebenen.map(e => ({id: e.id, name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, daten: sicherung(e)}))}))};
 }
 function zurueck(a) {
+  const alt = new Map(); for (const f of doc.frames) for (const e of f.ebenen) alt.set(e.id, e);
   doc = machDoc(a.w, a.h, a.frames.map(f => ({id: f.id, aktiv: f.aktiv, ebenen: f.ebenen.map(s => {
-    const e = {id: s.id, name: s.name, sichtbar: s.sichtbar, deckkraft: s.deckkraft, img: new ImageData(new Uint8ClampedArray(s.daten), a.w, a.h), cv: leinwand(a.w, a.h)};
-    auffrischen(e); return e; })})), a.frame, a.fps);
+    let e = alt.get(s.id);
+    if (e && !e.dirty && e.sicherung === s.daten && e.img.width === a.w && e.img.height === a.h) {   // Pixel gleich: Ebene behalten
+      e.name = s.name; e.sichtbar = s.sichtbar; e.deckkraft = s.deckkraft; return e; }
+    e = {id: s.id, name: s.name, sichtbar: s.sichtbar, deckkraft: s.deckkraft, img: new ImageData(new Uint8ClampedArray(s.daten), a.w, a.h), cv: leinwand(a.w, a.h)};
+    auffrischen(e); e.sicherung = s.daten; e.dirty = false; return e; })})), a.frame, a.fps);
   sel = a.sel;
 }
-const abbildBytes = a => a.frames.reduce((s, f) => s + f.ebenen.length, 0) * a.w * a.h * 4;
-function merken() {   // höchstens 60 Schritte und etwa 200 MB (lange Animationen)
-  undo.push(abbild()); let summe = undo.reduce((s, a) => s + abbildBytes(a), 0);
-  while (undo.length > 60 || (undo.length > 1 && summe > 200e6)) summe -= abbildBytes(undo.shift());
-  redo = []; knoepfe();
+function verlaufBytes() {   // jedes Pixel-Array nur einmal zählen, auch wenn mehrere Abbilder es teilen
+  const arrays = new Set();
+  for (const a of undo.concat(redo)) for (const f of a.frames) for (const e of f.ebenen) arrays.add(e.daten);
+  let n = 0; for (const d of arrays) n += d.length; return n;
+}
+function merken() {   // höchstens 100 Schritte und etwa 200 MB
+  undo.push(abbild()); redo = [];
+  while (undo.length > 100) undo.shift();
+  while (undo.length > 1 && verlaufBytes() > 200e6) undo.shift();
+  knoepfe();
 }
 function rueck() { if (!undo.length) return; const g = doc.w + 'x' + doc.h; redo.push(abbild()); zurueck(undo.pop()); fertig(g); }
 function vor() { if (!redo.length) return; const g = doc.w + 'x' + doc.h; undo.push(abbild()); zurueck(redo.pop()); fertig(g); }
@@ -665,7 +684,8 @@ function zeichnenJetzt() {
   vg.globalAlpha = 1; $('#vsInfo').textContent = fakt > 1 ? fakt + ' ×' : '';
   let frameNeu = false;
   for (const e of doc.ebenen) if (e.neu) { e.neu = false; frameNeu = true; const t = miniaturen.get(e.id); if (t) miniatur(t, e); }
-  if (frameNeu) { const t = $('#frames li[data-i="' + doc.frame + '"] canvas'); if (t) frameMiniatur(t, doc.frames[doc.frame]); }
+  if (frameNeu) { const f = doc.frames[doc.frame], li = frameKachel.get(f.id);   // nur die Kachel des bearbeiteten Frames
+    if (li) { li.schluessel = frameSchluessel(f); frameMiniatur(li.firstChild, f); } }
   for (const li of $$('#frames li[data-i]')) li.classList.toggle('spielt', spiel !== null && +li.dataset.i === spiel % doc.frames.length);
   $('#stFrame').textContent = doc.frames.length > 1 ? 'Frame ' + ((spiel ?? doc.frame) % doc.frames.length + 1) + ' / ' + doc.frames.length : '';
   $('#stGroesse').textContent = doc.w + ' × ' + doc.h + ' px';
@@ -982,15 +1002,31 @@ function frameMiniatur(c, f) {
   g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
   g.drawImage(zusammen(1, f.ebenen), (c.width - w) / 2, (c.height - h) / 2, w, h);
 }
+const frameKachel = new Map();   // Frame-id → li, damit nur Geändertes neu gezeichnet wird
+const frameSchluessel = f => doc.w + 'x' + doc.h + '|' + f.ebenen.map(e => e.id + ':' + e.ver + ':' + e.sichtbar + ':' + e.deckkraft).join(',');
 function frameListe() {
-  const ol = $('#frames'); ol.innerHTML = '';
+  const ol = $('#frames'), noch = new Set(doc.frames.map(f => f.id));
+  for (const [id, li] of frameKachel) if (!noch.has(id)) { li.remove(); frameKachel.delete(id); }
+  let plus = ol.querySelector('.plus');
+  if (!plus) { plus = document.createElement('li'); plus.className = 'plus'; plus.textContent = '⧉'; plus.title = 'Aktuellen Frame duplizieren';
+    plus.onclick = () => befehl('frKopie'); ol.append(plus); }
   doc.frames.forEach((f, i) => {
-    const li = document.createElement('li'); li.dataset.i = i; li.draggable = true; li.className = i === doc.frame ? 'an' : '';
-    li.title = 'Frame ' + (i + 1) + ' – klicken zum Bearbeiten, ziehen zum Umsortieren';
-    li.innerHTML = '<canvas width="56" height="56"></canvas><span>' + (i + 1) + '</span>';
-    frameMiniatur(li.firstChild, f);
-    li.onclick = () => frameWaehlen(i);
-    li.addEventListener('dragstart', ev => { frameZieh = i; li.classList.add('zieht'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'frame'); });
+    let li = frameKachel.get(f.id) || neueKachel(f);
+    if (li.dataset.i !== String(i)) { li.dataset.i = i; li.querySelector('span').textContent = i + 1;
+      li.title = 'Frame ' + (i + 1) + ' – klicken zum Bearbeiten, ziehen zum Umsortieren'; }
+    li.classList.toggle('an', i === doc.frame);
+    const k = frameSchluessel(f); if (li.schluessel !== k) { li.schluessel = k; frameMiniatur(li.firstChild, f); }
+    if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || plus);
+  });
+  $('#fps').value = doc.fps; $('#zwiebel').checked = opt.zwiebel;
+  const an = ol.querySelector('li.an'); if (an) an.scrollIntoView({block: 'nearest', inline: 'nearest'});
+}
+function neueKachel(f) {
+  const li = document.createElement('li'); li.draggable = true;
+  li.innerHTML = '<canvas width="56" height="56"></canvas><span></span>'; frameKachel.set(f.id, li);
+  const i = () => +li.dataset.i;
+  li.onclick = () => frameWaehlen(i());
+  li.addEventListener('dragstart', ev => { frameZieh = i(); li.classList.add('zieht'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'frame'); });
     li.addEventListener('dragend', () => { frameZieh = -1; $$('#frames li').forEach(l => l.classList.remove('zieht', 'davor', 'danach')); });
     li.addEventListener('dragover', ev => {
       if (frameZieh < 0) return; ev.preventDefault();
@@ -999,15 +1035,10 @@ function frameListe() {
     });
     li.addEventListener('drop', ev => {
       if (frameZieh < 0) return; ev.preventDefault();
-      const r = li.getBoundingClientRect(); let ziel = ev.clientX < r.left + r.width / 2 ? i : i + 1;
+      const r = li.getBoundingClientRect(); let ziel = ev.clientX < r.left + r.width / 2 ? i() : i() + 1;
       if (ziel > frameZieh) ziel--; frameVerschieben(frameZieh, ziel);
     });
-    ol.append(li);
-  });
-  const plus = document.createElement('li'); plus.className = 'plus'; plus.textContent = '⧉'; plus.title = 'Aktuellen Frame duplizieren';
-  plus.onclick = () => befehl('frKopie'); ol.append(plus);
-  $('#fps').value = doc.fps; $('#zwiebel').checked = opt.zwiebel;
-  const an = ol.querySelector('li.an'); if (an) an.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  return li;
 }
 function frameWaehlen(i) {
   anhalten();
@@ -1026,7 +1057,6 @@ function frameKopie(f, leer) {   // gleiche Ebenen, mit oder ohne Inhalt
     if (!leer) e.img.data.set(a.img.data); auffrischen(e); return e; }), f.aktiv);
 }
 function frameEinfuegen(leer) {
-  if (doc.frames.length >= MAXF) return meldung('Höchstens ' + MAXF + ' Frames.', true);
   anhalten(); merken(); doc.frames.splice(doc.frame + 1, 0, frameKopie(doc.frames[doc.frame], leer)); doc.frame++; fertig();
   if (doc.frames.length === 2) meldung('Zweiter Frame angelegt – jetzt etwas verändern und mit ▶ abspielen.');
 }
@@ -1064,6 +1094,11 @@ function medianCut(zaehl, n) {          // zu viele Farben → n Mittelwerte
     for (const [k, c] of b) { r += (k >> 16 & 255) * c; g += (k >> 8 & 255) * c; bl += (k & 255) * c; t += c; }
     return Math.round(r / t) << 16 | Math.round(g / t) << 8 | Math.round(bl / t); });
 }
+function bytePuffer() {
+  let buf = new Uint8Array(1 << 16), n = 0;
+  return {push(...v) { if (n + v.length > buf.length) { const neu = new Uint8Array(Math.max(buf.length * 2, n + v.length)); neu.set(buf); buf = neu; }
+      for (const b of v) buf[n++] = b; }, fertig: () => buf.subarray(0, n)};
+}
 function lzw(index, minCode, out) {      // Bildpunkte als LZW-Code in 255er-Blöcken
   const clear = 1 << minCode, eoi = clear + 1, bytes = [];
   let groesse = minCode + 1, naechster = eoi + 1, tabelle = new Map(), puffer = 0, bits = 0;
@@ -1080,7 +1115,7 @@ function lzw(index, minCode, out) {      // Bildpunkte als LZW-Code in 255er-Bl�
   }
   code(p); code(eoi); if (bits > 0) bytes.push(puffer & 255);
   out.push(minCode);
-  for (let i = 0; i < bytes.length; i += 255) { const n = Math.min(255, bytes.length - i); out.push(n); for (let j = 0; j < n; j++) out.push(bytes[i + j]); }
+  for (let i = 0; i < bytes.length; i += 255) { const n = Math.min(255, bytes.length - i); out.push(n, ...bytes.slice(i, i + n)); }
   out.push(0);
 }
 function gifErzeugen(bilder, w, h, f, fps) {   // bilder: ImageData in Originalgröße, f: Vergrößerung
@@ -1098,7 +1133,7 @@ function gifErzeugen(bilder, w, h, f, fps) {   // bilder: ImageData in Originalg
     nr.set(k, j); return j; };
   const ti = palette.length, anzahl = palette.length + (durchsichtig ? 1 : 0);
   let bits = 1; while ((1 << bits) < anzahl) bits++;
-  const W = w * f, H = h * f, out = [], wort = v => out.push(v & 255, v >> 8 & 255);
+  const W = w * f, H = h * f, out = bytePuffer(), wort = v => out.push(v & 255, v >> 8 & 255);
   for (const c of 'GIF89a') out.push(c.charCodeAt(0));
   wort(W); wort(H); out.push(0x80 | (bits - 1) << 4 | (bits - 1), 0, 0);
   for (let i = 0; i < 1 << bits; i++) { const k = palette[i] ?? 0; out.push(k >> 16 & 255, k >> 8 & 255, k & 255); }
@@ -1114,7 +1149,7 @@ function gifErzeugen(bilder, w, h, f, fps) {   // bilder: ImageData in Originalg
     lzw(index, Math.max(2, bits), out);
   }
   out.push(0x3b);
-  return new Blob([new Uint8Array(out)], {type: 'image/gif'});
+  return new Blob([out.fertig()], {type: 'image/gif'});
 }
 async function gifDialog() {
   anhalten();
@@ -1122,7 +1157,7 @@ async function gifDialog() {
   const zeig = () => { const f = +$('#gifFaktor').value; $('#gifInfo').textContent = '→ ' + doc.w * f + ' × ' + doc.h * f + ' Pixel'; };
   if (!await dialog('#dlgGif', () => {
     const s = $('#gifFaktor'), alt = +s.value || 0; s.innerHTML = '';
-    for (const f of [1, 2, 4, 8, 10, 16, 20, 32]) if (doc.w * f <= 1024 && doc.h * f <= 1024 && doc.w * doc.h * f * f * n <= 40e6) s.append(new Option('× ' + f, f));
+    for (const f of [1, 2, 4, 8, 10, 16, 20, 32]) if (f === 1 || doc.w * f <= 1024 && doc.h * f <= 1024 && doc.w * doc.h * f * f * n <= 40e6) s.append(new Option('× ' + f, f));
     s.value = alt && [...s.options].some(o => +o.value === alt) ? alt : [...s.options].reverse().find(o => doc.w * o.value <= 512 && doc.h * o.value <= 512)?.value || 1;
     s.onchange = zeig; zeig();
     $('#gifText').textContent = n > 1 ? n + ' Frames mit ' + doc.fps + ' fps: ein Durchlauf dauert ' + (n / doc.fps).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' s, danach beginnt die Animation von vorn.'
@@ -1211,7 +1246,7 @@ async function gifFrames(datei) {   // Einzelbilder eines animierten GIFs (Image
   if (!/gif$/i.test(datei.type) || !('ImageDecoder' in window)) return null;
   try {
     const dec = new ImageDecoder({data: await datei.arrayBuffer(), type: 'image/gif'});
-    await dec.tracks.ready; const n = Math.min(MAXF, dec.tracks.selectedTrack.frameCount);
+    await dec.tracks.ready; const n = dec.tracks.selectedTrack.frameCount;
     if (n < 2) { dec.close(); return null; }
     const bilder = []; let dauer = 0;
     for (let i = 0; i < n; i++) {
@@ -1265,7 +1300,7 @@ async function projektLaden(p, ohneUndo) {
   if (!liste || !liste.length || !liste.every(f => f && Array.isArray(f.ebenen) && f.ebenen.length)) throw new Error('kein Projekt');
   const w = Math.min(MAX, Math.max(1, p.breite | 0)), h = Math.min(MAX, Math.max(1, p.hoehe | 0));
   const frames = [];
-  for (const f of liste.slice(0, MAXF)) {
+  for (const f of liste) {
     const ebenen = [];
     for (const s of f.ebenen.slice(0, 30)) {
       const e = {id: ++nid, name: String(s.name || 'Ebene').slice(0, 40), sichtbar: s.sichtbar !== false,
