@@ -10,7 +10,7 @@
       zeilen   Sterne für kurze Programme: höchstens a Zeilen ★★★, höchstens b ★★☆, sonst ★☆☆ (leere und Kommentarzeilen zählen nicht)
                Highscore (Punkte) und beste Sterne werden getrennt gespeichert.
       fest     so viele Zeilen am Anfang sind gesperrt (der graue Rahmen)
-    jammer: {treffer, schreck, spruch, sturz, heult, feierabend: [Texte]}   Was der Azubi sagt, reihum
+    jammer: {treffer, schreck, spruch, sturz, heult, feierabend, puff, stein: [Texte]}   Was der Azubi sagt, reihum
   Gespeichert werden je Stockwerk Code, Name des Geistes, Highscore und gesammelte Boni (Schlüssel pynacht-…).
   Versteckter Testmodus: Mit #duell an der Adresse steuert man den Azubi selbst (Pfeiltasten, Leertaste saugt). Zählt nicht.
   window.NACHT: Zugriff für Tests.
@@ -132,8 +132,12 @@
       if (typ === 'heult') NachtTon.spiele('heul');
       if (typ === 'ende' && d.wer === 'eingesaugt') NachtTon.spiele('schluerf');
       if (typ === 'sagt') blase(d.wert, 2400);
-      if (typ === 'treffer' && d.herzen) jammere('treffer');
-      if (typ === 'schreck') jammere('schreck');
+      if (typ === 'ansage' && d.typ === 'child') NachtTon.spiele('klingel');
+      if (typ === 'puff') NachtTon.spiele('puff');
+      if (typ === 'steine') NachtTon.spiele('klacker');
+      if (typ === 'auftauchen') jammere('puff', 2400);
+      if (typ === 'treffer' && d.herzen) jammere(d.typ === 'brick' ? 'stein' : 'treffer');
+      if (typ === 'schreck' && W.art !== 'kinder') jammere('schreck');
       if (typ === 'gekraenkt') jammere('spruch');
       if (typ === 'sturz') jammere('sturz');
       if (typ === 'heult') jammere('heult', 3200);
@@ -284,7 +288,7 @@
         while (rest >= NachtWelt.SCHRITT) { rest -= NachtWelt.SCHRITT; if (W.wartet) { rest = 0; break; } W.tick(W.art === 'mensch' ? eingabe() : null); }
       }
       if (schicht) NachtTon.sauger(W.g.gesaugt ? 1 : 0);
-      B.zeige(W, dt, {felder: L && L.befehle.includes('throw')});
+      B.zeige(W, dt, {felder: L && L.befehle.some(n => NachtWelt.FELDZUG.includes(n))});
       const h = `${W.uhr()}|${W.p.herzen}|${Math.ceil(W.g.leben)}|${Math.ceil(W.p.nerven)}|${W.punkte}`;
       if (h !== hudAlt) {
         hudAlt = h; $('#hUhr').textContent = W.uhr(); $('#hPunkte').textContent = zahl(W.punkte); $('#hHerzen').innerHTML = '♥'.repeat(W.p.herzen) + `<i>${'♥'.repeat(NachtWelt.HERZEN - W.p.herzen)}</i>`;

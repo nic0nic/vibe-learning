@@ -108,6 +108,7 @@
       kasten(c, 0, 0, b, h, 8, '#39566b', '#22384a'); re(c, '#9fe4ee', 4, 13, 26, 40); for (let z = 0; z < 4; z++) for (let s = 0; s < 4; s++) re(c, ['#c94f4f', '#e0a33c', '#4b9b62', '#7a5fa8'][(z + s) % 4], 6 + s * 6, 16 + z * 9, 4, 6);
       re(c, '#0f1b24', 32, 16, 7, 14); re(c, '#0f1b24', 6, 58, 24, 8);
     }},
+    bausteinkiste: {b: 40, h: 28, mal(c, b, h) { kasten(c, 0, 8, b, h - 8, 4, '#3d6fb0', '#2a4f82'); re(c, '#e9e2d0', 6, 14, b - 12, 7); c.fillStyle = '#2a4f82'; c.font = 'bold 7px sans-serif'; c.fillText('BAU', 12, 20); [['#d8342c', 4, 3], ['#f2c230', 14, 1], ['#3aa05a', 24, 4], ['#2e6fd8', 30, 2]].forEach(([f, x, y]) => { re(c, f, x, y, 9, 6); re(c, f, x + 1, y - 2, 2, 2); re(c, f, x + 5, y - 2, 2, 2); }); }},
     dreirad: {b: 34, h: 30, mal(c, b, h) { ell(c, '#16110f', 25, 21, 8, 8); ell(c, '#777', 25, 21, 5, 5); ell(c, '#16110f', 7, 24, 5, 5); linie(c, '#b3312c', 3, [[7, 22], [18, 14], [25, 21]]); linie(c, '#d8d2c4', 2, [[25, 20], [22, 5], [16, 4]]); linie(c, '#d8d2c4', 2, [[22, 5], [28, 4]]); re(c, '#222', 9, 12, 9, 3); }},
     servierwagen: {b: 46, h: 44, mal(c, b, h) { kasten(c, 2, 8, b - 4, 12, 9, '#ded6c4', '#b9ae97'); re(c, '#8c8270', 4, 20, 2, 18); re(c, '#8c8270', b - 6, 20, 2, 18); re(c, '#a89d88', 4, 32, b - 8, 3); ell(c, '#111', 6, h - 4, 3, 3); ell(c, '#111', b - 6, h - 4, 3, 3); c.fillStyle = '#c9ced2'; c.beginPath(); c.arc(17, 12, 9, Math.PI, 0); c.fill(); ell(c, '#eef2f4', 17, 2, 2, 2); re(c, '#6e1b26', 32, 0, 5, 13); re(c, '#2a4a35', 33, -4, 3, 6); }},
     lampe: {b: 22, h: 30, mal(c, b, h) { re(c, '#b98a3a', 10, 12, 2, 14); ell(c, '#8a6527', 11, 27, 6, 2.5); form(c, '#f2d48c', [[6, 0], [16, 0], [21, 14], [1, 14]]); }},
@@ -150,6 +151,10 @@
       fenster: [[463, 148]], augen: [[274, 78]], nummern: [[165, '234'], [243, '235'], [371, '236'], [537, '238']]
     }
   };
+  RAEUME.kinderflur = Object.assign({}, RAEUME.flur, {
+    dinge: [['automat', 588, 88, 1], ['heizung', 440, 128], ['bausteinkiste', 126, 150, 1]],
+    vorne: [['servierwagen', 130, 338, 1], ['palme', 594, 318, 1]]
+  });
   const raeume = {};
   function male(name) {
     if (raeume[name]) return raeume[name];
@@ -234,6 +239,26 @@
     if (pose === 'liegt') for (let i = 0; i < 3; i++) { const w = t * 5 + i * 2.1; c.fillStyle = '#ffd75e'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('★', p.x + (p.x >= 380 ? 20 : -20) + Math.cos(w) * 11, p.y - 18 + Math.sin(w) * 4); }
     return {x: p.x + bx * 27, y: p.y - 18 + by * 18 - hoch};     // Spitze der Düse
   }
+  // Kind auf dem Dreirad (Platzhalter): blaues Kleid, Pony, klingelt. r: 1 fährt nach rechts, -1 nach links
+  function maleKind(c, x, y, t, r, alpha, faehrt) {
+    c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(r * 1.4, 1.4);
+    const tritt = faehrt ? t * 18 : 0, w = Math.sin(tritt) * 2;
+    ell(c, 'rgba(0,0,0,.35)', 0, 1, 16, 4);
+    ell(c, '#16110f', 10, -8, 8, 8); ell(c, '#9a9a9a', 10, -8, 2, 2); linie(c, '#6d6d6d', 1, [[10 + Math.cos(tritt) * 7, -8 + Math.sin(tritt) * 7], [10 - Math.cos(tritt) * 7, -8 - Math.sin(tritt) * 7]]);
+    ell(c, '#16110f', -10, -4, 4.5, 4.5); linie(c, '#b3312c', 3.5, [[-11, -6], [8, -10]]); linie(c, '#b3312c', 3, [[9, -9], [7, -22]]); linie(c, '#d9d9d9', 2.4, [[3, -23], [10, -23]]);
+    re(c, '#2b1d16', -6, -14, 9, 3);                                                     // Sattel
+    linie(c, '#f4f0e8', 2.6, [[-1, -17], [6 + w, -11], [10 + Math.cos(tritt) * 3, -8 + Math.sin(tritt) * 3]]);   // Beine, weiße Strümpfe
+    form(c, '#8fb3e0', [[-6, -15], [5, -15], [3, -31], [-4, -31]]); re(c, '#f4f0e8', -3, -31, 6, 2.4);              // Kleid mit Kragen
+    linie(c, '#e8c9b0', 2.2, [[1, -28], [7, -24], [8, -23]]);                              // Arm zum Lenker
+    ell(c, '#efd6c0', 0, -37, 6, 6.4); form(c, '#7a4b25', [[-6.5, -36], [-6, -42], [0, -44.5], [6, -42], [6.5, -36], [5, -39], [-5, -39]]);   // Pony
+    re(c, '#7a4b25', -6.5, -38, 2, 7); ell(c, '#2a1a14', 2.4, -36.5, .8, 1); ell(c, '#2a1a14', 4.8, -36.5, .8, 1); linie(c, '#9a4a48', .8, [[2.6, -33.4], [4.6, -33.4]]);
+    c.restore();
+  }
+  const STEINE = [[-12, -3, '#d8342c'], [4, -6, '#f2c230'], [-3, 4, '#2e6fd8'], [12, 3, '#3aa05a'], [-15, 6, '#f2c230'], [7, 9, '#d8342c'], [17, -4, '#e9e2d0']];
+  function maleSteine(c, q, z) {
+    STEINE.forEach(([dx, dy, f], i) => { const h = z ? z * (1 + i * .18) : 0, x = q.x + dx, y = q.y + dy * .7 - h; if (z) ell(c, 'rgba(0,0,0,.3)', x + 3, q.y + dy * .7 + 2, 4, 1.6); re(c, 'rgba(0,0,0,.35)', x - 3, y + 1, 9, 3); re(c, f, x - 4, y - 3, 8, 5); re(c, 'rgba(255,255,255,.35)', x - 4, y - 3, 8, 1); re(c, f, x - 3, y - 5, 2, 2); re(c, f, x + 1, y - 5, 2, 2); });
+  }
+
   // laune: ruhig, luft (holt aus), schlag, pause, schlaf; zug = Düse, in die er gezogen wird
   function maleGeist(c, g, t, laune, zug, auf, alpha, bart) {
     const atem = Math.sin(t * 2) * 2, schlaff = laune === 'pause' ? .88 : laune === 'schlaf' ? .8 : 1, luft = laune === 'luft' ? 1 + auf * .16 : laune === 'schlag' ? .9 : 1;
@@ -346,12 +371,12 @@ void main(){
     try { post = filter(canvas, buehne, klein); } catch (e) { console.warn('Nachtschicht ohne Filter:', e.message); }
     const c2 = post ? null : canvas.getContext('2d');
     const B = {ruhig: false, blut: true, frei: null, mitFilter: !!post};
-    let flecken = [], raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, guete = 1, langsam = 0, gutAus = false;
+    let fahrten = [], flecken = [], raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, guete = 1, langsam = 0, gutAus = false;
     const kam = {x: 380, y: 222, s: 0, fx: 0, fy: 0};
     const staub = Array.from({length: 46}, () => ({x: R.x + Math.random() * R.w, y: R.y + 30 + Math.random() * 270, p: Math.random() * 9, v: .4 + Math.random()}));
 
     B.raum = n => { raum = n; };
-    B.neuerKampf = () => { teile = []; flecken = []; worte = []; wellen = []; bart = 0; treffer = wackel = ruck = schlagT = 0; };
+    B.neuerKampf = () => { teile = []; flecken = []; fahrten = []; worte = []; wellen = []; bart = 0; treffer = wackel = ruck = schlagT = 0; };
     B.ort = (x, y) => { const f = canvas.clientWidth / canvas.width; return {x: ((x - kam.x) * kam.s + kam.fx) * f, y: ((y - kam.y) * kam.s + kam.fy) * f}; };
     B.wort = (text, x, y, farbe = '#ffe3a0', gross = 1) => worte.push({text, x, y, farbe, gross, t: 0, dreh: (Math.random() - .5) * .25});
     const wirf = (n, f) => { for (let i = 0; i < n; i++) teile.push(Object.assign({t: 0, leben: .5 + Math.random() * .6, z: 0, vz: 0, g: 0, r: 1.5}, f(i, n))); };
@@ -364,6 +389,7 @@ void main(){
         if (d.typ === 'stomp') { wellen.push({x: M.x, y: M.y, r: 6, v: 330, bis: NachtWelt.NAH + 22, k: 9}); wackel = 5; ruck = 1; B.wort('WUMMS', M.x, M.y - 92, '#ffc46b', 1.5); wirf(40, i => { const w = i / 40 * TAU, r = NachtWelt.NAH * (.8 + Math.random() * .25); return {x: M.x + Math.cos(w) * r, y: M.y + Math.sin(w) * r * .75, vx: Math.cos(w) * 40, vy: Math.sin(w) * 28, vz: 40 + Math.random() * 50, g: 190, r: 2.6, farbe: '190,150,120'}; }); }
         if (d.typ === 'sweep') { wellen.push({x: M.x, y: M.y, r: 280, v: -520, bis: NachtWelt.NAH, k: 8}); wackel = 2.5; B.wort('WUUUSCH', M.x, M.y - 98, '#9ff5e2', 1.3); wirf(70, () => { const w = Math.random() * TAU, r = 100 + Math.random() * 130; return {x: M.x + Math.cos(w) * r, y: klemme(M.y + Math.sin(w) * r * .75, BODEN, UNTEN), vx: -Math.sin(w) * 230, vy: Math.cos(w) * 120, vz: 25, g: 40, r: 1.8, farbe: '170,235,220'}; }); }
         if (d.typ === 'throw') { const f = NachtWelt.feldRechteck(d.wert), x = f.x + f.w / 2, y = f.y + f.h / 2; wellen.push({x, y, r: 3, v: 260, bis: 70, k: 7}); wackel = 4; ruck = .7; if (d.treffer) B.wort('KLONK', x, y - 34, '#ffc46b', 1.3); wirf(22, () => ({x, y, vx: (Math.random() - .5) * 190, vy: (Math.random() - .5) * 110, vz: 70 + Math.random() * 70, g: 260, r: 3, farbe: ['232,227,214', '168,36,45', '91,134,160'][Math.floor(Math.random() * 3)], leben: 1.1})); if (!d.treffer) B.wort('RUMMS', x, y - 34, '#d8c9a8', .9); }
+        if (d.typ === 'child') { fahrten.push({feld: d.wert, t: 0}); const f = NachtWelt.feldRechteck(d.wert); B.wort(d.treffer ? 'KLINGKLING!' : 'HIHI', f.x + f.w / 2, f.y + f.h + 34, '#bcd6ff', d.treffer ? 1 : .9); if (d.treffer) wackel = 3; }
         if (d.typ === 'boo') { wellen.push({x: M.x, y: M.y - 30, r: 10, v: 620, bis: 320, k: 6}); wackel = 3; ruck = 1.8; B.wort('BUUUH!', M.x, M.y - 96, '#d9b8ff', 1.7); }
       }
       if (typ === 'treffer') {
@@ -372,6 +398,11 @@ void main(){
       }
       if (typ === 'schreck') wirf(d.stark ? 10 : 4, () => ({x: d.x, y: d.y - 36, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 30, vz: 50 + Math.random() * 50, g: 170, r: 1.6, farbe: '170,220,255'}));
       if (typ === 'sturz') { wackel = 3; B.wort('HOPPLA', d.x, d.y - 46, '#ffe3a0', 1.1); blute(d.x, d.y, 4); wirf(10, () => ({x: d.x, y: d.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 60, vz: 60, g: 220, r: 2.4, farbe: '200,170,130'})); }
+      const rauch = (x, y, n) => wirf(n, () => ({x: x + (Math.random() - .5) * 26, y: y - Math.random() * 40, vx: (Math.random() - .5) * 60, vy: -10, vz: 30 + Math.random() * 30, g: 0, r: 4 + Math.random() * 4, farbe: '200,195,210', leben: .6 + Math.random() * .4}));
+      if (typ === 'puff') { rauch(d.x, d.y, 22); B.wort('PUFF', d.x, d.y - 58, '#e8e4f0', 1.3); }
+      if (typ === 'auftauchen') { rauch(d.x, d.y, 14); B.wort('?', d.x + 14, d.y - 54, '#ffe3a0', 1.4); }
+      if (typ === 'steine') B.wort('KLACKER', d.x, d.y - 40, '#f2c230', .8);
+      if (typ === 'treffer' && d.typ === 'brick') B.wort('AUTSCH!', d.x, d.y - 76, '#f2c230', 1.2);
       if (typ === 'punkte') B.wort('+' + d.n, d.x + 34, d.y - 40, '#ffd75e', .75);
       if (typ === 'schlaf') B.wort('ZZZ', M.x + 34, M.y - 80, '#c9b8f0', 1);
       if (typ === 'ende' && d.wer === 'eingesaugt') { B.wort('SCHLÜRF', M.x, M.y - 92, '#9ff5e2', 1.7); }
@@ -436,18 +467,20 @@ void main(){
       if (o.felder) felder(1);
       flecken.forEach(([x, y, g0]) => ell(c, 'rgba(120,12,22,.85)', x, y, g0 * 1.5, g0));
       (W.koffer || []).forEach(k => { ell(c, 'rgba(0,0,0,.4)', k.x, k.y + 9, 17, 5); setz(c, 'koffer', k.x - 15, k.y - 13); });
+      (W.steine || []).forEach(q => maleSteine(c, q, Math.max(0, .35 - (W.t - q.t)) / .35 * 70));
       zonen(W, .95);
       // Schatten
       // nach der Schicht geht der Azubi zur Tür hinaus, wenn er noch kann
-      const geht = ende && ende.gut && eT > .9, weg = geht ? (eT - .9) * 75 : 0, P = geht ? Object.assign({}, p, {y: p.y + weg * .8, x: p.x + (380 - p.x) * Math.min(1, (eT - .9) * .8), vx: 0, vy: 90, weg: p.weg + weg, blick: Math.PI / 2}) : p;
+      const geht = ende && ende.gut && eT > .9, raus = geht ? (eT - .9) * 75 : 0, P = geht ? Object.assign({}, p, {y: p.y + raus * .8, x: p.x + (380 - p.x) * Math.min(1, (eT - .9) * .8), vx: 0, vy: 90, weg: p.weg + raus, blick: Math.PI / 2}) : p;
+      const weg = !geht && !ende && p.unten && p.unten.art === 'weg';
       const pose = geht ? 'steht' : ende && ende.wer === 'tot' ? 'liegt' : p.unten ? p.unten.art : 'steht';
       const drin = ende && ende.wer === 'eingesaugt' ? klemme(eT / .9, 0, 1) : 0, fort = ende && ende.gut ? klemme(eT / 2.2, 0, 1) : 0;
-      ell(c, `rgba(0,0,0,${.4 * (1 - drin) * (1 - fort)})`, g.x, g.y + 5, 30 - drin * 26, 11 - drin * 9); if (P.y < UNTEN + 10) { ell(c, 'rgba(0,0,0,.42)', P.x, P.y, 11, 4.5); ell(c, 'rgba(0,0,0,.2)', P.x + (P.x - 380) * .05, P.y + 4, 13, 6); }
+      ell(c, `rgba(0,0,0,${.4 * (1 - drin) * (1 - fort)})`, g.x, g.y + 5, 30 - drin * 26, 11 - drin * 9); if (P.y < UNTEN + 10 && !weg) { ell(c, 'rgba(0,0,0,.42)', P.x, P.y, 11, 4.5); ell(c, 'rgba(0,0,0,.2)', P.x + (P.x - 380) * .05, P.y + 4, 13, 6); }
       // Koffer im Flug
       const koffer = a && a.typ === 'throw' && !a.geschlagen ? (() => { const f = NachtWelt.feldRechteck(a.wert), k = a.ansage, x = g.x + (f.x + f.w / 2 - g.x) * k, y = g.y + (f.y + f.h / 2 - g.y) * k; ell(c, `rgba(0,0,0,${.15 + .3 * k})`, x, y, 8 + 10 * k, 4 + 4 * k); return {x, y, z: 50 * (1 - k) + Math.sin(k * Math.PI) * 78, k}; })() : null;
       // Figuren nach Tiefe
       let duese = null;
-      const portier = () => { if (P.y > UNTEN + 46) return; c.save(); if (geht) { c.beginPath(); c.rect(0, 0, BW, UNTEN + 2); c.clip(); } duese = maleAzubi(c, P, zeit, p.herzen, p.nerven, pose, B.blut); c.restore();
+      const portier = () => { if (P.y > UNTEN + 46 || weg) return; c.save(); if (geht) { c.beginPath(); c.rect(0, 0, BW, UNTEN + 2); c.clip(); } duese = maleAzubi(c, P, zeit, p.herzen, p.nerven, pose, B.blut); c.restore();
         if (pose === 'heult' && Math.random() < dt * 26) { const k = Math.random() < .5 ? -1 : 1; wirf(1, () => ({x: P.x + k * 5, y: P.y, z: 22, vx: k * (25 + Math.random() * 25), vy: 8, vz: 45, g: 190, r: 1.4, farbe: '150,210,255', leben: .6})); } };
       const geist = () => {
         if (drin >= 1 || fort >= 1) return;
@@ -457,6 +490,10 @@ void main(){
       };
       if (P.y < g.y) { portier(); geist(); } else { geist(); portier(); }
       if (ende && ende.wer === 'tot' && eT > .5) { const k = klemme((eT - .5) / 1.6, 0, 1); c.save(); c.translate(p.x + Math.sin(zeit * 2) * 4, p.y - 8 - k * 46); c.scale(.42, .42); maleGeist(c, {x: 0, y: 0, blickX: 0, blickY: 0}, zeit, 'ruhig', null, 0, k * .9, false); c.fillStyle = '#a8242d'; c.beginPath(); c.roundRect(-13, -98, 26, 17, 4); c.fill(); re(c, '#e0b04c', -13, -85, 26, 4); c.restore(); }
+      // Kind: erst schemenhaft am Feldrand, dann fährt es quer durchs Feld und ist wieder weg
+      if (a && a.typ === 'child' && !a.geschlagen) { const f = NachtWelt.feldRechteck(a.wert), r = f.x + f.w / 2 < 380 ? 1 : -1; maleKind(c, r > 0 ? f.x + 8 : f.x + f.w - 8, f.y + f.h / 2 + 8, zeit, r, .2 + a.ansage * .75 * (.85 + .15 * Math.sin(zeit * 9)), false); }
+      fahrten = fahrten.filter(q => (q.t += dt) < .75);
+      fahrten.forEach(q => { const f = NachtWelt.feldRechteck(q.feld), r = f.x + f.w / 2 < 380 ? 1 : -1, k = q.t / .75, x0 = r > 0 ? f.x + 8 : f.x + f.w - 8; maleKind(c, x0 + r * (f.w + 30) * k, f.y + f.h / 2 + 8, zeit, r, klemme((1 - k) * 3, 0, .9), true); });
       if (koffer) { c.save(); c.translate(koffer.x, koffer.y - koffer.z); c.rotate(koffer.k * 9); c.drawImage(T('koffer'), -15, -12, 30, 24); c.restore(); }
       // Teilchen
       if (g.gesaugt && duese) { wirf(2, () => ({x: g.x + (Math.random() - .5) * 40, y: g.y - 14 - Math.random() * 44, zu: 1, leben: .35, r: 2, farbe: GLUT})); }

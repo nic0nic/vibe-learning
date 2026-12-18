@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const MAX_ZEILEN = 4000;                            // Zeilen ohne einen einzigen Zug
-  const ZUEGE = ['stomp', 'sweep', 'throw', 'boo', 'rest', 'say'], FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life'];
+  const ZUEGE = ['stomp', 'sweep', 'throw', 'child', 'brick', 'boo', 'rest', 'say'], FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life'];
   const ALLE = ZUEGE.concat(FUEHLER);
 
   const intern = n => n === 'throw' ? 'throw_$rw$' : n;   // in JavaScript reserviert, Skulpt hängt das intern an
@@ -81,8 +81,8 @@
           return new Sk.builtin.int_(wert);
         }
         let wert = null;
-        if (n === 'throw') {
-          if (a.length !== 1 || typeof a[0] !== 'number' || !Number.isInteger(a[0]) || a[0] < 1 || a[0] > 9) throw klage('throw() braucht ein Feld von 1 bis 9, zum Beispiel throw(5).');
+        if (n === 'throw' || n === 'child' || n === 'brick') {
+          if (a.length !== 1 || typeof a[0] !== 'number' || !Number.isInteger(a[0]) || a[0] < 1 || a[0] > 9) throw klage(`${n}() braucht ein Feld von 1 bis 9, zum Beispiel ${n}(5).` + (a.length === 1 && typeof a[0] === 'number' ? ` Hier kam ${a[0]} heraus.` : ''));
           wert = a[0];
         } else if (n === 'say') {
           if (a.length !== 1) throw klage('say() braucht genau einen Text, zum Beispiel say("Buh!").');
