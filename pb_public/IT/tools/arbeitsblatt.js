@@ -1005,16 +1005,18 @@
         const at = e.querySelector(':scope > .at');
         if (loesung && at && at.textContent.trim()) n = Math.max(n, Math.ceil(at.getBoundingClientRect().height / mm / A.P - 0.05));
         const H = n * A.P;
-        e.style.setProperty('height', H + 'mm', 'important');
+        // Kästchen: Randlinien um o nach innen, sonst schneidet der Seitenclip (.pc, auf ganze Pixel gerundet) sie halb oder ganz ab
+        const o = karo ? 0.3 : 0;
+        e.style.setProperty('height', (H + 2 * o) + 'mm', 'important');
         e.style.setProperty('min-height', '0', 'important');
         let W = breite(e), d = '';
         if (karo) {
-          W = Math.max(1, Math.floor(W / A.P + 0.02)) * A.P;
-          e.style.setProperty('width', W + 'mm', 'important');
-          for (let y = 0; y <= H + 0.01; y += A.P) d += `M0 ${r2(y)}H${r2(W)}`;
-          for (let x = 0; x <= W + 0.01; x += A.P) d += `M${r2(x)} 0V${r2(H)}`;
+          W = Math.max(1, Math.floor((W - 2 * o) / A.P + 0.02)) * A.P;
+          e.style.setProperty('width', (W + 2 * o) + 'mm', 'important');
+          for (let y = 0; y <= H + 0.01; y += A.P) d += `M${o} ${r2(y + o)}H${r2(W + o)}`;
+          for (let x = 0; x <= W + 0.01; x += A.P) d += `M${r2(x + o)} ${o}V${r2(H + o)}`;
         } else for (let y = A.P - A.O; y <= H + 0.01; y += A.P) d += `M0 ${r2(y)}H${r2(W)}`;
-        zeichne(e, W, H, d, A);
+        zeichne(e, W + 2 * o, H + 2 * o, d, A);
       });
       // Schreibzeilen in Tabellen: Zeilenhöhe = ganze 6-mm-Zeilen, gemessen am höchsten Inhalt der Tabellenzeile
       root.querySelectorAll('tr').forEach(tr => {
@@ -1234,7 +1236,7 @@ table{border-collapse:collapse}
 /* Antworten */
 .a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
 .ab{position:relative;margin-top:0;line-height:7.5mm}
-.karo{position:relative;margin-top:1.5mm;line-height:5mm;padding-left:1mm}
+.karo{position:relative;margin-top:1.5mm;line-height:5mm;padding:.3mm 0 0 1.3mm}
 .at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
 .s .a,.s .at{color:transparent}
 .s .a{min-width:14mm}
@@ -1257,7 +1259,7 @@ table{border-collapse:collapse}
 .matrix{width:100%;border-collapse:collapse;margin:1mm 0 2mm}.matrix th,.matrix td{border:1.2pt solid #000;padding:2mm;vertical-align:top;line-height:1.7;text-align:left}
 .matrix tr:first-child th{background:#e6e6e6;width:42%}.matrix tr:first-child th:first-child{width:16%;background:#fff;border-top-color:#fff;border-left-color:#fff}
 .matrix th small,.matrix td small{display:block;font-weight:normal;font-style:italic;font-size:8.5pt;line-height:1.3}.matrix tr th:first-child{background:#e6e6e6}
-.matrix td.grau{background:repeating-linear-gradient(135deg,#fff 0 5px,#ddd 5px 6px);text-align:center;vertical-align:middle}
+.matrix td.grau{background:#e8e8e8;text-align:center;vertical-align:middle}
 .vnt{margin:2mm 0 1mm}
 .block{border:2pt solid #000;padding:2mm 3mm;margin-bottom:2mm;font-size:10pt;background:#f0f0f0}
 .lt{margin:.5mm 0 1mm;line-height:1.4}
@@ -1265,11 +1267,11 @@ table{border-collapse:collapse}
 .task{margin-bottom:2.2mm}
 svg.lin{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.ab>.at,.karo>.at,.zl>*{position:relative}
 .ab>.at{top:.6mm}.ab>.at *{margin-top:0!important;margin-bottom:0!important}.ab>.at :is(p,li,div){line-height:inherit}
-.task>:has(+.ab),.task>:has(+.karo),.info>:has(+.ab),.info>:has(+.karo){margin-bottom:0}
+:has(+.ab),:has(+.karo){margin-bottom:0!important}:is(ul,ol):has(+.ab)>li:last-child,:is(ul,ol):has(+.karo)>li:last-child{margin-bottom:0}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
 td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}td .a.inzeile,th .a.inzeile{border-bottom:.8pt solid #000!important;min-width:12mm!important;padding:0 1mm}
 .t td:has(.a){height:7mm}
-.zl{position:relative;min-height:12mm;line-height:6mm;font-size:9pt}.zl .a{line-height:6mm;font-size:9pt;position:relative;top:.5mm}td:has(>.zl){padding-bottom:0}
+.zl{position:relative;min-height:12mm;line-height:6mm;font-size:9pt}.zl .a{line-height:6mm;font-size:9pt;position:relative;top:1.1mm}td:has(>.zl){padding-bottom:0!important}
 .ut3 td{height:auto}
 .zl small{display:block!important;line-height:6mm!important;margin:0!important;font-size:8.5pt}
 .lsheet svg.lin{display:none}
