@@ -1,8 +1,8 @@
-# Skin „Klassik AB“ (Klassik Arbeitsblatt)
+# Skin „Klassik“
 
 Arbeitsblätter im Stil der bekannten BwR-Blätter rund um das Modellunternehmen AK-Bikes: gerahmte Seite, grauer Namensbalken, Titel in schmaler Plakatschrift, Fließtext wie Arial im Blocksatz. Für BwR und alle, die diesen vertrauten Look wollen.
 
-**Verwenden:** `skin: klassik_ab` im Vorspann, `blatt.js … --skin klassik_ab` oder auf der Webseite „Markdown → Arbeitsblatt“ in der Auswahl oben.
+**Verwenden:** `skin: klassik` im Vorspann, `blatt.js … --skin klassik` oder auf der Webseite „Markdown → Arbeitsblatt“ in der Auswahl oben.
 
 ## Umgesetzt
 

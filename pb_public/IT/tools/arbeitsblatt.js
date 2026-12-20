@@ -13,7 +13,7 @@
  * Markdown:
  *   Vorspann     ---\nfach: BwR 9 · Finanzierung\nfuss: Fußzeile\nkopf: nein\n---   (alles optional)
  *                dazu format: a5 (statt A4), nummern: nein (Kapitel ohne Nummer), logo: bild.svg (rechts neben dem Titel),
- *                skin: lehrbuch|klar|freundlich|technik|klassik_ab (aus arbeitsblatt-skins.js, ohne Angabe Standard); blatt.js nimmt
+ *                skin: lehrbuch|klar|freundlich|technik|klassik (aus arbeitsblatt-skins.js, ohne Angabe Standard); blatt.js nimmt
  *                auch einen Ordner mit skin.css. Skins ändern nur CSS (Linienfarbe über --linie usw., Abstände fest).
  *   # Titel      Kopfzeile Name/Klasse/Datum + Überschrift      ## Kapitel (nummeriert)      ### Zwischenüberschrift
  *   ---          Seitenumbruch          normaler Text → Info-Block (Linie links)
@@ -1368,7 +1368,7 @@ body{font-size:9.6pt}.page{width:148mm;height:210mm;padding:8mm 9mm 11mm}
 
   /* Skins (arbeitsblatt-skins.js, erzeugt aus IT/tools/skins/): „skin: klar“ im Vorspann. Ohne Angabe oder „standard“: Grundlayout. */
   const skinListe = () => (typeof window !== 'undefined' && window.ArbeitsblattSkins) || {};
-  /* „Klassik AB“, „klassik-ab“, „Klassik Arbeitsblatt“ → klassik_ab (Id oder ein Name aus „auch“) */
+  /* „Klar“, „ Lehrbuch “ → klar, lehrbuch; sonst ein Zusatzname aus „auch“ (Skin „Name“ (auch: …) in skin.css) */
   const skinName = doc => {
     const n = String(((doc && doc.meta) || {}).skin || '').trim().toLowerCase().replace(/[\s-]+/g, '_'), l = skinListe();
     return l[n] ? n : Object.keys(l).find(k => (l[k].auch || []).includes(n)) || n;

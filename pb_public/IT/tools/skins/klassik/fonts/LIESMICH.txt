@@ -1,4 +1,4 @@
-Schriften im Skin „Klassik AB“ (alle unter der SIL Open Font License 1.1)
+Schriften im Skin „Klassik“ (alle unter der SIL Open Font License 1.1)
 
 ABSans-*.woff    Liberation Sans (Red Hat, Google: Arimo), Schnitte Regular, Italic, Bold, Bold Italic;
                  metrisch wie Arial, verkleinert auf Latein + Deutsch + übliche Zeichen
@@ -6,7 +6,7 @@ ABTitel-*.woff   Anton (The Anton Project Authors), schmale fette Plakatschrift 
 
 Weil die Schriften verkleinert (also verändert) sind, heißen sie „AB Sans“ und „AB Titel“
 („Liberation“, „Arimo“ sind reservierte Namen der OFL). Erzeugt mit werkzeug/schriften.py
-(im Austausch-Ordner „Arbeitsblatt Skins/Klassik Arbeitsblatt“).
+(im Austausch-Ordner „Arbeitsblatt Skins/Klassik“).
 Lizenztexte: OFL-LiberationSans.txt, OFL-Anton.txt
 
 Die Symbole (Pfeil, Haken) in icons/ sind eigene Zeichnungen.

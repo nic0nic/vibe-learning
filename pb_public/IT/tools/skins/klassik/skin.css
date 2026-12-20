@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Skin „Klassik AB“ (auch: Klassik Arbeitsblatt) für html-arbeitsblatt
+   Skin „Klassik“ für html-arbeitsblatt
    --------------------------------------------------------------------------
    Zweck:   Im Stil der bekannten BwR-Arbeitsblätter rund um AK-Bikes:
             gerahmte Seite, grauer Namensbalken, Titel in einer schmalen,
@@ -9,8 +9,8 @@
    Schrift: Fließtext „AB Sans“ (Liberation Sans, metrisch wie Arial),
             Titel und Kapitel „AB Titel“ (Anton, wie Impact).
             Beide verkleinert und eingebettet, OFL (fonts/LIESMICH.txt).
-   Nutzung: im Vorspann  skin: klassik_ab
-            oder         node blatt.js blatt.md --skin klassik_ab
+   Nutzung: im Vorspann  skin: klassik
+            oder         node blatt.js blatt.md --skin klassik
    Regeln:  Seitengröße, Ränder, .pc-Höhe und die Abstände der Schreib-
             linien (7,5/5/6 mm) bleiben wie im Fundament. Der Seitenrahmen
             liegt außerhalb von .pc und ändert den Umbruch nicht.
