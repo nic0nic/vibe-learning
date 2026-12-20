@@ -13,7 +13,7 @@
  * Markdown:
  *   Vorspann     ---\nfach: BwR 9 · Finanzierung\nfuss: Fußzeile\nkopf: nein\n---   (alles optional)
  *                dazu format: a5 (statt A4), nummern: nein (Kapitel ohne Nummer), logo: bild.svg (rechts neben dem Titel),
- *                skin: lehrbuch|klar|freundlich|technik|akbikes (aus arbeitsblatt-skins.js, ohne Angabe Standard); blatt.js nimmt
+ *                skin: lehrbuch|klar|freundlich|technik|arbeitsblatt (aus arbeitsblatt-skins.js, ohne Angabe Standard); blatt.js nimmt
  *                auch einen Ordner mit skin.css. Skins ändern nur CSS (Linienfarbe über --linie usw., Abstände fest).
  *   # Titel      Kopfzeile Name/Klasse/Datum + Überschrift      ## Kapitel (nummeriert)      ### Zwischenüberschrift
  *   ---          Seitenumbruch          normaler Text → Info-Block (Linie links)

@@ -1,16 +1,16 @@
 /* ==========================================================================
-   Skin „AK-Bikes“ für html-arbeitsblatt
+   Skin „Arbeitsblatt“ für html-arbeitsblatt
    --------------------------------------------------------------------------
    Zweck:   Im Stil der bekannten BwR-Arbeitsblätter rund um AK-Bikes:
             gerahmte Seite, grauer Namensbalken, Titel in einer schmalen,
             fetten Plakatschrift, Fließtext wie Arial im Blocksatz,
             graue Situationskästen, Merksätze mit Schatten, schwarze
             Tabellenköpfe und schwarze Merkbalken mit Pfeil.
-   Schrift: Fließtext „AK Sans“ (Liberation Sans, metrisch wie Arial),
-            Titel und Kapitel „AK Titel“ (Anton, wie Impact).
+   Schrift: Fließtext „AB Sans“ (Liberation Sans, metrisch wie Arial),
+            Titel und Kapitel „AB Titel“ (Anton, wie Impact).
             Beide verkleinert und eingebettet, OFL (fonts/LIESMICH.txt).
-   Nutzung: im Vorspann  skin: akbikes
-            oder         node blatt.js blatt.md --skin akbikes
+   Nutzung: im Vorspann  skin: arbeitsblatt
+            oder         node blatt.js blatt.md --skin arbeitsblatt
    Regeln:  Seitengröße, Ränder, .pc-Höhe und die Abstände der Schreib-
             linien (7,5/5/6 mm) bleiben wie im Fundament. Der Seitenrahmen
             liegt außerhalb von .pc und ändert den Umbruch nicht.
@@ -22,18 +22,18 @@
 /* --------------------------------------------------------------------------
    1  Schriften
    -------------------------------------------------------------------------- */
-@font-face{font-family:"AK Sans";src:url(fonts/AKSans-Regular.woff) format("woff");font-weight:300 500;font-style:normal}
-@font-face{font-family:"AK Sans";src:url(fonts/AKSans-Italic.woff) format("woff");font-weight:300 500;font-style:italic}
-@font-face{font-family:"AK Sans";src:url(fonts/AKSans-Bold.woff) format("woff");font-weight:600 900;font-style:normal}
-@font-face{font-family:"AK Sans";src:url(fonts/AKSans-BoldItalic.woff) format("woff");font-weight:600 900;font-style:italic}
-@font-face{font-family:"AK Titel";src:url(fonts/AKTitel-Regular.woff) format("woff");font-weight:100 900;font-style:normal}
+@font-face{font-family:"AB Sans";src:url(fonts/ABSans-Regular.woff) format("woff");font-weight:300 500;font-style:normal}
+@font-face{font-family:"AB Sans";src:url(fonts/ABSans-Italic.woff) format("woff");font-weight:300 500;font-style:italic}
+@font-face{font-family:"AB Sans";src:url(fonts/ABSans-Bold.woff) format("woff");font-weight:600 900;font-style:normal}
+@font-face{font-family:"AB Sans";src:url(fonts/ABSans-BoldItalic.woff) format("woff");font-weight:600 900;font-style:italic}
+@font-face{font-family:"AB Titel";src:url(fonts/ABTitel-Regular.woff) format("woff");font-weight:100 900;font-style:normal}
 
 
 /* --------------------------------------------------------------------------
    2  Grundtext und Linien
    -------------------------------------------------------------------------- */
 body{
-  font-family:"AK Sans","Liberation Sans",Arial,Helvetica,sans-serif;
+  font-family:"AB Sans","Liberation Sans",Arial,Helvetica,sans-serif;
   font-size:10.5pt;line-height:1.45;
   --linie:#6e6e6e;--linie-dicke:.22;
   --karo:#8e8e8e;--karo-dicke:.18;
@@ -66,8 +66,8 @@ mark{background:#e6e6e6}
 /* --------------------------------------------------------------------------
    4  Lösung: blau in der Grundschrift (wie im Vorbild)
    -------------------------------------------------------------------------- */
-.a,.at,.vb-k{font-family:"AK Sans","Liberation Sans",Arial,sans-serif;font-weight:400;font-size:10.5pt}
-svg .lsg{font-family:"AK Sans","Liberation Sans",Arial,sans-serif;font-weight:400}
+.a,.at,.vb-k{font-family:"AB Sans","Liberation Sans",Arial,sans-serif;font-weight:400;font-size:10.5pt}
+svg .lsg{font-family:"AB Sans","Liberation Sans",Arial,sans-serif;font-weight:400}
 .a{border-bottom:.6pt solid #000}
 td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
 
@@ -85,14 +85,14 @@ td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
 
 /* --------------------------------------------------------------------------
    6  Kopfzeile (Name/Klasse/Datum) und Titel
-   Kopfzeile ohne eigene Fläche (die liegt auf .page), Titel in „AK Titel“
+   Kopfzeile ohne eigene Fläche (die liegt auf .page), Titel in „AB Titel“
    -------------------------------------------------------------------------- */
 .kopf{background:none;padding:0;height:4.7mm;align-items:flex-start;font-size:8.5pt;line-height:1;margin-bottom:6mm}
 .kopf span:first-child{flex:1}
 .kopf span+span{margin-left:6mm}
 .titel{border-bottom:0;padding:0;margin-bottom:4mm}
 .tsub{font-size:8.5pt;text-transform:none;letter-spacing:0;font-weight:700;margin-bottom:.4mm}
-.titel h1{font-family:"AK Titel","Anton",Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:23pt;line-height:1.1;letter-spacing:0}
+.titel h1{font-family:"AB Titel","Anton",Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:23pt;line-height:1.1;letter-spacing:0}
 .titel .logo,.titel svg.logo{margin-left:4mm}
 
 
@@ -101,7 +101,7 @@ td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
    Kapitel wie ein Blatttitel (Plakatschrift), Zwischentitel fett wie
    „Berechnung des Kapitals (K)“
    -------------------------------------------------------------------------- */
-.kap{font-family:"AK Titel","Anton",Impact,sans-serif;font-weight:400;font-size:17pt;line-height:1.15;
+.kap{font-family:"AB Titel","Anton",Impact,sans-serif;font-weight:400;font-size:17pt;line-height:1.15;
   border-bottom:0;padding-bottom:0;margin:0 0 3mm;gap:0}
 .kn{width:auto;height:auto;border-radius:0;background:none;color:#000;font-size:17pt;font-weight:400;margin-right:2.5mm}
 .kn::after{content:"."}
@@ -224,8 +224,8 @@ code{font-size:9.6pt;background:#ebebeb;padding:0 .7mm}
    18  Hefte: Lösungsblätter, Prüfkasten, Arbeitsplan, Legende
    -------------------------------------------------------------------------- */
 .lnr{border:0;border-radius:0;background:#000;color:#fff;padding:.4mm 3mm 0;
-  font-family:"AK Titel","Anton",Impact,sans-serif;font-weight:400;font-size:24pt;line-height:1.2}
-.lkopf{font-family:"AK Titel","Anton",Impact,sans-serif;font-weight:400;font-size:17pt;border-bottom:0;margin-bottom:1.4mm}
+  font-family:"AB Titel","Anton",Impact,sans-serif;font-weight:400;font-size:24pt;line-height:1.2}
+.lkopf{font-family:"AB Titel","Anton",Impact,sans-serif;font-weight:400;font-size:17pt;border-bottom:0;margin-bottom:1.4mm}
 .lhinw{font-size:8.8pt}
 .check{border:1pt solid #000;border-radius:0;box-shadow:1.2mm 1.2mm 0 #000;margin-right:1.4mm;font-size:10pt}
 .cl{background:none;color:#000;border:.8pt solid #000;border-radius:0;padding:.1mm 1.8mm;font-weight:700}
@@ -275,4 +275,4 @@ body.a5 .lkopf{font-size:13pt}
 /* --------------------------------------------------------------------------
    20  Rätsel-SVGs (Gitterziffern, Suchsel-Buchstaben) in der Grundschrift
    -------------------------------------------------------------------------- */
-.atyp svg[font-family],.atyp-t svg[font-family]{font-family:"AK Sans","Liberation Sans",Arial,sans-serif}
+.atyp svg[font-family],.atyp-t svg[font-family]{font-family:"AB Sans","Liberation Sans",Arial,sans-serif}

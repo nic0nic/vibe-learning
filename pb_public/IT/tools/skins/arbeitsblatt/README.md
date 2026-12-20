@@ -1,14 +1,14 @@
-# Skin „AK-Bikes“
+# Skin „Arbeitsblatt“
 
 Arbeitsblätter im Stil der bekannten BwR-Blätter rund um das Modellunternehmen AK-Bikes: gerahmte Seite, grauer Namensbalken, Titel in schmaler Plakatschrift, Fließtext wie Arial im Blocksatz. Für BwR und alle, die diesen vertrauten Look wollen.
 
-**Verwenden:** `skin: akbikes` im Vorspann, `blatt.js … --skin akbikes` oder auf der Webseite „Markdown → Arbeitsblatt“ in der Auswahl oben.
+**Verwenden:** `skin: arbeitsblatt` im Vorspann, `blatt.js … --skin arbeitsblatt` oder auf der Webseite „Markdown → Arbeitsblatt“ in der Auswahl oben.
 
 ## Umgesetzt
 
 - **Seite:** dünner Rahmen um den Satzspiegel (auf `.page`, ändert den Umbruch nicht), Fußzeile klein darunter.
 - **Kopfzeile:** grauer Balken oben im Rahmen, Name links, Klasse und Datum rechts.
-- **Titel und Kapitel:** „AK Titel“ (Anton, wie Impact), Kapitel als „1. Grundlagen“.
+- **Titel und Kapitel:** „AB Titel“ (Anton, wie Impact), Kapitel als „1. Grundlagen“.
 - **Zwischentitel:** fett in der Grundschrift („Berechnung des Kapitals“).
 - **Info:** Blocksatz mit Silbentrennung, großer Zeilenabstand.
 - **Alltagsbezug, Beispiel, Auftrag:** hellgrauer Situationskasten mit dünnem Rahmen, Etikett in normaler Schreibung.
