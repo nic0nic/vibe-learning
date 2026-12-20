@@ -12,7 +12,8 @@
  *
  * Markdown:
  *   Vorspann     ---\nfach: BwR 9 · Finanzierung\nfuss: Fußzeile\nkopf: nein\n---   (alles optional)
- *                dazu format: a5 (statt A4), nummern: nein (Kapitel ohne Nummer), logo: bild.svg (rechts neben dem Titel)
+ *                dazu format: a5 (statt A4), nummern: nein (Kapitel ohne Nummer), logo: bild.svg (rechts neben dem Titel),
+ *                skin: ordner (eigenes Aussehen, nur blatt.js: CSS wird nach dem Grund-CSS eingefügt; Linienfarbe über --linie usw.)
  *   # Titel      Kopfzeile Name/Klasse/Datum + Überschrift      ## Kapitel (nummeriert)      ### Zwischenüberschrift
  *   ---          Seitenumbruch          normaler Text → Info-Block (Linie links)
  *   > [!TYP|attr|attr] Titel            Warnungsblock, Inhalt in den folgenden >-Zeilen
@@ -158,7 +159,7 @@
   function schreiben(doc) {
     const teile = [];
     const m = doc.meta || {};
-    const mz = ['fach', 'fuss', 'kopf', 'format', 'nummern', 'logo'].filter(k => m[k]).map(k => k + ': ' + m[k]);
+    const mz = ['fach', 'fuss', 'kopf', 'format', 'nummern', 'logo', 'skin'].filter(k => m[k]).map(k => k + ': ' + m[k]);
     if (mz.length) teile.push('---\n' + mz.join('\n') + '\n---');
     doc.bloecke.forEach(b => {
       const a = attrText(b.attr);
@@ -988,6 +989,11 @@
        mit Rand ringsum), Schreibzeilen in Tabellenzellen (6 mm, die letzte Linie ist der Zellrand). In der Lösung
        wächst die Fläche um ganze Zeilen, auf Lösungsblättern gibt es keine Linien. */
     const LIN = {P: 7.5, O: 1.5, farbe: '#7a7a7a', dicke: 0.25}, KARO = {P: 5, farbe: '#9a9a9a', dicke: 0.18}, ZL = {P: 6, farbe: '#8a8a8a', dicke: 0.22};
+    // Skins dürfen Farbe und Stärke ändern (CSS-Variablen am body, Stärke in mm), nie die Abstände
+    const cv = (k, d) => (getComputedStyle(document.body).getPropertyValue(k) || '').trim() || d;
+    LIN.farbe = cv('--linie', LIN.farbe); LIN.dicke = +cv('--linie-dicke', LIN.dicke) || LIN.dicke;
+    KARO.farbe = cv('--karo', KARO.farbe); KARO.dicke = +cv('--karo-dicke', KARO.dicke) || KARO.dicke;
+    ZL.farbe = cv('--zeile', ZL.farbe); ZL.dicke = +cv('--zeile-dicke', ZL.dicke) || ZL.dicke;
     const zeichne = (el, W, H, d, art) => {
       const alt = el.querySelector(':scope > svg.lin'); if (alt) alt.remove();
       el.insertAdjacentHTML('afterbegin', `<svg class="lin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(W)} ${r2(H)}" style="width:${r2(W)}mm;height:${r2(H)}mm" aria-hidden="true"><path d="${d}" fill="none" stroke="${art.farbe}" stroke-width="${art.dicke}"/></svg>`);
