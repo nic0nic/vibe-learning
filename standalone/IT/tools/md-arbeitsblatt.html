@@ -1178,6 +1178,7 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
  *     ```kreuzwort Wort | Hinweis (loesungswort=…, breite=20, laenge)   ```suchsel ein Wort je Zeile (richtungen=…, groesse=12x10)
  *     ```silbenraetsel Sil-ben | Hinweis   ```karteikarten vorne | hinten (spalten, leer)   ```beschriften x y | Begriff (bild=…, breite=60%)
  *     Für alle: hinweis="…". Fehler erscheinen rot im Blatt. Andere Namen (```python …) bleiben Code.
+ *   Symbole ✎ ✔ stehen in <span class="ico"> (Skins können sie ersetzen), SVG-Schrift der Rätsel per CSS überschreibbar.
  *   In eigenem HTML/SVG: class="a" = Lücke, class="lsg" = SVG-Text nur in der Lösung, class="nur-lsg" = Element nur in der Lösung
  *   Nach dem Umbruch stehen Seitenzahl und zu große Blöcke in <html data-seiten data-zugross>.
  *   Rohes HTML (Zeile beginnt mit <div, <table, <svg, <style …) bleibt erhalten.
@@ -2045,9 +2046,9 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
 <div><span class="mini mi">INFO</span> Lies den Text genau und markiere Fachbegriffe.</div>
 <div><span class="mini ma">ALLTAG</span> Vergleich mit dem echten Leben – hilft beim Verstehen.</div>
 <div><span class="mini mu">ÜBERBLICK</span> Ergänze die Lücken. Das ist dein Merkkasten zum Lernen.</div>
-<div><span class="mini mk">✎ AUFGABEN</span> Bearbeite sie selbstständig auf deinem Blockblatt.</div>
-<div><span class="mini mc">✔ L1</span> Hole dir das Lösungsblatt, vergleiche und korrigiere.</div></div>`;
-  const HINWEIS = '✎ Bearbeite alle Aufgaben auf einem <b>eigenen Blockblatt</b> (Aufgabennummer davor schreiben). <b>Ausnahme:</b> Lücken, Tabellen und Kästchen, die auf dem Blatt vorgegeben sind, füllst du direkt hier aus.';
+<div><span class="mini mk"><span class="ico">✎</span> AUFGABEN</span> Bearbeite sie selbstständig auf deinem Blockblatt.</div>
+<div><span class="mini mc"><span class="ico">✔</span> L1</span> Hole dir das Lösungsblatt, vergleiche und korrigiere.</div></div>`;
+  const HINWEIS = '<span class="ico">✎</span> Bearbeite alle Aufgaben auf einem <b>eigenen Blockblatt</b> (Aufgabennummer davor schreiben). <b>Ausnahme:</b> Lücken, Tabellen und Kästchen, die auf dem Blatt vorgegeben sind, füllst du direkt hier aus.';
 
   const istA5 = doc => /^\s*a5\s*$/i.test((doc.meta || {}).format || '');
   const mitLuecken = h => /class="(a|a lang|ab|karo|lsg)"/.test(h);
@@ -2097,14 +2098,14 @@ label.klein{font-size:13px;color:var(--muted);display:inline-flex;align-items:ce
           break;
         }
         case 'aufgaben':
-          h = box('aufgaben', `<div class="ak" data-b="${i}">✎ ${b.titel ? inline(b.titel) : 'Aufgaben'}</div>` + inhalt(aufgaben(b, ctx, a.nr || (ctx.kap && kaps.length > 1 && !ohneNr ? ctx.kap : ''))));
+          h = box('aufgaben', `<div class="ak" data-b="${i}"><span class="ico">✎</span> ${b.titel ? inline(b.titel) : 'Aufgaben'}</div>` + inhalt(aufgaben(b, ctx, a.nr || (ctx.kap && kaps.length > 1 && !ohneNr ? ctx.kap : ''))));
           (ctx.lsg[nr] = ctx.lsg[nr] || []).push(h);
           break;
         case 'material': h = box('mat', `<div class="matt">Material${b.titel ? ': ' + inline(b.titel) : ''}</div>${inhalt(block(b.text))}`); break;
         case 'formel': h = `<div class="${kl('formelz')}" data-b="${i}"${st}><div class="formel">${ohneP(block(b.text))}</div></div>`; break;
         case 'hinweis': h = box('block', b.text.trim() ? ohneP(block(b.text)) : HINWEIS); break;
         case 'check':
-          h = box('check', `<span class="cl">✔ L${esc(nr)}</span> Vergleiche jetzt deine Lösungen mit dem <b>Lösungsblatt L${esc(nr)}</b>. Korrigiere mit einer anderen Farbe. ${ohneP(block(b.text))}`);
+          h = box('check', `<span class="cl"><span class="ico">✔</span> L${esc(nr)}</span> Vergleiche jetzt deine Lösungen mit dem <b>Lösungsblatt L${esc(nr)}</b>. Korrigiere mit einer anderen Farbe. ${ohneP(block(b.text))}`);
           break;
         case 'plan':
           h = box('planz', '<table class="plan"><tr><th>Nr.</th><th>Thema</th><th>Seite</th><th>Lösungsblatt</th><th>erledigt</th></tr>' +
