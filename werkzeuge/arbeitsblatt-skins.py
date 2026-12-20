@@ -10,7 +10,7 @@ werkzeuge/vibe-learning-holen.py.
 import base64, json, pathlib, re, sys
 
 TOOLS = pathlib.Path(__file__).resolve().parent.parent / "pb_public" / "IT" / "tools"
-REIHENFOLGE = ["lehrbuch", "klar", "freundlich", "technik"]   # so erscheinen sie in der Auswahl
+REIHENFOLGE = ["lehrbuch", "klar", "freundlich", "technik", "akbikes"]   # so erscheinen sie in der Auswahl
 MIME = {"woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "otf": "font/otf", "svg": "image/svg+xml", "png": "image/png"}
 
 

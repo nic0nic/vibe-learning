@@ -1,0 +1,278 @@
+/* ==========================================================================
+   Skin „AK-Bikes“ für html-arbeitsblatt
+   --------------------------------------------------------------------------
+   Zweck:   Im Stil der bekannten BwR-Arbeitsblätter rund um AK-Bikes:
+            gerahmte Seite, grauer Namensbalken, Titel in einer schmalen,
+            fetten Plakatschrift, Fließtext wie Arial im Blocksatz,
+            graue Situationskästen, Merksätze mit Schatten, schwarze
+            Tabellenköpfe und schwarze Merkbalken mit Pfeil.
+   Schrift: Fließtext „AK Sans“ (Liberation Sans, metrisch wie Arial),
+            Titel und Kapitel „AK Titel“ (Anton, wie Impact).
+            Beide verkleinert und eingebettet, OFL (fonts/LIESMICH.txt).
+   Nutzung: im Vorspann  skin: akbikes
+            oder         node blatt.js blatt.md --skin akbikes
+   Regeln:  Seitengröße, Ränder, .pc-Höhe und die Abstände der Schreib-
+            linien (7,5/5/6 mm) bleiben wie im Fundament. Der Seitenrahmen
+            liegt außerhalb von .pc und ändert den Umbruch nicht.
+            Lösung blau (#1565c0), hier aber in der Grundschrift wie im
+            Vorbild statt in Schreibmaschinenschrift.
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1  Schriften
+   -------------------------------------------------------------------------- */
+@font-face{font-family:"AK Sans";src:url(fonts/AKSans-Regular.woff) format("woff");font-weight:300 500;font-style:normal}
+@font-face{font-family:"AK Sans";src:url(fonts/AKSans-Italic.woff) format("woff");font-weight:300 500;font-style:italic}
+@font-face{font-family:"AK Sans";src:url(fonts/AKSans-Bold.woff) format("woff");font-weight:600 900;font-style:normal}
+@font-face{font-family:"AK Sans";src:url(fonts/AKSans-BoldItalic.woff) format("woff");font-weight:600 900;font-style:italic}
+@font-face{font-family:"AK Titel";src:url(fonts/AKTitel-Regular.woff) format("woff");font-weight:100 900;font-style:normal}
+
+
+/* --------------------------------------------------------------------------
+   2  Grundtext und Linien
+   -------------------------------------------------------------------------- */
+body{
+  font-family:"AK Sans","Liberation Sans",Arial,Helvetica,sans-serif;
+  font-size:10.5pt;line-height:1.45;
+  --linie:#6e6e6e;--linie-dicke:.22;
+  --karo:#8e8e8e;--karo-dicke:.18;
+  --zeile:#7a7a7a;--zeile-dicke:.2;
+}
+p{margin:0 0 2.2mm}
+li{margin-bottom:.8mm}
+b,strong{font-weight:700}
+small{font-size:8.8pt}
+mark{background:#e6e6e6}
+.cols{column-gap:7mm;column-rule:.5pt solid #000}
+.zwei>div+div{border-left:.5pt solid #000}
+.frac span:first-child{border-bottom-width:.8pt}
+
+
+/* --------------------------------------------------------------------------
+   3  Seitenrahmen: dünne Linie um den Satzspiegel, Fußzeile darunter.
+      Liegt auf .page (nicht in .pc), der Umbruch misst also wie immer.
+   -------------------------------------------------------------------------- */
+.page{z-index:0}
+.page::before{content:"";position:absolute;left:10.5mm;right:10.5mm;top:9mm;bottom:11mm;
+  border:.75pt solid #000;pointer-events:none}
+/* grauer Namensbalken oben im Rahmen: als Fläche hinter der Kopfzeile, damit er
+   bis an den Rahmen reicht (.pc schneidet alles ab, was über den Satzspiegel ragt) */
+.page:has(.blattkopf .kopf)::after{content:"";position:absolute;left:10.5mm;right:10.5mm;top:9mm;height:7mm;
+  background:#e6e6e6;border-bottom:.5pt solid #000;z-index:-1}
+.foot{border-top:0;bottom:6.3mm;padding-top:0;font-size:7.5pt;line-height:1.2}
+
+
+/* --------------------------------------------------------------------------
+   4  Lösung: blau in der Grundschrift (wie im Vorbild)
+   -------------------------------------------------------------------------- */
+.a,.at,.vb-k{font-family:"AK Sans","Liberation Sans",Arial,sans-serif;font-weight:400;font-size:10.5pt}
+svg .lsg{font-family:"AK Sans","Liberation Sans",Arial,sans-serif;font-weight:400}
+.a{border-bottom:.6pt solid #000}
+td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
+
+
+/* --------------------------------------------------------------------------
+   5  Symbole: Pfeil statt ✎, eigener Haken statt ✔
+   -------------------------------------------------------------------------- */
+.ico{font-size:0;line-height:0;display:inline-block;width:3.6mm;height:3.6mm;vertical-align:middle;position:relative;top:-.2mm;
+  background:url(icons/pfeil.svg) center/contain no-repeat}
+.cl .ico,.mc .ico{background-image:url(icons/haken.svg)}
+.cl,.mini{white-space:nowrap}
+.cb{font-size:0}
+.cb::before{content:"";display:inline-block;width:3.6mm;height:3.6mm;border:.8pt solid #000;vertical-align:middle}
+
+
+/* --------------------------------------------------------------------------
+   6  Kopfzeile (Name/Klasse/Datum) und Titel
+   Kopfzeile ohne eigene Fläche (die liegt auf .page), Titel in „AK Titel“
+   -------------------------------------------------------------------------- */
+.kopf{background:none;padding:0;height:4.7mm;align-items:flex-start;font-size:8.5pt;line-height:1;margin-bottom:6mm}
+.kopf span:first-child{flex:1}
+.kopf span+span{margin-left:6mm}
+.titel{border-bottom:0;padding:0;margin-bottom:4mm}
+.tsub{font-size:8.5pt;text-transform:none;letter-spacing:0;font-weight:700;margin-bottom:.4mm}
+.titel h1{font-family:"AK Titel","Anton",Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:23pt;line-height:1.1;letter-spacing:0}
+.titel .logo,.titel svg.logo{margin-left:4mm}
+
+
+/* --------------------------------------------------------------------------
+   7  Kapitel und Zwischentitel
+   Kapitel wie ein Blatttitel (Plakatschrift), Zwischentitel fett wie
+   „Berechnung des Kapitals (K)“
+   -------------------------------------------------------------------------- */
+.kap{font-family:"AK Titel","Anton",Impact,sans-serif;font-weight:400;font-size:17pt;line-height:1.15;
+  border-bottom:0;padding-bottom:0;margin:0 0 3mm;gap:0}
+.kn{width:auto;height:auto;border-radius:0;background:none;color:#000;font-size:17pt;font-weight:400;margin-right:2.5mm}
+.kn::after{content:"."}
+.kn[hidden]{display:none}
+.pc>.kap:not(:first-child){margin-top:6mm}
+.h3{font-size:11.5pt;font-weight:700;border-bottom:0;margin:4.5mm 0 2mm;line-height:1.3}
+h4{font-size:10.5pt;font-weight:700;margin:2.5mm 0 1mm}
+
+
+/* --------------------------------------------------------------------------
+   8  Infotext: Blocksatz mit Silbentrennung, großzügiger Zeilenabstand
+   -------------------------------------------------------------------------- */
+.info{border-left:0;padding-left:0;font-size:10.5pt;line-height:1.65;margin:0 0 3mm;text-align:justify;hyphens:auto}
+.info ul,.info ol{padding-left:5mm;text-align:left}
+.cols .info,.zwei .info{text-align:left}
+
+
+/* --------------------------------------------------------------------------
+   9  Situationskasten: Alltagsbezug, Beispiel, Auftrag, eigene Kästen
+      hellgrau, dünner Rahmen, Etikett in normaler Schreibung
+   -------------------------------------------------------------------------- */
+.alltag,.szenario{position:relative;background:#ebebeb;border:.6pt solid #000;border-radius:0;
+  padding:1.6mm 3mm .6mm;margin:0 0 4mm;font-size:10.5pt;line-height:1.4}
+.alltag{border-left:.6pt solid #000}
+.allt{font-size:10.5pt;font-weight:700;letter-spacing:0;margin-bottom:.8mm}
+.allt .etk{display:inline-block;text-transform:lowercase}
+.allt .etk::first-letter{text-transform:uppercase}
+.szenario{background:#ebebeb}
+.szt{position:static;display:block;background:none;color:#000;border-radius:0;padding:0;margin:0 0 .8mm;
+  font-size:10.5pt;font-weight:700}
+.alltag .t td,.szenario .t td{background:#fff}
+
+
+/* --------------------------------------------------------------------------
+   10  Merke / Überblick (Lernstoff, am stärksten):
+       Rahmen mit Schatten rechts unten, Etikett als schwarzer Balken
+   -------------------------------------------------------------------------- */
+.ueb{border:1pt solid #000;border-radius:0;background:#fff;padding:0 3.5mm 1.2mm;margin:3mm 1.6mm 5mm 0;
+  box-shadow:1.4mm 1.4mm 0 #000}
+.uebt{position:static;display:block;background:#000;color:#fff;margin:0 -3.5mm 2.4mm;padding:1mm 3.5mm .9mm;
+  font-size:10.5pt;font-weight:700;letter-spacing:0;line-height:1.3}
+.uebt span{font-weight:400;font-style:italic;font-size:9.5pt}
+
+
+/* --------------------------------------------------------------------------
+   11  Formel: weißer Kasten mit Schatten, fett (wie „Kapital = …“)
+   -------------------------------------------------------------------------- */
+.formelz{margin:2mm 1.6mm 4.5mm 0}
+.formel{border:1pt solid #000;box-shadow:1.3mm 1.3mm 0 #000;margin:0;padding:2mm 5mm;
+  font-size:12pt;font-weight:700;line-height:1.45}
+.formel .frac{margin:0 1.2mm}
+
+
+/* --------------------------------------------------------------------------
+   12  Material: dicker, runder Rahmen (wie das Tablet um den Kreditvergleich)
+   -------------------------------------------------------------------------- */
+.mat{border:2.4pt solid #000;border-radius:3mm;background:#fff;padding:2mm 3.5mm 2mm;margin:0 0 4mm;font-size:10pt}
+.matt{font-size:10.5pt;font-weight:700;margin-bottom:1.6mm}
+.mat small{display:block;font-size:8.5pt;margin-top:1mm}
+
+
+/* --------------------------------------------------------------------------
+   13  Hinweis: schwarzer Balken, weiße Schrift, Pfeil davor
+   -------------------------------------------------------------------------- */
+.block{border:0;background:#000;color:#fff;padding:1.3mm 3mm 1.2mm 10mm;margin:0 0 4mm;font-size:10.5pt;position:relative}
+.block::before{content:"";position:absolute;left:3.2mm;top:1.5mm;width:4.4mm;height:4.4mm;
+  background:url(icons/pfeil-weiss.svg) center/contain no-repeat}
+.block>.ico:first-child{display:none}
+.block b,.block strong{color:#fff}
+
+
+/* --------------------------------------------------------------------------
+   14  Tabellen: dünnes schwarzes Gitter, Kopf schwarz mit weißer Schrift
+   BwR-Schemata (.kalk) und BwR-Bausteine bleiben wie im Fundament.
+   -------------------------------------------------------------------------- */
+.t:not(.kalk) th,.t:not(.kalk) td{border:.6pt solid #000;padding:1mm 2mm}
+.t:not(.kalk) th{background:#000;color:#fff;font-weight:700;font-size:10pt;vertical-align:bottom}
+.t:not(.kalk) th .a{color:#8ec1ff}
+.steckbrief .t td:first-child,.steck td:first-child{background:#ebebeb;font-weight:700}
+.rf th.rf-w{text-align:center}
+.so td+td,.so th+th{border-left-width:.6pt}
+.bs,.tkonten,.tk,.bilz,.kalk{font-family:Arial,Helvetica,"Liberation Sans",sans-serif}
+
+
+/* --------------------------------------------------------------------------
+   15  Aufgaben: Kopf als grauer Balken mit Pfeil, Nummern fett
+   -------------------------------------------------------------------------- */
+.ak{background:#e6e6e6;border-bottom:0;font-size:11pt;font-weight:700;line-height:1.3;
+  padding:1mm 2.5mm .9mm;margin:4.5mm 0 3mm}
+.ak .ico{margin-right:1.2mm}
+.pc>.ak:first-child{margin-top:0}
+.tn{font-weight:700;min-width:8.5mm}
+.task{margin-bottom:3.2mm}
+.task .atyp,.task .atyp-t{margin-top:1.4mm}
+
+
+/* --------------------------------------------------------------------------
+   16  Aufgabentypen
+   -------------------------------------------------------------------------- */
+.typhw{font-size:9.5pt}
+.kb{border:.8pt solid #000}
+.ws{border:.8pt solid #000;border-radius:0;background:#ebebeb;padding:1.6mm 3.5mm;gap:1.2mm 6mm}
+.zo b,.sr>b,.bsch-l b{font-weight:700}
+.zo>.zo-r{border-left:.6pt solid #000}
+.kw-ht{font-size:10pt;font-weight:700;border-bottom:.8pt solid #000}
+.kw-e b,.kw-lw b{font-weight:700}
+.kk-v{font-weight:700}
+.bsch-p{font-weight:700}
+
+
+/* --------------------------------------------------------------------------
+   17  Code
+   -------------------------------------------------------------------------- */
+code{font-size:9.6pt;background:#ebebeb;padding:0 .7mm}
+.code{font-size:9.6pt;border:.6pt solid #000;background:#f2f2f2;padding:1.5mm 2.5mm}
+.code code{background:none;padding:0}
+
+
+/* --------------------------------------------------------------------------
+   18  Hefte: Lösungsblätter, Prüfkasten, Arbeitsplan, Legende
+   -------------------------------------------------------------------------- */
+.lnr{border:0;border-radius:0;background:#000;color:#fff;padding:.4mm 3mm 0;
+  font-family:"AK Titel","Anton",Impact,sans-serif;font-weight:400;font-size:24pt;line-height:1.2}
+.lkopf{font-family:"AK Titel","Anton",Impact,sans-serif;font-weight:400;font-size:17pt;border-bottom:0;margin-bottom:1.4mm}
+.lhinw{font-size:8.8pt}
+.check{border:1pt solid #000;border-radius:0;box-shadow:1.2mm 1.2mm 0 #000;margin-right:1.4mm;font-size:10pt}
+.cl{background:none;color:#000;border:.8pt solid #000;border-radius:0;padding:.1mm 1.8mm;font-weight:700}
+.plan th{background:#000;color:#fff;font-weight:700}
+.mini{font-weight:700}
+.mi{border-left:0}
+.ma{background:#ebebeb;border:.6pt solid #000}
+.mu{border:1pt solid #000;border-radius:0;box-shadow:.8mm .8mm 0 #000}
+.mk{border-bottom:1pt solid #000}
+.mc{border:1pt dashed #000}
+
+
+/* --------------------------------------------------------------------------
+   19  A5 (body.a5): gleicher Aufbau, kleinere Grade (Fließtext ≥ 9 pt)
+   -------------------------------------------------------------------------- */
+body.a5{font-size:9.6pt}
+body.a5 .page::before{left:6.5mm;right:6.5mm;top:6mm;bottom:8mm}
+body.a5 .page:has(.blattkopf .kopf)::after{left:6.5mm;right:6.5mm;top:6mm;height:6.6mm}
+body.a5 .foot{bottom:4.4mm;font-size:6.5pt}
+body.a5 .kopf{font-size:7.5pt;height:3.6mm;margin-bottom:4.4mm}
+body.a5 .tsub{font-size:7.5pt}
+body.a5 .titel{margin-bottom:3mm}
+body.a5 .titel h1{font-size:17pt}
+body.a5 .kap,body.a5 .kn{font-size:13pt}
+body.a5 .kap{margin-bottom:2.4mm}
+body.a5 .pc>.kap:not(:first-child){margin-top:4.5mm}
+body.a5 .h3{font-size:10.3pt;margin:3.2mm 0 1.4mm}
+body.a5 .info{font-size:9.6pt;line-height:1.55}
+body.a5 .alltag,body.a5 .szenario,body.a5 .allt,body.a5 .szt{font-size:9.4pt}
+body.a5 .alltag,body.a5 .szenario{padding:1.2mm 2.4mm .4mm}
+body.a5 .ueb{padding:0 2.6mm 1mm;margin:2.5mm 1.3mm 4.5mm 0;box-shadow:1.1mm 1.1mm 0 #000}
+body.a5 .uebt{margin:0 -2.6mm 1.8mm;padding:.8mm 2.6mm .7mm;font-size:9.4pt}
+body.a5 .uebt span{font-size:8.6pt}
+body.a5 .formelz{margin-right:1.3mm}
+body.a5 .formel{font-size:10.5pt;padding:1.6mm 4mm;box-shadow:1.1mm 1.1mm 0 #000}
+body.a5 .mat{border-width:2pt;padding:1.6mm 2.6mm;font-size:9.3pt}
+body.a5 .matt{font-size:9.4pt}
+body.a5 .block{font-size:9.4pt;padding:1mm 2.4mm 1mm 8mm}
+body.a5 .block::before{left:2.4mm;top:1.2mm;width:3.8mm;height:3.8mm}
+body.a5 .ak{font-size:9.8pt;margin:3.5mm 0 2.2mm;padding:.8mm 2mm .7mm}
+body.a5 .a,body.a5 .at{font-size:9.4pt}
+body.a5 .t:not(.kalk) th{font-size:9pt}
+body.a5 .lnr{font-size:18pt}
+body.a5 .lkopf{font-size:13pt}
+
+
+/* --------------------------------------------------------------------------
+   20  Rätsel-SVGs (Gitterziffern, Suchsel-Buchstaben) in der Grundschrift
+   -------------------------------------------------------------------------- */
+.atyp svg[font-family],.atyp-t svg[font-family]{font-family:"AK Sans","Liberation Sans",Arial,sans-serif}

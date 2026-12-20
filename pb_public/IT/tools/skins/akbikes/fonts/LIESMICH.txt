@@ -1,0 +1,12 @@
+Schriften im Skin „AK-Bikes“ (alle unter der SIL Open Font License 1.1)
+
+AKSans-*.woff    Liberation Sans (Red Hat, Google: Arimo), Schnitte Regular, Italic, Bold, Bold Italic;
+                 metrisch wie Arial, verkleinert auf Latein + Deutsch + übliche Zeichen
+AKTitel-*.woff   Anton (The Anton Project Authors), schmale fette Plakatschrift wie Impact; ebenso verkleinert
+
+Weil die Schriften verkleinert (also verändert) sind, heißen sie „AK Sans“ und „AK Titel“
+(„Liberation“, „Arimo“ sind reservierte Namen der OFL). Erzeugt mit werkzeug/schriften.py
+(im Austausch-Ordner „Arbeitsblatt Skins/AK-Bikes“).
+Lizenztexte: OFL-LiberationSans.txt, OFL-Anton.txt
+
+Die Symbole (Pfeil, Haken) in icons/ sind eigene Zeichnungen.
