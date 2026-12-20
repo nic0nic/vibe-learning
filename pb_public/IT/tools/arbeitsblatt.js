@@ -949,7 +949,7 @@
         case 'auftrag': h = box('szenario', `<div class="szt">${inline(b.titel || 'Dein Auftrag')}</div>${inhalt(block(b.text))}`); break;
         case 'alltag': case 'beispiel': case 'box': {
           const label = b.typ === 'alltag' ? 'AUS DEM ALLTAG' : b.typ === 'beispiel' ? 'BEISPIEL' : esc((b.name || 'Kasten').toUpperCase());
-          h = box('alltag', `<div class="allt">${label}${b.titel ? ' · ' + inline(b.titel) : ''}</div>${inhalt(block(b.text))}`);
+          h = box(b.typ === 'alltag' ? 'alltag' : b.typ === 'beispiel' ? 'alltag bsp' : 'alltag box', `<div class="allt">${label}${b.titel ? ' · ' + inline(b.titel) : ''}</div>${inhalt(block(b.text))}`);
           break;
         }
         case 'ueberblick': {
