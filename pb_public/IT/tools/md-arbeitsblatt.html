@@ -72,6 +72,8 @@ details.hilfe table{border-collapse:collapse;margin:6px 0}details.hilfe td{paddi
 .meldung{font-size:13px;color:var(--muted);min-height:18px;margin:-4px 0 8px}
 .meldung.warn{color:var(--err)}
 #fassung{padding:6px 8px}
+.typzeile{display:flex;gap:6px;align-items:center;font-size:13px}.typzeile select{flex:1;padding:5px 8px;font-size:13px}
+.panel select.typwahl{padding:3px 6px;font-size:12.5px}
 body.datei-drueber::after{content:"Markdown-Datei hier ablegen";position:fixed;inset:12px;border:4px dashed var(--accent);border-radius:16px;display:flex;align-items:center;justify-content:center;font:700 22px system-ui,sans-serif;color:var(--accent);background:color-mix(in srgb,var(--bg) 80%,transparent);pointer-events:none;z-index:50}
 </style>
 </head>
@@ -104,6 +106,7 @@ body.datei-drueber::after{content:"Markdown-Datei hier ablegen";position:fixed;i
   <div class="meldung" id="meldung"></div>
   <div class="arbeit">
     <div class="links">
+      <div class="typzeile" id="typzeile"><select class="feld typwahl" id="typwahl" aria-label="Aufgabentyp einfügen" title="Fügt eine Vorlage unter der Zeile mit dem Cursor ein (in Kästen und Aufgaben passend eingerückt)"></select></div>
       <textarea id="md" spellcheck="true" aria-label="Markdown"></textarea>
       <details class="hilfe" id="hilfe">
         <summary>So schreibst du das Markdown</summary>
@@ -117,6 +120,7 @@ body.datei-drueber::after{content:"Markdown-Datei hier ablegen";position:fixed;i
           <tr><td><code>[[Antwort]]</code></td><td>Lücke, Breite mit <code>[[Antwort|30mm]]</code></td></tr>
           <tr><td><code>1. Aufgabe …</code></td><td>in <code>[!AUFGABEN]</code>; eingerückte Zeile <code>Lösung: …</code> steht nur in der Lehrkraftfassung</td></tr>
           <tr><td><code>[[linien 3]]</code> <code>[[karo 4]]</code></td><td>Schreibplatz auf dem Blatt (eigene Zeile)</td></tr>
+          <tr><td><code>```ankreuzen</code> …</td><td>Aufgabentypen als Codeblock: <code>ankreuzen</code> <code>richtigfalsch</code> <code>verbessern</code> <code>zuordnen</code> <code>sortieren</code> <code>reihenfolge</code> <code>lueckentext</code> <code>markieren</code> <code>kreuzwort</code> <code>suchsel</code> <code>silbenraetsel</code> <code>karteikarten</code> <code>beschriften</code>, Vorlagen über „Aufgabentyp einfügen“. Optionen hinter dem Namen, z. B. <code>```ankreuzen spalten=2</code>; Fehler erscheinen rot im Blatt.</td></tr>
           <tr><td><code>[[seite 2]]</code></td><td>Seitenzahl von Kapitel 2 („siehe S. [[seite 2]]“)</td></tr>
           <tr><td><code>\frac{a}{b}</code></td><td>Bruch</td></tr>
           <tr><td>Vorspann</td><td>ganz oben zwischen zwei Zeilen <code>---</code>: <code>format: a5</code>, <code>nummern: nein</code> (Kapitel ohne Nummer), <code>logo: bild.svg</code></td></tr>
@@ -288,7 +292,7 @@ function alles(){ meta(); liste(); panel(); vorschauBald(); }
 function zeigeAnsicht(a){
   ansicht = a; ls.set(ANSICHT, a);
   document.querySelectorAll('[data-ansicht]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ansicht === a)));
-  $('#md').hidden = a !== 'md'; $('#hilfe').hidden = a !== 'md'; $('#editor').hidden = a !== 'editor';
+  $('#md').hidden = a !== 'md'; $('#hilfe').hidden = a !== 'md'; $('#typzeile').hidden = a !== 'md'; $('#editor').hidden = a !== 'editor';
   if (a === 'editor') { doc = AB.lesen(md); if (wahl >= doc.bloecke.length) wahl = -1; alles(); }
 }
 document.querySelectorAll('[data-ansicht]').forEach(b => b.onclick = () => zeigeAnsicht(b.dataset.ansicht));
@@ -431,7 +435,8 @@ function panel(){
         <button class="btn" data-ein="\n[[karo 4]]\n" type="button">Karo</button>
         <button class="btn" data-ein="\n|||\n" type="button">Spaltenumbruch</button>
         <button class="btn" data-ein="\n| A | B |\n|---|---|\n| [[x]] | [[y]] |\n" type="button">Tabelle</button>
-        <button class="btn" data-bild type="button">Bild</button></div>` : ''}` : ''}
+        <button class="btn" data-bild type="button">Bild</button>
+        <select class="feld typwahl" id="p-typwahl" aria-label="Aufgabentyp einfügen">${typOptionen()}</select></div>` : ''}` : ''}
     ${HILFE[b.typ] ? `<div class="klein">${esc(HILFE[b.typ])}</div>` : ''}
     ${ohneAttr ? '' : `<div class="reihe">
       ${['titel', 'kap', 'h3'].includes(b.typ) ? '' : `<label><input type="checkbox" id="p-spalten"${a.spalten ? ' checked' : ''}> 2 Spalten</label>`}
@@ -459,6 +464,25 @@ function panel(){
   const bildKnopf = p.querySelector('[data-bild]');
   if (bildKnopf) bildKnopf.onclick = () => { bildZiel = text; $('#bilddatei').click(); };
   if (text) bilderAblegen(text);
+  const tw = p.querySelector('#p-typwahl');
+  if (tw) tw.onchange = () => { vorlageEinfuegen(text, tw.value); tw.value = ''; };
+}
+/* Aufgabentypen (```ankreuzen …): Vorlage unter der Cursorzeile, mit deren „> “ und Einrückung (unter „1. “ drei Leerzeichen mehr) */
+function typOptionen(){
+  return '<option value="">Aufgabentyp einfügen …</option>' + (AB.VORLAGEN || []).map(v => `<option value="${esc(v.typ)}">${esc(v.name)}</option>`).join('');
+}
+function vorlageEinfuegen(feld, typ){
+  const v = (AB.VORLAGEN || []).find(x => x.typ === typ); if (!v || !feld) return;
+  const t = feld.value, pos = feld.selectionStart;
+  const a = t.lastIndexOf('\n', pos - 1) + 1, e = t.indexOf('\n', pos) < 0 ? t.length : t.indexOf('\n', pos);
+  const zeile = t.slice(a, e), m = /^([>\s]*)(\d+[.)]\s+)?/.exec(zeile);
+  let vor = m[1]; if (m[2]) vor += ' '.repeat(m[2].length);
+  if (/>/.test(vor) && !/\s$/.test(vor)) vor += ' ';
+  const block = v.md.split('\n').map(l => vor + l).join('\n');
+  const leer = !zeile.replace(/^[>\s]*/, '');
+  feld.setRangeText(leer ? block : '\n' + block, leer ? a : e, leer ? e : e, 'end');
+  feld.focus();
+  feld.dispatchEvent(new Event('input'));
 }
 function einsetzen(feld, s){
   const a = feld.selectionStart, e = feld.selectionEnd;
@@ -494,6 +518,8 @@ function bilderAblegen(feld){
   });
 }
 bilderAblegen(ta);
+$('#typwahl').innerHTML = typOptionen();
+$('#typwahl').onchange = e => { vorlageEinfuegen(ta, e.target.value); e.target.value = ''; };
 
 /* ---------- Vorschau (zwei Rahmen: der neue wird im Hintergrund umbrochen, dann getauscht) ---------- */
 const rahmen = [$('#f0'), $('#f1')];
@@ -526,6 +552,7 @@ window.addEventListener('message', e => {
   }
 });
 function relativeBilder(){
+  if (/^[\s>]*```\s*beschriften\b[^\n]*\bbild=(?!["']?(data:|https?:))/m.test(md)) return ' · ```beschriften mit bild=Dateipfad: Das Bild fehlt in der Vorschau, es geht nur mit blatt.js (oder bild=data:… bzw. https://…).';
   return /!\[[^\]]*\]\((?!data:|https?:)[^)]+\)/.test(md) ? ' · Bilder mit Dateipfad fehlen in der Vorschau: Bilddatei ins Textfeld ziehen, dann wird sie eingebettet.' : '';
 }
 function zeigeVorschau(scroll){

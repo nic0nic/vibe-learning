@@ -8,6 +8,7 @@
  *                                     o.zoom = Verkleinerung am Bildschirm; nach dem Umbruch kommt {blatt:'fertig', seiten, zuGross}
  * Arbeitsblatt.TYPEN                → [{typ, name, md}] für die Blockleiste
  * Arbeitsblatt.leer(typ)            → neuer Block
+ * Arbeitsblatt.VORLAGEN             → [{typ, name, md}] Aufgabentypen (```ankreuzen …) zum Einfügen
  *
  * Markdown:
  *   Vorspann     ---\nfach: BwR 9 · Finanzierung\nfuss: Fußzeile\nkopf: nein\n---   (alles optional)
@@ -29,6 +30,14 @@
  *   ![Text|60%](bild.png)               Bild mit Breite
  *   Aufgaben: nummerierte Liste in [!AUFGABEN], Zeile „Lösung: …“ im Punkt erscheint nur in der Lehrkraftfassung
  *                (beginnt die Liste mit 3., wird ab 3 weitergezählt)
+ *   Aufgabentypen als Codeblock mit Typname (auch eingerückt in Aufgaben und Kästen), Optionen hinter dem Namen:
+ *     ```ankreuzen [x] richtig / [ ] falsch je Zeile (spalten=2, mischen)   ```richtigfalsch dasselbe als Tabelle (werte=ja/nein,
+ *     verbessern: [ ] Aussage => Berichtigung)   ```verbessern Text mit {falsch|richtig} (anzahl, linien=3, mono)
+ *     ```zuordnen links | rechts   ```sortieren Kategorie: Begriff, Begriff   ```reihenfolge Schritte in richtiger Folge
+ *     ```lueckentext Text mit [[Lücken]] + Wortspeicher (extra="…", speicher=unten|nein)   ```markieren Text mit [[Stelle]], [[…|2]]
+ *     ```kreuzwort Wort | Hinweis (loesungswort=…, breite=20, laenge)   ```suchsel ein Wort je Zeile (richtungen=…, groesse=12x10)
+ *     ```silbenraetsel Sil-ben | Hinweis   ```karteikarten vorne | hinten (spalten, leer)   ```beschriften x y | Begriff (bild=…, breite=60%)
+ *     Für alle: hinweis="…". Fehler erscheinen rot im Blatt. Andere Namen (```python …) bleiben Code.
  *   In eigenem HTML/SVG: class="a" = Lücke, class="lsg" = SVG-Text nur in der Lösung, class="nur-lsg" = Element nur in der Lösung
  *   Nach dem Umbruch stehen Seitenzahl und zu große Blöcke in <html data-seiten data-zugross>.
  *   Rohes HTML (Zeile beginnt mit <div, <table, <svg, <style …) bleibt erhalten.
@@ -232,11 +241,12 @@
       const l = z[i];
       let m;
       if (!l.trim()) { i++; continue; }
-      if ((m = /^\s*(```|~~~)/.exec(l))) {
-        const code = [];
-        while (++i < z.length && !/^\s*(```|~~~)/.test(z[i])) code.push(z[i]);
+      if ((m = /^(\s*)(```|~~~)\s*(.*)$/.exec(l))) {
+        const code = [], ein = new RegExp('^ {0,' + m[1].length + '}');
+        while (++i < z.length && !/^\s*(```|~~~)/.test(z[i])) code.push(z[i].replace(ein, ''));
         i++;
-        out += `<pre class="code">${esc(code.join('\n'))}</pre>`;
+        const typ = typName(m[3]);
+        out += typ ? aufgabentyp(typ, m[3].trim(), code) : `<pre class="code">${esc(code.join('\n'))}</pre>`;
       } else if ((m = PLATZ.exec(l))) {
         out += platz(m[1], m[2]); i++;
       } else if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) {
@@ -291,6 +301,567 @@
 
   const ohneP = h => { const m = /^<p>([\s\S]*?)<\/p>([\s\S]*)$/.exec(h); return m && !/<p>/.test(m[1]) ? m[1] + m[2] : h; };
 
+  /* ---------- Aufgabentypen: ```ankreuzen … ``` (Papierfassung der Typen aus lib/aufgaben.js) ----------
+     block() erkennt den Namen in der Infozeile; Optionen stehen dahinter (spalten=2 werte=ja/nein hinweis="…").
+     Schülerfassung: Kreuze, Lösungsbuchstaben und Markierungen fehlen ganz im HTML; .at-Texte werden wie Lücken
+     durch x ersetzt. Gemischt wird mit festem Startwert aus dem Blockinhalt, Schüler- und Lösungsblatt passen also. */
+  const BLAU = '#1565c0';
+  let lauf = {modus: 'l', a5: false};                      // setzt rendern() vor dem Umwandeln
+  const mitLsg = () => lauf.modus !== 's';
+
+  class TypFehler extends Error { constructor(t, zeile) { super(t); this.zeile = zeile; } }
+  const fehler = (t, zeile) => { throw new TypFehler(t, zeile); };
+
+  function zufall(s) {                                     // mulberry32 mit FNV-Hash des Blockinhalts als Startwert
+    let a = 2166136261;
+    for (let k = 0; k < s.length; k++) a = Math.imul(a ^ s.charCodeAt(k), 16777619);
+    return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function gemischt(arr, rnd) { const a = arr.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; }
+  // gemischt, aber nie in der Ausgangsreihenfolge (sonst stünde die Lösung schon da)
+  function vertauscht(arr, rnd) {
+    if (arr.length < 2) return arr.slice();
+    for (let v = 0; v < 40; v++) { const m = gemischt(arr, rnd); if (m.some((x, k) => x !== arr[k])) return m; }
+    return arr.slice(1).concat(arr[0]);
+  }
+
+  function optionenLesen(s, erlaubt) {
+    const o = {}, re = /([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|(\S*)))?/g;
+    let m;
+    while ((m = re.exec(s || ''))) {
+      const k = norm(m[1]).toLowerCase();
+      if (!erlaubt.includes(k)) fehler(`Unbekannte Option „${m[1]}“. Möglich: ${erlaubt.join(', ')}.`);
+      const v = [m[2], m[3], m[4]].find(x => x != null);
+      o[k] = v == null || v === '' ? true : v.trim();
+    }
+    return o;
+  }
+  const istNein = v => typeof v === 'string' && /^(nein|aus|false|0)$/i.test(v);
+  function ganz(v, name, min, max, std) {
+    if (v == null) return std;
+    const n = Number(String(v).replace(',', '.'));
+    if (v === true || !Number.isInteger(n) || n < min || n > max) fehler(`${name}= braucht eine ganze Zahl von ${min} bis ${max}.`);
+    return n;
+  }
+  const liste_ = v => typeof v === 'string' ? v.split(v.includes(';') ? ';' : ',').map(x => x.trim()).filter(Boolean) : [];
+  // trennt an „|“ (nicht \| und nicht in [[…]])
+  function teilen(l) {
+    const out = [];
+    let cur = '', tief = 0;
+    for (let k = 0; k < l.length; k++) {
+      const c = l[k];
+      if (c === '\\' && l[k + 1] === '|') { cur += '|'; k++; continue; }
+      if (c === '[' && l[k + 1] === '[') tief++;
+      if (c === ']' && l[k + 1] === ']' && tief) tief--;
+      if (c === '|' && !tief) { out.push(cur.trim()); cur = ''; } else cur += c;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+  const zeilenMit = z => z.map((t, k) => ({t: t.trim(), k})).filter(x => x.t);
+  const klar = s => String(s).replace(/\*\*|__|`|\\/g, '').trim();          // für Wortspeicher und Längen
+  const lueckenBreite = w => Math.min(75, Math.max(18, Math.round(klar(w).length * 2.6 + 8))) + 'mm';
+
+  // Ankreuzkästchen (SVG in mm, Kreuz nur in der Lösung) und Kästchen für einen Buchstaben bzw. eine Zahl
+  const kreuz = an => `<svg class="kx" viewBox="0 0 4 4" aria-hidden="true"><rect x=".25" y=".25" width="3.5" height="3.5" fill="#fff" stroke="#000" stroke-width=".3"/>` +
+    (an && mitLsg() ? `<path class="nur-lsg" d="M.95 .95L3.05 3.05M3.05 .95L.95 3.05" fill="none" stroke="${BLAU}" stroke-width=".5" stroke-linecap="round"/>` : '') + '</svg>';
+  const feld = t => `<span class="kb">${mitLsg() ? `<span class="at">${esc(t)}</span>` : ''}</span>`;
+  const speicher = (woerter, kl) => `<div class="ws${kl ? ' ' + kl : ''}">${woerter.map(w => `<span>${w}</span>`).join('')}</div>`;
+  const WAHR = /^[xX✓✔rRwWjJ]$/, FALSCH = /^[-fFnN✗]?$/;
+  function ankreuzZeile(t, k) {
+    const m = /^(?:[-*+]\s+)?\[\s*([^\]\s]?)\s*\]\s*(.*)$/.exec(t);
+    if (!m || !(WAHR.test(m[1]) || FALSCH.test(m[1]))) fehler('Jede Zeile beginnt mit [x] (richtig) oder [ ] (falsch).', k);
+    if (!m[2].trim()) fehler('Nach dem Kästchen fehlt der Text.', k);
+    return {an: WAHR.test(m[1]), t: m[2].trim()};
+  }
+
+  const AT = {
+    ankreuzen: {
+      opt: ['spalten', 'mischen'],
+      bau(o, z, rnd) {
+        let items = zeilenMit(z).map(x => ankreuzZeile(x.t, x.k));
+        if (!items.length) fehler('Keine Antwort. Schreibweise: [x] richtige Antwort, [ ] falsche Antwort (je Zeile).');
+        if (!items.some(x => x.an)) fehler('Keine Antwort ist mit [x] als richtig markiert.');
+        if (o.mischen && !istNein(o.mischen)) items = vertauscht(items, rnd);
+        const sp = ganz(o.spalten, 'spalten', 1, 4, 1);
+        o.autoHinweis = items.filter(x => x.an).length > 1 ? 'Es können mehrere Antworten richtig sein.' : 'Kreuze die richtige Antwort an.';
+        return `<div class="ankr" style="--sp:${sp}">${items.map(x => `<div>${kreuz(x.an)}${inline(x.t)}</div>`).join('')}</div>`;
+      }
+    },
+    richtigfalsch: {
+      opt: ['werte', 'verbessern', 'mischen'],
+      bau(o, z, rnd) {
+        const w = typeof o.werte === 'string' ? o.werte.split(/\s*[/|,]\s*/) : ['richtig', 'falsch'];
+        if (w.length !== 2 || !w[0] || !w[1]) fehler('werte= braucht zwei Wörter, z. B. werte=ja/nein.');
+        const verb = o.verbessern && !istNein(o.verbessern);
+        let items = zeilenMit(z).map(x => {
+          const [aus, ber] = x.t.split(/\s*=>\s*/, 2);
+          const it = Object.assign(ankreuzZeile(aus, x.k), {ber: (ber || '').trim(), k: x.k});
+          if (it.an && it.ber) fehler('Eine richtige Aussage braucht keine Berichtigung (=> …).', x.k);
+          if (verb && !it.an && !it.ber) fehler('Mit „verbessern“ braucht jede falsche Aussage eine Berichtigung: [ ] Aussage => Berichtigung', x.k);
+          return it;
+        });
+        if (!items.length) fehler('Keine Aussage. Schreibweise: [x] richtige Aussage, [ ] falsche Aussage (je Zeile).');
+        if (o.mischen && !istNein(o.mischen)) items = vertauscht(items, rnd);
+        let h = `<table class="t rf"><tr>${verb ? '<th class="rf-nr">Nr.</th>' : ''}<th>Aussage</th><th class="rf-w">${inline(w[0])}</th><th class="rf-w">${inline(w[1])}</th></tr>` +
+          items.map((x, k) => `<tr>${verb ? `<td class="rf-nr">${k + 1}</td>` : ''}<td>${inline(x.t)}</td><td class="rf-k">${kreuz(x.an)}</td><td class="rf-k">${kreuz(!x.an)}</td></tr>`).join('') + '</table>';
+        if (verb) {
+          const n = o.verbessern === true ? Math.max(2, Math.ceil(items.length / 2)) : ganz(o.verbessern, 'verbessern', 1, 30);
+          const lsg = mitLsg() ? items.map((x, k) => x.ber ? `${k + 1}: ${inline(x.ber)}` : '').filter(Boolean).join('<br>') : '';
+          h += `<div class="rf-b">Berichtige die falschen Aussagen (Nummer davor schreiben):</div>` + platz('linien', n, lsg);
+        }
+        return h;
+      }
+    },
+    verbessern: {
+      opt: ['mono', 'linien', 'anzahl'],
+      bau(o, z) {
+        const st = [];
+        const text = z.join('\n').replace(/\{([^{}|\n]*)\|([^{}\n]*)\}/g, (x, f, r) => '\u0005' + (st.push([f.trim(), r.trim()]) - 1) + '\u0006');
+        if (!st.length) fehler('Kein Fehler markiert. Schreibweise: {falsch|richtig}, zum Streichen {zu viel|}, Fehlendes {|ergänzen}.');
+        if (st.some(([f, r]) => !f && !r)) fehler('{|} ist leer: links steht der Fehler, rechts die Verbesserung.');
+        const mono = !!o.mono, txt = s => mono ? esc(s) : inline(s, true);
+        const stelle = ([f, r]) => {
+          if (!mitLsg()) return txt(f);
+          const k = r ? `<span class="vb-k at">${txt(r)}</span>` : '';
+          if (!f) return `<span class="vb vb-ein"><svg class="nur-lsg vb-m" viewBox="0 0 2.4 2" aria-hidden="true"><path d="M.2 1.9L1.2 .2L2.2 1.9" fill="none" stroke="${BLAU}" stroke-width=".35"/></svg>${k}</span>`;
+          return `<span class="vb">${txt(f)}${k}</span>`;
+        };
+        const ein = s => s.replace(/\u0005(\d+)\u0006/g, (x, n) => stelle(st[+n]));
+        let h = mono ? `<div class="vb-text mono">${ein(esc(text.replace(/^\n+|\n+$/g, '')))}</div>`
+          : `<div class="vb-text">${text.split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p>${ein(inline(p.trim().replace(/\s*\n\s*/g, ' '), true))}</p>`).join('')}</div>`;
+        if (o.anzahl && !istNein(o.anzahl)) h = `<div class="typhw">Im Text ${st.length === 1 ? 'ist 1 Fehler' : `sind ${st.length} Fehler`} versteckt.</div>` + h;
+        if (o.linien) {
+          const n = ganz(o.linien, 'linien', 1, 30);
+          h += platz('linien', n, mitLsg() ? st.map(([f, r]) => `${f ? txt(f) : '…'} → ${r ? txt(r) : '(streichen)'}`).join('; ') : '');
+        }
+        return h;
+      }
+    },
+    zuordnen: {
+      opt: ['mischen'],
+      bau(o, z, rnd) {
+        const links = [], rechts = [];
+        zeilenMit(z).forEach(x => {
+          const t = teilen(x.t);
+          if (t.length !== 2) fehler('Schreibweise: links | rechts (Ablenker nur rechts: | Text).', x.k);
+          if (!t[1]) fehler('Rechts fehlt der passende Text.', x.k);
+          const r = rechts.push(t[1]) - 1;
+          if (t[0]) links.push({t: t[0], r});
+        });
+        if (!links.length) fehler('Keine Paare. Schreibweise: Begriff | Erklärung (je Zeile).');
+        if (rechts.length > 26) fehler('Höchstens 26 Einträge rechts (Buchstaben A bis Z).');
+        const ord = vertauscht(rechts.map((x, k) => k), rnd), buch = {};
+        ord.forEach((r, k) => { buch[r] = String.fromCharCode(65 + k); });
+        const linksOrd = o.mischen && !istNein(o.mischen) ? vertauscht(links, rnd) : links;
+        let h = '';
+        for (let k = 0; k < Math.max(linksOrd.length, ord.length); k++) {
+          const l = linksOrd[k], r = ord[k];
+          h += l ? `<div class="zo-l"><b>${k + 1}</b><span>${inline(l.t)}</span>${feld(buch[l.r])}</div>` : '<div></div>';
+          h += r != null ? `<div class="zo-r"><b>${buch[r]}</b><span>${inline(rechts[r])}</span></div>` : '<div></div>';
+        }
+        return `<div class="zo">${h}</div>`;
+      }
+    },
+    sortieren: {
+      opt: ['speicher', 'zeilen'],
+      bau(o, z, rnd) {
+        const kat = zeilenMit(z).map(x => {
+          const m = /^([^:]+):(.*)$/.exec(x.t);
+          if (!m) fehler('Schreibweise: Kategorie: Begriff, Begriff, … (Trennzeichen ; wenn ein Begriff ein Komma enthält).', x.k);
+          return {n: m[1].trim(), w: liste_(m[2])};
+        });
+        if (kat.length < 2) fehler('Mindestens zwei Kategorien, je eine Zeile „Kategorie: Begriff, Begriff“.');
+        if (kat.length > 6) fehler('Höchstens 6 Kategorien (Spalten).');
+        const max = Math.max(...kat.map(x => x.w.length));
+        if (!max) fehler('Keine Begriffe nach den Kategorien.');
+        const n = ganz(o.zeilen, 'zeilen', max, 30, max);
+        let h = istNein(o.speicher) ? '' : speicher(gemischt([].concat(...kat.map(x => x.w)), rnd).map(w => inline(w, true)));
+        h += `<table class="t so"><tr>${kat.map(x => `<th>${inline(x.n)}</th>`).join('')}</tr>`;
+        for (let k = 0; k < n; k++) h += '<tr>' + kat.map(x => `<td>${x.w[k] ? `<span class="at">${inline(x.w[k], true)}</span>` : ''}</td>`).join('') + '</tr>';
+        return h + '</table>';
+      }
+    },
+    reihenfolge: {
+      opt: ['spalten'],
+      bau(o, z, rnd) {
+        const s = zeilenMit(z).map(x => x.t.replace(/^\d+[.)]\s+/, ''));
+        if (s.length < 2) fehler('Mindestens zwei Schritte, je Zeile einer, in der richtigen Reihenfolge.');
+        const ord = vertauscht(s.map((x, k) => k), rnd), sp = ganz(o.spalten, 'spalten', 1, 3, 1);
+        return `<div class="rh" style="--sp:${sp}">${ord.map(k => `<div>${feld(k + 1)}<span>${inline(s[k])}</span></div>`).join('')}</div>`;
+      }
+    },
+    lueckentext: {
+      opt: ['extra', 'speicher'],
+      bau(o, z, rnd) {
+        const woerter = [];
+        const text = z.join('\n').replace(/\[\[((?:(?!\]\]).)+)\]\]/g, (x, c) => {
+          if (/^(linien|karo|seite)\s/i.test(c.trim())) return x;
+          const t = c.split('|'), w = t.length > 1 ? t.pop().trim() : '', wort = t.join('|').trim();
+          woerter.push(wort);
+          return `[[${wort}|${w || lueckenBreite(wort)}]]`;
+        });
+        if (!woerter.length) fehler('Keine Lücke. Lösungswörter stehen in [[…]].');
+        const wo = istNein(o.speicher) ? '' : o.speicher === 'unten' ? 'unten' : 'oben';
+        if (o.speicher && o.speicher !== true && !wo && !['oben', 'unten'].includes(o.speicher)) fehler('speicher= oben, unten oder nein.');
+        const ws = wo ? speicher(gemischt(woerter.concat(liste_(o.extra)), rnd).map(w => inline(w, true))) : '';
+        return (wo === 'oben' ? ws : '') + `<div class="lt-text">${block(text)}</div>` + (wo === 'unten' ? ws : '');
+      }
+    },
+    markieren: {
+      opt: ['mono'],
+      bau(o, z) {
+        const st = [];
+        const text = z.join('\n').replace(/\[\[((?:(?!\]\]).)+)\]\]/g, (x, c) => {
+          const m = /^(.*?)\s*\|\s*([123])\s*$/.exec(c);
+          return '\u0005' + (st.push(m ? [m[1], m[2]] : [c, '1']) - 1) + '\u0006';
+        });
+        if (!st.length) fehler('Nichts zum Markieren. Gesuchte Stellen stehen in [[…]], zweite Art [[…|2]], dritte [[…|3]].');
+        const mono = !!o.mono, txt = s => mono ? esc(s) : inline(s, true);
+        const ein = s => s.replace(/\u0005(\d+)\u0006/g, (x, n) => mitLsg() ? `<span class="mrk mrk${st[n][1]}">${txt(st[n][0])}</span>` : txt(st[n][0]));
+        return mono ? `<div class="mrk-text mono">${ein(esc(text.replace(/^\n+|\n+$/g, '')))}</div>`
+          : `<div class="mrk-text">${text.split(/\n\s*\n/).filter(p => p.trim()).map(p => `<p>${ein(inline(p.trim().replace(/\s*\n\s*/g, ' '), true))}</p>`).join('')}</div>`;
+      }
+    },
+    kreuzwort: {
+      opt: ['loesungswort', 'breite', 'laenge'],
+      bau(o, z, rnd) {
+        const woerter = zeilenMit(z).map(x => {
+          const t = teilen(x.t);
+          if (t.length !== 2 || !t[0] || !t[1]) fehler('Schreibweise: Wort | Hinweis (je Zeile).', x.k);
+          const w = buchstaben(t[0]);
+          if (w.length < 2) fehler(`„${t[0]}“ ist zu kurz (mindestens zwei Buchstaben).`, x.k);
+          return {w, t: t[1], roh: t[0], k: x.k};
+        });
+        if (woerter.length < 2) fehler('Mindestens zwei Wörter, je Zeile „Wort | Hinweis“.');
+        woerter.forEach((x, j) => { const d = woerter.findIndex(y => y.w.join('') === x.w.join('')); if (d < j) fehler(`„${x.roh}“ kommt doppelt vor.`, x.k); });
+        const C = lauf.a5 ? 6 : 7, maxB = ganz(o.breite, 'breite', 5, 40, lauf.a5 ? 20 : 24);
+        const L = kwLegen(woerter, maxB, 40, rnd);
+        if (L.fehlt.length) fehler(`${L.fehlt.map(x => '„' + x.roh + '“').join(', ')} ${L.fehlt.length === 1 ? 'lässt' : 'lassen'} sich nicht einbauen. ` +
+          `Jedes Wort braucht einen gemeinsamen Buchstaben mit einem anderen Wort; sonst ein Wort ergänzen, das es kreuzt${o.breite ? '' : ', oder breite= erhöhen'}.`);
+        const lw = typeof o.loesungswort === 'string' ? buchstaben(o.loesungswort) : [];
+        if (o.loesungswort && !lw.length) fehler('loesungswort= braucht ein Wort.');
+        const markiert = {};
+        lw.forEach((b, n) => {
+          const frei = Object.keys(L.zellen).filter(k => L.zellen[k].b === b && !markiert[k]);
+          if (!frei.length) fehler(`Der Buchstabe ${b} des Lösungsworts kommt im Rätsel nicht ${lw.slice(0, n).includes(b) ? 'oft genug ' : ''}vor.`);
+          // möglichst aus einem Wort, das noch keinen Lösungsbuchstaben hat, sonst irgendeins
+          const benutzt = new Set(Object.keys(markiert).flatMap(k => [L.zellen[k].q, L.zellen[k].s]).filter(j => j != null));
+          const gut = frei.filter(k => ![L.zellen[k].q, L.zellen[k].s].some(j => j != null && benutzt.has(j)));
+          const aus = gut.length ? gut : frei;
+          markiert[aus[Math.floor(rnd() * aus.length)]] = n + 1;
+        });
+        const P = .3, W = L.spalten * C, H = L.zeilen * C;
+        let fl = '', tx = '';
+        Object.keys(L.zellen).forEach(k => {
+          const [r, c] = k.split(',').map(Number), x = c * C, y = r * C, e = L.zellen[k];
+          if (markiert[k]) fl += `<rect x="${x}" y="${y}" width="${C}" height="${C}" fill="#e2e2e2"/>`;
+          if (e.nr) tx += `<text x="${x + .45}" y="${y + 2.05}" font-size="2.1">${e.nr}</text>`;
+          if (markiert[k]) tx += `<text x="${x + C - .45}" y="${y + C - .5}" font-size="1.9" text-anchor="end">${markiert[k]}</text>`;
+          if (mitLsg()) tx += `<text class="lsg" x="${x + C / 2}" y="${y + C / 2 + 1.55}" font-size="4.4" text-anchor="middle">${e.b}</text>`;
+        });
+        const svg = (w, h, innen) => `<svg viewBox="${-P} ${-P} ${w + 2 * P} ${h + 2 * P}" style="width:${w + 2 * P}mm" font-family="Arial,Helvetica,sans-serif" aria-hidden="true">${innen}</svg>`;
+        const gitter = svg(W, H, fl + gitterPfad(Object.keys(L.zellen).map(k => k.split(',').map(Number)), C) + tx);
+        const liste = quer => L.eintraege.filter(e => e.quer === quer).map(e => `<div class="kw-e"><b>${e.nr}</b><span>${inline(e.t)}${o.laenge && !istNein(o.laenge) ? ` <small>(${e.w.length})</small>` : ''}</span></div>`).join('');
+        const hw = [[true, 'waagrecht'], [false, 'senkrecht']].map(([q, t]) => liste(q) ? `<div><div class="kw-ht">${t}</div>${liste(q)}</div>` : '').join('');
+        let lwz = '';
+        if (lw.length) {
+          let lt = '';
+          lw.forEach((b, n) => {
+            const x = n * C;
+            lt += `<text x="${x + C - .45}" y="${C - .5}" font-size="1.9" text-anchor="end">${n + 1}</text>` + (mitLsg() ? `<text class="lsg" x="${x + C / 2}" y="${C / 2 + 1.55}" font-size="4.4" text-anchor="middle">${b}</text>` : '');
+          });
+          lwz = `<div class="kw-lw"><b>Lösungswort:</b>${svg(lw.length * C, C, `<rect width="${lw.length * C}" height="${C}" fill="#e2e2e2"/>${gitterPfad(lw.map((b, n) => [0, n]), C)}${lt}`)}</div>`;
+        }
+        return `<div class="kw">${gitter}<div class="kw-h">${hw}</div></div>${lwz}`;
+      }
+    },
+    suchsel: {
+      opt: ['richtungen', 'groesse', 'liste'],
+      bau(o, z, rnd) {
+        const woerter = zeilenMit(z).map(x => {
+          const w = buchstaben(x.t);
+          if (w.length < 2) fehler(`„${x.t}“ ist zu kurz (mindestens zwei Buchstaben).`, x.k);
+          return {w, t: x.t};
+        });
+        if (!woerter.length) fehler('Keine Wörter. Je Zeile ein Wort, das im Gitter versteckt wird.');
+        const R = {waagrecht: [[0, 1]], senkrecht: [[1, 0]], diagonal: [[1, 1], [-1, 1]]};
+        const gew = typeof o.richtungen === 'string' ? o.richtungen.split(/[\s,;/]+/).map(x => norm(x).toLowerCase()).filter(Boolean) : ['waagrecht', 'senkrecht'];
+        let dirs = [];
+        gew.forEach(g => {
+          if (g === 'alle') dirs.push(...R.waagrecht, ...R.senkrecht, ...R.diagonal, ...[].concat(R.waagrecht, R.senkrecht, R.diagonal).map(([a, b]) => [-a, -b]));
+          else if (R[g]) dirs.push(...R[g]);
+          else if (g !== 'rueckwaerts') fehler(`Richtung „${g}“ gibt es nicht. Möglich: waagrecht, senkrecht, diagonal, rueckwaerts, alle.`);
+        });
+        if (!dirs.length) fehler('richtungen= braucht mindestens waagrecht, senkrecht oder diagonal.');
+        if (gew.includes('rueckwaerts')) dirs = dirs.concat(dirs.map(([a, b]) => [-a, -b]));
+        const maxB = lauf.a5 ? 20 : 26;
+        let B, H, fest = false;
+        if (o.groesse) {
+          const m = /^(\d+)(?:\s*[x×*]\s*(\d+))?$/.exec(String(o.groesse));
+          if (!m) fehler('groesse= z. B. 12 oder 14x10 (Spalten x Zeilen).');
+          B = +m[1]; H = +(m[2] || m[1]); fest = true;
+          if (B < 4 || H < 4 || B > maxB || H > 30) fehler(`groesse= höchstens ${maxB} Spalten und 30 Zeilen, mindestens 4.`);
+        } else {
+          const lang = Math.max(...woerter.map(x => x.w.length)), summe = woerter.reduce((s, x) => s + x.w.length, 0);
+          B = H = Math.max(lang, 8, Math.ceil(Math.sqrt(summe * 1.9)));
+          if (B > maxB) { H = Math.ceil(summe * 1.9 / maxB); B = maxB; }
+        }
+        if (woerter.some(x => x.w.length > Math.max(B, H))) fehler(`Ein Wort ist länger als das Gitter (${B} × ${H}).`);
+        let G = null, lage = null;
+        for (let v = 0; v < 12 && !G; v++) {
+          for (let n = 0; n < 25 && !G; n++) {
+            const g = {}, la = [];
+            const ok = woerter.slice().sort((a, b) => b.w.length - a.w.length).every(x => {
+              const moegl = [];
+              dirs.forEach(([dr, dc]) => {
+                for (let r = 0; r < H; r++) for (let c = 0; c < B; c++) {
+                  const r1 = r + dr * (x.w.length - 1), c1 = c + dc * (x.w.length - 1);
+                  if (r1 < 0 || r1 >= H || c1 < 0 || c1 >= B) continue;
+                  let gleich = 0, passt = true;
+                  for (let k = 0; k < x.w.length && passt; k++) { const b = g[(r + dr * k) + ',' + (c + dc * k)]; if (b) { if (b === x.w[k]) gleich++; else passt = false; } }
+                  if (passt && gleich < x.w.length) moegl.push([r, c, dr, dc, gleich]);
+                }
+              });
+              if (!moegl.length) return false;
+              const ri = [...new Set(moegl.map(q => q[2] + ',' + q[3]))], wahl = ri[Math.floor(rnd() * ri.length)];
+              const auswahl = moegl.filter(q => q[2] + ',' + q[3] === wahl), p = auswahl[Math.floor(rnd() * auswahl.length)];
+              for (let k = 0; k < x.w.length; k++) g[(p[0] + p[2] * k) + ',' + (p[1] + p[3] * k)] = x.w[k];
+              la.push({w: x, r: p[0], c: p[1], dr: p[2], dc: p[3]});
+              return true;
+            });
+            if (ok) { G = g; lage = la; }
+          }
+          if (!G) { if (fest) break; if (B < maxB) B++; else H++; if (H > 30) break; }
+        }
+        if (!G) fehler(`Die Wörter passen nicht ins Gitter ${fest ? `(${B} × ${H}); groesse= erhöhen oder weniger Wörter` : '; weniger oder kürzere Wörter nehmen'}.`);
+        const umlaut = woerter.some(x => x.w.some(b => /[ÄÖÜ]/.test(b)));
+        const ABC = 'EEEEENNNNIIIISSSRRRAAATTTDDHHUULLCCGGMMOOBBWFKZPVJYXQ' + (umlaut ? 'ÄÖÜ' : '');
+        const C = lauf.a5 ? 6 : 6.5, P = .3;
+        let tx = '', ovale = '';
+        for (let r = 0; r < H; r++) for (let c = 0; c < B; c++) {
+          const b = G[r + ',' + c] || ABC[Math.floor(rnd() * ABC.length)];
+          tx += `<text x="${c * C + C / 2}" y="${r * C + C / 2 + 1.45}" font-size="4.1" text-anchor="middle">${b}</text>`;
+        }
+        if (mitLsg()) lage.forEach(l => {
+          const n = l.w.w.length - 1, x1 = l.c * C + C / 2, y1 = l.r * C + C / 2, x2 = (l.c + l.dc * n) * C + C / 2, y2 = (l.r + l.dr * n) * C + C / 2;
+          const len = Math.hypot(x2 - x1, y2 - y1) + C * .8, w = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, h = C * .74;
+          ovale += `<rect class="nur-lsg" x="${-len / 2}" y="${-h / 2}" width="${len}" height="${h}" rx="${h / 2}" transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${Math.round(w)})" fill="none" stroke="${BLAU}" stroke-width=".45"/>`;
+        });
+        const W = B * C, Hm = H * C;
+        const svg = `<svg viewBox="${-P} ${-P} ${W + 2 * P} ${Hm + 2 * P}" style="width:${W + 2 * P}mm" font-family="Arial,Helvetica,sans-serif" aria-hidden="true"><rect width="${W}" height="${Hm}" fill="none" stroke="#000" stroke-width=".4"/>${ovale}${tx}</svg>`;
+        const wl = istNein(o.liste) ? '' : `<div class="ss-l">${woerter.map(x => x.t).sort((a, b) => a.localeCompare(b, 'de')).map(t => `<span>${inline(t, true)}</span>`).join('')}</div>`;
+        return `<div class="ss">${svg}</div>${wl}`;
+      }
+    },
+    karteikarten: {
+      opt: ['spalten', 'leer'],
+      teile: true,
+      bau(o, z) {
+        const k = zeilenMit(z).map(x => {
+          const t = teilen(x.t);
+          if (t.length !== 2 || !t[0] || !t[1]) fehler('Schreibweise: Vorderseite | Rückseite (je Zeile eine Karte).', x.k);
+          return t;
+        });
+        if (!k.length) fehler('Keine Karte. Schreibweise: Vorderseite | Rückseite.');
+        const sp = ganz(o.spalten, 'spalten', 1, 3, 2), leer = o.leer && !istNein(o.leer), out = [];
+        for (let j = 0; j < k.length; j += sp)
+          out.push(`<div class="kk-r" style="--sp:${sp}">` + k.slice(j, j + sp).map(([v, r]) =>
+            `<div class="kk"><div class="kk-v">${inline(v)}</div><div class="kk-h">${leer ? `<span class="at">${inline(r, true)}</span>` : inline(r)}</div></div>`).join('') + '</div>');
+        return out;
+      }
+    },
+    beschriften: {
+      opt: ['bild', 'breite', 'speicher', 'neben'],
+      bau(o, z, rnd) {
+        if (typeof o.bild !== 'string') fehler('bild= fehlt, z. B. ```beschriften bild=bilder/pc.svg');
+        const p = zeilenMit(z).map(x => {
+          const m = /^(\d+(?:[.,]\d+)?)\s*%?\s*[\s,;]\s*(\d+(?:[.,]\d+)?)\s*%?\s*\|\s*(.+)$/.exec(x.t);
+          if (!m) fehler('Schreibweise: x y | Begriff (x und y in Prozent der Bildbreite bzw. -höhe, z. B. 30 45 | Monitor).', x.k);
+          const [px, py] = [m[1], m[2]].map(v => +v.replace(',', '.'));
+          if (px > 100 || py > 100) fehler('x und y sind Prozentwerte von 0 bis 100.', x.k);
+          return {x: px, y: py, t: m[3].trim()};
+        });
+        if (!p.length) fehler('Keine Punkte. Schreibweise: x y | Begriff.');
+        const br = typeof o.breite === 'string' ? o.breite : '60%';
+        if (!/^\d+(?:[.,]\d+)?\s*(%|mm|cm)$/.test(br)) fehler('breite= in %, mm oder cm, z. B. breite=60%.');
+        const neben = o.neben && !istNein(o.neben);
+        const bild = `<div class="bsch-bild" style="width:${esc(br.replace(',', '.'))}"><img src="${esc(o.bild)}" alt="" style="width:100%;display:block">` +
+          p.map((q, k) => `<span class="bsch-p" style="left:${q.x}%;top:${q.y}%">${k + 1}</span>`).join('') + '</div>';
+        const ws = o.speicher && !istNein(o.speicher) ? speicher(gemischt(p.map(q => inline(q.t, true)), rnd)) : '';
+        const ls = `<div class="bsch-l">${p.map((q, k) => `<div><b>${k + 1}</b>${luecke(q.t + '|20mm')}</div>`).join('')}</div>`;
+        return ws + `<div class="bsch${neben ? ' neben' : ''}">${bild}${ls}</div>`;
+      }
+    },
+    silbenraetsel: {
+      opt: [],
+      bau(o, z, rnd) {
+        const w = zeilenMit(z).map(x => {
+          const t = teilen(x.t);
+          if (t.length !== 2 || !t[0] || !t[1]) fehler('Schreibweise: Sil-ben-wort | Hinweis (Silben mit - trennen).', x.k);
+          const silben = t[0].replace(/\\-/g, '\u0007').split('-').map(s => s.replace(/\u0007/g, '-').trim());
+          if (silben.some(s => !s)) fehler('Leere Silbe: zwei Bindestriche hintereinander oder am Rand.', x.k);
+          if (silben.length < 2) fehler(`„${t[0]}“: Silben mit - trennen, z. B. Bi-lanz.`, x.k);
+          return {silben, wort: silben.join(''), t: t[1]};
+        });
+        if (!w.length) fehler('Keine Wörter. Schreibweise: Bi-lanz | Gegenüberstellung von Vermögen und Kapital.');
+        const alle = gemischt([].concat(...w.map(x => x.silben)), rnd).map(s => esc(s.toUpperCase()));
+        return speicher(alle, 'silben') + `<div class="sr">${w.map((x, k) => `<b>${k + 1}</b><span>${inline(x.t)}</span>${luecke(x.wort + '|' + lueckenBreite(x.wort))}`).join('')}</div>`;
+      }
+    }
+  };
+  const AT_ALIAS = {
+    ankreuzen: 'ankreuzen', mc: 'ankreuzen', multiplechoice: 'ankreuzen', auswahl: 'ankreuzen',
+    richtigfalsch: 'richtigfalsch', wahrfalsch: 'richtigfalsch', janein: 'richtigfalsch', wahrheit: 'richtigfalsch',
+    verbessern: 'verbessern', fehlertext: 'verbessern', fehlersuche: 'verbessern',
+    zuordnen: 'zuordnen', zuordnung: 'zuordnen', sortieren: 'sortieren', einordnen: 'sortieren',
+    reihenfolge: 'reihenfolge', lueckentext: 'lueckentext', luecken: 'lueckentext',
+    kreuzwort: 'kreuzwort', kreuzwortraetsel: 'kreuzwort', suchsel: 'suchsel', wortsuche: 'suchsel', suchraetsel: 'suchsel',
+    markieren: 'markieren', unterstreichen: 'markieren', karteikarten: 'karteikarten', lernkarten: 'karteikarten',
+    beschriften: 'beschriften', silbenraetsel: 'silbenraetsel'
+  };
+  const typName = kopf => AT_ALIAS[norm((/^\S*/.exec(kopf) || [''])[0]).toLowerCase()] || null;
+
+  function aufgabentyp(typ, kopf, zeilen) {
+    const T = AT[typ], name = (/^\S*/.exec(kopf) || [''])[0];
+    try {
+      const o = optionenLesen(kopf.slice(name.length), T.opt.concat('hinweis'));
+      const h = T.bau(o, zeilen, zufall(typ + '\n' + kopf + '\n' + zeilen.join('\n')));
+      const hw = o.hinweis === true ? o.autoHinweis : o.hinweis;
+      if (o.hinweis === true && !hw) fehler('hinweis= braucht einen Text, z. B. hinweis="Zwei Antworten sind richtig."');
+      const vor = hw ? `<div class="typhw">${inline(hw)}</div>` : '';
+      return Array.isArray(h) ? vor + h.map(x => x.replace(/^<div class="/, `<div class="atyp-t atyp-${typ} `)).join('') : `<div class="atyp atyp-${typ}">${vor}${h}</div>`;
+    } catch (e) {
+      if (!(e instanceof TypFehler)) throw e;
+      const erste = (zeilen.find(l => l.trim()) || '').trim();
+      return `<div class="typfehler" data-typ="${esc(name)}" data-zeile="${e.zeile != null ? e.zeile + 1 : ''}" data-erste="${esc(erste)}" data-meldung="${esc(e.message)}"><b>Fehler in \`\`\`${esc(name)}</b>` +
+        `${e.zeile != null ? ` (Zeile ${e.zeile + 1} im Block: „${esc(zeilen[e.zeile].trim())}“)` : ''}: ${esc(e.message)}</div>`;
+    }
+  }
+
+  // Rand aller Zellen als ein Pfad: jede Kante einmal, zusammenhängende Kanten als eine Linie (sauber im PDF)
+  function gitterPfad(zellen, C) {
+    const h = new Set(), v = new Set();
+    let d = '';
+    zellen.forEach(([r, c]) => { h.add(r + ',' + c); h.add((r + 1) + ',' + c); v.add(r + ',' + c); v.add(r + ',' + (c + 1)); });
+    [[h, true], [v, false]].forEach(([menge, waag]) => {
+      const g = {};
+      menge.forEach(k => { const [r, c] = k.split(',').map(Number); (g[waag ? r : c] = g[waag ? r : c] || []).push(waag ? c : r); });
+      Object.keys(g).forEach(lk => {
+        const l = +lk, xs = g[lk].sort((x, y) => x - y);
+        for (let j = 0; j < xs.length;) {
+          let e = j;
+          while (e + 1 < xs.length && xs[e + 1] === xs[e] + 1) e++;
+          d += waag ? `M${xs[j] * C} ${l * C}H${(xs[e] + 1) * C}` : `M${l * C} ${xs[j] * C}V${(xs[e] + 1) * C}`;
+          j = e + 1;
+        }
+      });
+    });
+    return `<path d="${d}" fill="none" stroke="#000" stroke-width=".3" stroke-linecap="square"/>`;
+  }
+
+  /* Buchstaben fürs Gitter: A–Z, Ä, Ö, Ü; ß → SS, Akzente weg, Leerzeichen, Ziffern und Striche entfallen */
+  function buchstaben(w) {
+    const out = [];
+    for (const c of String(w).replace(/ẞ/g, 'SS').toUpperCase()) {
+      if (/[A-ZÄÖÜ]/.test(c)) out.push(c);
+      else { const b = c.normalize('NFD')[0]; if (/[A-Z]/.test(b)) out.push(b); }
+    }
+    return out;
+  }
+
+  /* Kreuzworträtsel: mehrere Versuche mit verschiedener Reihenfolge, der beste gewinnt
+     (alle Wörter > viele Kreuzungen > kleine, eher breite Fläche). Gitter höchstens maxB Spalten und maxH Zeilen. */
+  function kwLegen(woerter, maxB, maxH, rnd) {
+    const versuch = (reihe, querStart) => {
+      const G = new Map(), R = new Map(), nach = new Map(), liegt = [];
+      let b = null, kreuzSumme = 0;
+      const k = (r, c) => r + ',' + c;
+      const passt = (w, r, c, quer) => {
+        const dr = quer ? 0 : 1, dc = quer ? 1 : 0;
+        if (G.has(k(r - dr, c - dc)) || G.has(k(r + dr * w.length, c + dc * w.length))) return -1;
+        let kr = 0;
+        for (let n = 0; n < w.length; n++) {
+          const rr = r + dr * n, cc = c + dc * n, g = G.get(k(rr, cc));
+          if (g) { if (g !== w[n] || R.get(k(rr, cc)).includes(quer ? 'q' : 's')) return -1; kr++; }
+          else if (G.has(k(rr + dc, cc + dr)) || G.has(k(rr - dc, cc - dr))) return -1;
+        }
+        return kr === w.length ? -1 : kr;
+      };
+      const lege = (x, r, c, quer, kr) => {
+        for (let n = 0; n < x.w.length; n++) {
+          const key = k(r + (quer ? 0 : n), c + (quer ? n : 0));
+          if (!G.has(key)) { G.set(key, x.w[n]); (nach.get(x.w[n]) || nach.set(x.w[n], []).get(x.w[n])).push([r + (quer ? 0 : n), c + (quer ? n : 0)]); }
+          R.set(key, (R.get(key) || '') + (quer ? 'q' : 's'));
+        }
+        const r1 = r + (quer ? 0 : x.w.length - 1), c1 = c + (quer ? x.w.length - 1 : 0);
+        b = b ? {r0: Math.min(b.r0, r), r1: Math.max(b.r1, r1), c0: Math.min(b.c0, c), c1: Math.max(b.c1, c1)} : {r0: r, r1, c0: c, c1};
+        liegt.push({x, r, c, quer});
+        kreuzSumme += kr;
+      };
+      let rest = reihe.slice();
+      const erst = rest.shift(), n0 = erst.w.length;
+      if (n0 > maxB && n0 > maxH) return null;
+      lege(erst, 0, 0, n0 > maxH || (querStart && n0 <= maxB), 0);
+      for (let weiter = true; weiter && rest.length;) {
+        weiter = false;
+        for (const x of rest.slice()) {
+          let best = null;
+          for (let n = 0; n < x.w.length; n++) for (const [r, c] of nach.get(x.w[n]) || []) for (const quer of [true, false]) {
+            const pr = quer ? r : r - n, pc = quer ? c - n : c;
+            const kr = passt(x.w, pr, pc, quer);
+            if (kr < 1) continue;
+            const r1 = pr + (quer ? 0 : x.w.length - 1), c1 = pc + (quer ? x.w.length - 1 : 0);
+            const h = Math.max(b.r1, r1) - Math.min(b.r0, pr) + 1, br = Math.max(b.c1, c1) - Math.min(b.c0, pc) + 1;
+            if (br > maxB || h > maxH) continue;
+            const wert = kr * 400 - h * br - 3 * Math.abs(br - 1.4 * h) + rnd();
+            if (!best || wert > best.wert) best = {wert, pr, pc, quer, kr};
+          }
+          if (best) { lege(x, best.pr, best.pc, best.quer, best.kr); rest = rest.filter(y => y !== x); weiter = true; }
+        }
+      }
+      const h = b.r1 - b.r0 + 1, br = b.c1 - b.c0 + 1;
+      return {liegt, b, fehlt: rest, wert: liegt.length * 1e7 + liegt.reduce((s, l) => s + l.x.w.length, 0) * 1e5 + kreuzSumme * 300 - h * br - 3 * Math.abs(br - 1.4 * h)};
+    };
+    let best = null;
+    const lang = woerter.slice().sort((x, y) => y.w.length - x.w.length || woerter.indexOf(x) - woerter.indexOf(y));
+    for (let v = 0; v < 48; v++) {
+      const reihe = v === 0 ? lang : v < 16 ? [lang[v % lang.length]].concat(gemischt(lang.filter((x, j) => j !== v % lang.length), rnd)) : gemischt(lang, rnd);
+      const e = versuch(reihe, v % 2 === 0);
+      if (e && (!best || e.wert > best.wert)) best = e;
+    }
+    if (!best) return {fehlt: woerter.filter(x => x.w.length > Math.max(maxB, maxH)), zellen: {}, eintraege: []};
+    const b = best.b, zellen = {};
+    const eintraege = best.liegt.map(l => ({w: l.x.w, t: l.x.t, r: l.r - b.r0, c: l.c - b.c0, quer: l.quer})).sort((x, y) => x.r - y.r || x.c - y.c || (y.quer - x.quer));
+    let nr = 0;
+    eintraege.forEach((e, j) => {
+      const vor = eintraege.slice(0, j).find(v => v.r === e.r && v.c === e.c);
+      e.nr = vor ? vor.nr : ++nr;
+      for (let n = 0; n < e.w.length; n++) {
+        const key = (e.r + (e.quer ? 0 : n)) + ',' + (e.c + (e.quer ? n : 0)), zz = zellen[key] || (zellen[key] = {b: e.w[n]});
+        zz[e.quer ? 'q' : 's'] = j; if (!n) zz.nr = e.nr;
+      }
+    });
+    return {zeilen: b.r1 - b.r0 + 1, spalten: b.c1 - b.c0 + 1, zellen, eintraege, fehlt: best.fehlt.map(x => x)};
+  }
+
+  /* Vorlagen für die Webseite und die Dokumentation */
+  const VORLAGEN = [
+    {typ: 'ankreuzen', name: 'Ankreuzen', md: '```ankreuzen\n[x] richtige Antwort\n[ ] falsche Antwort\n[ ] falsche Antwort\n```'},
+    {typ: 'richtigfalsch', name: 'Richtig/falsch', md: '```richtigfalsch verbessern\n[x] Eine richtige Aussage.\n[ ] Eine falsche Aussage. => So wäre sie richtig.\n```'},
+    {typ: 'verbessern', name: 'Fehlertext verbessern', md: '```verbessern anzahl\nDie Bilanz hat {drei|zwei} Seiten. Links steht das {Kapital|Vermögen}.\n```'},
+    {typ: 'zuordnen', name: 'Zuordnen', md: '```zuordnen\nBegriff 1 | Erklärung 1\nBegriff 2 | Erklärung 2\nBegriff 3 | Erklärung 3\n| Ablenker (nur rechts)\n```'},
+    {typ: 'sortieren', name: 'Sortieren (Tabelle)', md: '```sortieren\nKategorie A: Begriff, Begriff\nKategorie B: Begriff, Begriff\n```'},
+    {typ: 'reihenfolge', name: 'Reihenfolge', md: '```reihenfolge\nerster Schritt\nzweiter Schritt\ndritter Schritt\n```'},
+    {typ: 'lueckentext', name: 'Lückentext mit Wortspeicher', md: '```lueckentext extra="Ablenker, Ablenker"\nEin Satz mit [[Lösungswort]] und noch einer [[Lücke]].\n```'},
+    {typ: 'markieren', name: 'Markieren', md: '```markieren\nUnterstreiche im Text die [[gesuchten Stellen]], eine zweite Art mit [[Doppellinie|2]].\n```'},
+    {typ: 'kreuzwort', name: 'Kreuzworträtsel', md: '```kreuzwort loesungswort=BANK\nBilanz | Gegenüberstellung von Vermögen und Kapital\nAktiva | linke Seite der Bilanz\nPassiva | rechte Seite der Bilanz\nKasse | Bargeld im Unternehmen\n```'},
+    {typ: 'suchsel', name: 'Suchsel', md: '```suchsel richtungen=waagrecht,senkrecht,diagonal\nBilanz\nAktiva\nPassiva\nKasse\n```'},
+    {typ: 'silbenraetsel', name: 'Silbenrätsel', md: '```silbenraetsel\nBi-lanz | Gegenüberstellung von Vermögen und Kapital\nKas-se | Bargeld im Unternehmen\n```'},
+    {typ: 'karteikarten', name: 'Lernkarten (Faltkarten)', md: '```karteikarten\nVorderseite | Rückseite\nBegriff | Erklärung\n```'},
+    {typ: 'beschriften', name: 'Bild beschriften', md: '```beschriften bild=bilder/bild.svg breite=60%\n30 40 | Begriff an diesem Punkt\n70 20 | zweiter Begriff\n```'}
+  ];
+
   /* ---------- Aufgaben ---------- */
   function aufgaben(b, ctx, nrPrefix) {
     const z = b.text.split('\n');
@@ -300,8 +871,13 @@
       const m = /^(\d+)[.)]\s+(.*)$/.exec(l);
       if (m && !items.length) start = +m[1] || 1;
       if (m) items.push(cur = [m[2]]);
-      else if (cur) cur.push(l.replace(/^( {1,4}|\t)/, ''));
+      else if (cur) cur.push(l.replace(/^\t/, '    '));
       else vor.push(l);
+    });
+    // Einrückung unter der Nummer: gemeinsame Einrückung (höchstens 4) weg, damit Code in ```-Blöcken seine Einrückung behält
+    items.forEach(it => {
+      const ein = Math.min(4, ...it.slice(1).filter(l => l.trim()).map(l => /^ */.exec(l)[0].length));
+      for (let j = 1; j < it.length; j++) it[j] = it[j].replace(new RegExp('^ {0,' + ein + '}'), '');
     });
     let out = '';
     if (vor.join('').trim()) out += `<div class="avor" data-b="${ctx.i}">${block(vor.join('\n'))}</div>`;
@@ -338,6 +914,7 @@
 
   function rendern(doc, modus) {
     const ctx = {modus, kap: 0, lsg: {}, kapTitel: {}};
+    lauf = {modus, a5: istA5(doc)};
     const meta = doc.meta || {}, a5 = istA5(doc), ohneNr = (meta.nummern || '').toLowerCase() === 'nein';
     const kaps = [];
     let k = 0;
@@ -470,6 +1047,12 @@
       if (!tr.querySelector('.a.lang') && !tds.some(td => td.querySelectorAll('.a').length >= 2)) return;
       tds.forEach(td => { if (!td.querySelector('.a')) return; const d = document.createElement('div'); d.className = 'zl'; while (td.firstChild) d.appendChild(td.firstChild); td.appendChild(d); });
     });
+    // Kurze Lücke mitten im Text einer Zelle: Unterstrich behalten (sonst ist die Zelle selbst das Feld)
+    document.querySelectorAll('td, th').forEach(td => {
+      if (td.querySelector('.zl') || !td.querySelector('.a')) return;
+      const c = td.cloneNode(true); c.querySelectorAll('.a').forEach(a => a.remove());
+      if (c.textContent.trim()) td.querySelectorAll('.a').forEach(a => a.classList.add('inzeile'));
+    });
     const body = document.body, pages = [], zuGross = [];
     let pc = null;
     const neu = (sec) => {
@@ -506,16 +1089,28 @@
         if ((b.classList.contains('kap') || b.classList.contains('ak') || b.classList.contains('h3')) && k + 1 < blocks.length) {
           const nx = blocks[k + 1]; pc.appendChild(nx); flaechen(nx);
           const bad = over(); nx.remove();
-          if (bad && !nurKopf()) { b.remove(); neu(sec); pc.appendChild(b); }
+          if (bad && !nurKopf()) {
+            // Kapitel- und Zwischenüberschrift direkt davor wandern mit, sonst stünden sie allein unten auf der Seite
+            const zug = [b], erst = () => [...pc.children].find(c => !kopfteil(c));
+            for (let v = b.previousElementSibling; v && (v.classList.contains('kap') || v.classList.contains('h3')) && v !== erst(); v = v.previousElementSibling) zug.unshift(v);
+            zug.forEach(x => x.remove()); neu(sec); zug.forEach(x => pc.appendChild(x));
+          }
           continue;
         }
         if (!over()) continue;
         if (b.classList.contains('info') && !b.classList.contains('keep') && b.children.length > 1) {
-          const rest = b.cloneNode(false);
-          while (over() && b.children.length > 0) rest.insertBefore(b.lastElementChild, rest.firstChild);
-          if (b.children.length === 0) b.remove();
-          neu(sec); pc.appendChild(rest);
-          if (over()) zuGross.push(+rest.dataset.b);
+          // Infotext Absatz für Absatz auf die nächsten Seiten verteilen (auch über mehrere Seiten, z. B. viele Lernkarten)
+          let teil = b;
+          for (;;) {
+            const rest = teil.cloneNode(false);
+            while (over() && teil.children.length > 0) rest.insertBefore(teil.lastElementChild, rest.firstChild);
+            const leer = teil.children.length === 0;
+            if (leer) teil.remove();
+            if (leer && leerSeite()) { pc.appendChild(rest); teil = rest; break; }   // schon das erste Stück passt auf keine Seite
+            neu(sec); pc.appendChild(rest); teil = rest;
+            if (!over() || teil.children.length < 2) break;
+          }
+          if (over()) zuGross.push(+teil.dataset.b);
           continue;
         }
         if (!nurKopf()) { b.remove(); neu(sec); pc.appendChild(b); }
@@ -570,7 +1165,7 @@
     const melden = o.vorschau ? `parent.postMessage(Object.assign({blatt:'fertig'},r),'*');(${vorschau})();` : '';
     const zoom = o.zoom && o.zoom !== 1 ? `@media screen{body{zoom:${o.zoom}}}` : '';
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titel)}</title>` +
-      `<style>${CSS}${istA5(doc) ? A5_CSS : ''}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}"><div id="quelle">${quelle}</div>` +
+      `<style>${CSS}${TYP_CSS}${istA5(doc) ? A5_CSS + TYP_A5_CSS : ''}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}"><div id="quelle">${quelle}</div>` +
       `<script>window.addEventListener('load',function(){var r=${skript};${melden}});<\/script></body></html>`;
   }
 
@@ -672,7 +1267,7 @@ svg.lin{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.ab>
 .ab>.at{top:.6mm}.ab>.at *{margin-top:0!important;margin-bottom:0!important}.ab>.at :is(p,li,div){line-height:inherit}
 .task>:has(+.ab),.task>:has(+.karo),.info>:has(+.ab),.info>:has(+.karo){margin-bottom:0}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
-td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}
+td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}td .a.inzeile,th .a.inzeile{border-bottom:.8pt solid #000!important;min-width:12mm!important;padding:0 1mm}
 .t td:has(.a){height:7mm}
 .zl{position:relative;min-height:12mm;line-height:6mm;font-size:9pt}.zl .a{line-height:6mm;font-size:9pt;position:relative;top:.5mm}td:has(>.zl){padding-bottom:0}
 .ut3 td{height:auto}
@@ -711,7 +1306,55 @@ body{font-size:9.6pt}.page{width:148mm;height:210mm;padding:8mm 9mm 11mm}
 .kap{font-size:13pt;padding-bottom:1mm;margin-bottom:2mm}.kn{width:7.5mm;height:7.5mm;font-size:11pt}.h3{font-size:10.5pt;margin:2.5mm 0 1mm}
 .info,.alltag{font-size:9pt}.ak{font-size:10.5pt}.ueb{padding:4mm 3mm 1mm;margin:3.5mm 0 3mm}.ueb p{line-height:1.7}.t th,.t td{padding:.8mm 1.5mm}.lnr{font-size:20pt;right:9mm}
 `;
+  // Aufgabentypen (```ankreuzen …): Kästchen und Gitter sind SVG in mm, Rahmen per border, keine Verläufe
+  const TYP_CSS = `.atyp{margin:1mm 0 2.5mm;break-inside:avoid}.atyp-t{break-inside:avoid}
+.typhw{font-size:9pt;font-style:italic;margin:0 0 1.2mm}
+.typfehler{border:1.5pt dashed #c62828;color:#c62828;padding:1.5mm 2.5mm;margin:1mm 0 2mm;font-size:9.5pt}
+.kx{display:inline-block;width:4mm;height:4mm;vertical-align:-.7mm;overflow:visible}
+.kb{display:inline-flex;align-items:center;justify-content:center;flex:none;width:6.5mm;height:6.5mm;border:.8pt solid #000;background:#fff}
+.kb .at{font-size:10.5pt;line-height:1}
+.ws{display:flex;flex-wrap:wrap;gap:1.2mm 6mm;border:1pt dashed #000;border-radius:2mm;padding:1.6mm 3.5mm;margin:0 0 2.5mm;line-height:1.35}
+.ws.silben{gap:1.2mm 4.5mm;letter-spacing:.3pt}
+.ankr{display:grid;grid-template-columns:repeat(var(--sp),minmax(0,1fr));gap:1.4mm 6mm}
+.ankr>div{padding-left:6.5mm;text-indent:-6.5mm}.ankr .kx{margin-right:2.5mm}
+.rf{margin-top:0}.rf td{vertical-align:middle}.rf th.rf-w,.rf td.rf-k{width:17mm;text-align:center;vertical-align:middle}.rf td.rf-k .kx{vertical-align:middle}
+.rf .rf-nr{width:9mm;text-align:center}
+.rf-b{font-size:9pt;font-style:italic;margin:2.5mm 0 0}
+.vb-text{line-height:2.75;padding-top:.8mm}.vb-text p{margin:0 0 .5mm}.vb-text.mono,.mrk-text.mono{font-family:"Courier New",Consolas,monospace;font-size:9.5pt;white-space:pre-wrap}
+.vb{position:relative}.l .vb:not(.vb-ein){text-decoration:line-through;text-decoration-color:#1565c0;text-decoration-thickness:1.1pt}
+.vb-k{position:absolute;left:0;bottom:calc(100% + .2mm);white-space:nowrap;line-height:1;font-size:9.6pt}
+.vb-ein{display:inline-block;width:0}.vb-m{position:absolute;left:-1.2mm;bottom:-.6mm;width:2.4mm;height:2mm;overflow:visible}
+.zo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:9mm}
+.zo>div{display:flex;align-items:center;gap:2mm;min-height:8mm;padding-block:.7mm}.zo b{flex:none;min-width:4.5mm}.zo span:not(.kb):not(.at){flex:1}
+.zo>.zo-r{border-left:.6pt solid #000;padding-left:3mm}
+.so{table-layout:fixed}.so th{text-align:center}.so td{height:7.5mm;text-align:center;vertical-align:middle}
+.rh{display:grid;grid-template-columns:repeat(var(--sp),minmax(0,1fr));gap:1.6mm 8mm}.rh>div{display:flex;align-items:center;gap:3mm}
+.lt-text p,.lt-text li{line-height:2.2}.lt-text p{margin:0 0 1mm}
+.mrk-text{line-height:1.8}.mrk-text p{margin:0 0 1.5mm}
+.l .mrk{border-bottom:1.3pt solid #1565c0}.l .mrk2{border-bottom:2.8pt double #1565c0}.l .mrk3{border-bottom:1.3pt dashed #1565c0}
+.kw{display:flex;flex-wrap:wrap;gap:3mm 7mm;align-items:flex-start}
+.kw svg,.ss svg,.kw-lw svg{flex:none;display:block;max-width:100%;height:auto;overflow:visible}
+.kw-h{flex:1 1 60mm;display:grid;grid-template-columns:repeat(auto-fit,minmax(55mm,1fr));gap:2mm 6mm;font-size:9.6pt;line-height:1.35}
+.kw-ht{font-weight:bold;border-bottom:1pt solid #000;margin-bottom:1mm}
+.kw-e{display:flex;gap:1.5mm;margin-bottom:.8mm}.kw-e b{flex:none;min-width:5mm;text-align:right}
+.kw-lw{display:flex;align-items:center;gap:3mm;margin-top:3mm}
+.ss-l{display:flex;flex-wrap:wrap;gap:1mm 6mm;margin-top:2mm}
+.kk-r{display:grid;grid-template-columns:repeat(var(--sp),minmax(0,1fr));gap:3mm;margin:0 0 3mm}
+.kk{display:grid;grid-template-columns:1fr 1fr;border:.7pt dashed #000;min-height:24mm}
+.kk>div{padding:2.5mm 3mm;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.3}
+.kk-v{font-weight:bold}.kk-h{border-left:.7pt dotted #000;font-size:9.5pt}
+.bsch{display:flex;flex-direction:column;gap:3mm}.bsch.neben{flex-direction:row;align-items:flex-start}
+.bsch-bild{position:relative;margin:0 auto;flex:none}.bsch.neben .bsch-bild{margin:0}.bsch-bild>img,.bsch-bild>svg{display:block;width:100%;height:auto}
+.bsch-p{position:absolute;transform:translate(-50%,-50%);width:4.8mm;height:4.8mm;border-radius:50%;background:#000;color:#fff;font-size:8pt;font-weight:bold;display:flex;align-items:center;justify-content:center;line-height:1}
+.bsch-l{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(52mm,1fr));gap:3mm 7mm;align-content:start}
+.bsch-l>div{display:flex;align-items:baseline;gap:2mm}.bsch-l .a{flex:1}
+.sr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2.2mm 3mm;align-items:baseline}
+.info:not(:has(>:not(.atyp,.atyp-t,.typhw))){border-left:0;padding-left:0}
+.lsheet .vb-text{line-height:2.5}.lsheet .lt-text p,.lsheet .lt-text li{line-height:1.7}
+`;
+  const TYP_A5_CSS = `.zo{column-gap:6mm}.kk{min-height:20mm}.kw-h{grid-template-columns:repeat(auto-fit,minmax(45mm,1fr))}.bsch-l{grid-template-columns:repeat(auto-fill,minmax(45mm,1fr))}
+`;
   const VORSCHAU_CSS = '@media screen{[data-b]{cursor:pointer}[data-b]:hover{outline:1px dashed #5e81ac;outline-offset:1mm}.gewaehlt{outline:2px solid #c05a1c!important;outline-offset:1mm}.umbruch.gewaehlt{outline-width:4px}}';
 
-  window.Arbeitsblatt = {lesen, schreiben, seite, TYPEN, leer, MIT_TITEL, MIT_NR, OHNE_INHALT, attrText, hatAttr, inline};
+  window.Arbeitsblatt = {lesen, schreiben, seite, TYPEN, leer, MIT_TITEL, MIT_NR, OHNE_INHALT, attrText, hatAttr, inline, VORLAGEN};
 })();
