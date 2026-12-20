@@ -594,7 +594,7 @@ table{border-collapse:collapse}
 .bb{border:1pt solid #000;padding:2mm;font-size:9.5pt;line-height:1.9}.bb small{display:block;font-style:italic;line-height:1.3;margin:.5mm 0 1mm}
 /* Antworten */
 .a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
-.ab{position:relative;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7.5mm - .7pt),#888 calc(7.5mm - .7pt),#888 7.5mm);line-height:7.5mm;overflow:hidden}
+.ab{position:relative;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7.5mm - 1.4pt),#888 calc(7.5mm - 1.4pt),#888 calc(7.5mm - .7pt),transparent calc(7.5mm - .7pt),transparent 7.5mm);line-height:7.5mm;overflow:hidden}
 .karo{margin-top:1mm;background-color:#fff;background-image:linear-gradient(#bbb .5pt,transparent .5pt),linear-gradient(90deg,#bbb .5pt,transparent .5pt);background-size:5mm 5mm;line-height:5mm;padding-left:1mm;overflow:hidden}
 .at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
 .s .a,.s .at{color:transparent}
@@ -629,7 +629,7 @@ table{border-collapse:collapse}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
 td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}
 .t td:has(.a){height:7mm}
-.zl{min-height:12mm;line-height:6mm;font-size:9pt;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6mm - .6pt),#999 calc(6mm - .6pt),#999 6mm)}.zl .a{line-height:6mm;font-size:9pt}
+.zl{min-height:12mm;line-height:6mm;font-size:9pt;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6mm - 1.2pt),#999 calc(6mm - 1.2pt),#999 calc(6mm - .6pt),transparent calc(6mm - .6pt),transparent 6mm)}.zl .a{line-height:6mm;font-size:9pt}
 .ut3 td{height:auto}
 .zl small{display:block!important;line-height:6mm!important;margin:0!important;font-size:8.5pt}
 .lsheet .grid{display:none}
