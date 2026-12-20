@@ -10,7 +10,7 @@ werkzeuge/vibe-learning-holen.py.
 import base64, json, pathlib, re, sys
 
 TOOLS = pathlib.Path(__file__).resolve().parent.parent / "pb_public" / "IT" / "tools"
-REIHENFOLGE = ["lehrbuch", "klar", "freundlich", "technik", "arbeitsblatt"]   # so erscheinen sie in der Auswahl
+REIHENFOLGE = ["lehrbuch", "klar", "freundlich", "technik", "klassik_ab"]   # so erscheinen sie in der Auswahl
 MIME = {"woff2": "font/woff2", "woff": "font/woff", "ttf": "font/ttf", "otf": "font/otf", "svg": "image/svg+xml", "png": "image/png"}
 
 
@@ -34,8 +34,10 @@ def main():
     for n in namen:
         d = TOOLS / "skins" / n
         css = (d / "skin.css").read_text(encoding="utf-8")
-        titel = re.search(r"Skin\s+[„\"]?([A-ZÄÖÜ][\wäöüß-]+)", css)
-        skins[n] = {"name": titel.group(1) if titel else n.capitalize(), "css": einbetten(css, d)}
+        titel = re.search(r"Skin\s+„([^“]+)“(?:\s*\(auch:\s*([^)]+)\))?", css)     # Skin „Klassik AB“ (auch: Klassik Arbeitsblatt)
+        name = titel.group(1) if titel else n.capitalize()
+        namen_alle = {re.sub(r"[\s-]+", "_", x.strip().lower()) for x in (name, titel and titel.group(2) or "") if x}
+        skins[n] = {"name": name, "auch": sorted(namen_alle - {n}), "css": einbetten(css, d)}
     js = ("/* arbeitsblatt-skins.js – erzeugt von werkzeuge/arbeitsblatt-skins.py aus IT/tools/skins/, nicht von Hand ändern.\n"
           " * Arbeitsblatt.seite() hängt das CSS an, wenn im Vorspann „skin: <name>“ steht. Ohne Angabe: Standard. */\n"
           "(function(){var w=typeof window!=='undefined'?window:globalThis;w.ArbeitsblattSkins=" +

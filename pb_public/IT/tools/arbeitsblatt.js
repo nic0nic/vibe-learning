@@ -13,7 +13,7 @@
  * Markdown:
  *   Vorspann     ---\nfach: BwR 9 · Finanzierung\nfuss: Fußzeile\nkopf: nein\n---   (alles optional)
  *                dazu format: a5 (statt A4), nummern: nein (Kapitel ohne Nummer), logo: bild.svg (rechts neben dem Titel),
- *                skin: lehrbuch|klar|freundlich|technik|arbeitsblatt (aus arbeitsblatt-skins.js, ohne Angabe Standard); blatt.js nimmt
+ *                skin: lehrbuch|klar|freundlich|technik|klassik_ab (aus arbeitsblatt-skins.js, ohne Angabe Standard); blatt.js nimmt
  *                auch einen Ordner mit skin.css. Skins ändern nur CSS (Linienfarbe über --linie usw., Abstände fest).
  *   # Titel      Kopfzeile Name/Klasse/Datum + Überschrift      ## Kapitel (nummeriert)      ### Zwischenüberschrift
  *   ---          Seitenumbruch          normaler Text → Info-Block (Linie links)
@@ -1367,10 +1367,14 @@ body{font-size:9.6pt}.page{width:148mm;height:210mm;padding:8mm 9mm 11mm}
   const VORSCHAU_CSS = '@media screen{[data-b]{cursor:pointer}[data-b]:hover{outline:1px dashed #5e81ac;outline-offset:1mm}.gewaehlt{outline:2px solid #c05a1c!important;outline-offset:1mm}.umbruch.gewaehlt{outline-width:4px}}';
 
   /* Skins (arbeitsblatt-skins.js, erzeugt aus IT/tools/skins/): „skin: klar“ im Vorspann. Ohne Angabe oder „standard“: Grundlayout. */
-  const skinName = doc => String(((doc && doc.meta) || {}).skin || '').trim().toLowerCase();
   const skinListe = () => (typeof window !== 'undefined' && window.ArbeitsblattSkins) || {};
+  /* „Klassik AB“, „klassik-ab“, „Klassik Arbeitsblatt“ → klassik_ab (Id oder ein Name aus „auch“) */
+  const skinName = doc => {
+    const n = String(((doc && doc.meta) || {}).skin || '').trim().toLowerCase().replace(/[\s-]+/g, '_'), l = skinListe();
+    return l[n] ? n : Object.keys(l).find(k => (l[k].auch || []).includes(n)) || n;
+  };
   function skinCss(doc) { const n = skinName(doc), s = skinListe()[n]; return s ? `\n/* Skin ${n} */\n` + s.css : ''; }
   const SKINS = () => Object.keys(skinListe()).map(k => ({id: k, name: skinListe()[k].name}));
   const skinBekannt = doc => !skinName(doc) || skinName(doc) === 'standard' || !!skinListe()[skinName(doc)];
-  window.Arbeitsblatt = {lesen, schreiben, seite, TYPEN, leer, MIT_TITEL, MIT_NR, OHNE_INHALT, attrText, hatAttr, inline, VORLAGEN, SKINS, skinBekannt};
+  window.Arbeitsblatt = {lesen, schreiben, seite, TYPEN, leer, MIT_TITEL, MIT_NR, OHNE_INHALT, attrText, hatAttr, inline, VORLAGEN, SKINS, skinBekannt, skinId: skinName};
 })();
