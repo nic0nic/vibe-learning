@@ -1,0 +1,322 @@
+/* ==========================================================================
+   Skin „Technik“ (IT) für html-arbeitsblatt
+   --------------------------------------------------------------------------
+   Zweck:   Werkbank und Terminal: präzise, eckig, technisch, aber ruhig.
+            Für IT, Informatik, Excel/Access, Anleitungen, Struktogramme.
+   Schrift: Fließtext Fira Sans („TK Sans“), Überschriften, Etiketten,
+            Nummern, Code und Lösung in Inconsolata („TK Mono“).
+            Beide verkleinert und eingebettet, OFL (fonts/LIESMICH.txt).
+   Formen:  Titel als schwarzer Balken mit Prompt „>_“, Kapitelnummer im
+            schwarzen Kasten, Etiketten als Dateireiter oben links,
+            Merke/Formel mit dicker Umrandung und Schnittmarken an den Ecken,
+            Material als Fenster mit Titelleiste, Aufgaben als [1.1].
+   Nutzung: im Vorspann  skin: <Pfad>/Technik
+            oder         node blatt.js blatt.md --skin <Pfad>/Technik
+   Regeln:  Seitengröße, Ränder, .pc-Höhe, Fußzeilenlage und die Abstände
+            der Schreiblinien (7,5/5/6 mm) bleiben wie im Fundament.
+            Linienfarbe/-stärke nur über die Variablen am body.
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1  Schriften
+   -------------------------------------------------------------------------- */
+@font-face{font-family:"TK Sans";src:url(fonts/TKSans-Regular.woff) format("woff");font-weight:300 500;font-style:normal}
+@font-face{font-family:"TK Sans";src:url(fonts/TKSans-Italic.woff) format("woff");font-weight:300 500;font-style:italic}
+@font-face{font-family:"TK Sans";src:url(fonts/TKSans-SemiBold.woff) format("woff");font-weight:600 900;font-style:normal}
+@font-face{font-family:"TK Sans";src:url(fonts/TKSans-SemiBoldItalic.woff) format("woff");font-weight:600 900;font-style:italic}
+@font-face{font-family:"TK Mono";src:url(fonts/TKMono-Regular.woff) format("woff");font-weight:300 500;font-style:normal}
+@font-face{font-family:"TK Mono";src:url(fonts/TKMono-SemiBold.woff) format("woff");font-weight:600;font-style:normal}
+@font-face{font-family:"TK Mono";src:url(fonts/TKMono-Bold.woff) format("woff");font-weight:700 900;font-style:normal}
+
+
+/* --------------------------------------------------------------------------
+   2  Grundtext und Linien
+   -------------------------------------------------------------------------- */
+body{
+  font-family:"TK Sans","Fira Sans","Liberation Sans",Arial,sans-serif;
+  font-size:10.5pt;line-height:1.4;
+  font-kerning:normal;font-variant-numeric:lining-nums;
+  /* Linien neutral, Kästchen-Raster etwas präsenter als im Fundament */
+  --linie:#808080;--linie-dicke:.22;
+  --karo:#868686;--karo-dicke:.2;
+  --zeile:#858585;--zeile-dicke:.2;
+}
+/* Alles, was ordnet oder zählt, in der Monospace */
+.kopf,.tsub,.titel h1,.kap,.h3,h4,.ak,.tn,.uebt,.allt,.matt,.szt,.foot,.lnr,.lkopf,.lhinw,.cl,.mini,
+.t th,.plan,.kw-ht,.kw-e b,.zo b,.sr>b,.bsch-l b,.bsch-p,.rf-nr,.formel,.formel::before,.block::before,
+code,.code,.vb-text.mono,.mrk-text.mono,.kw-lw b{
+  font-family:"TK Mono","Inconsolata","DejaVu Sans Mono","Liberation Mono","Courier New",monospace;
+}
+p{margin:0 0 2.2mm}
+li{margin-bottom:.8mm}
+b,strong{font-weight:600}
+small{font-size:8.8pt}
+mark{background:#e8e8e8}                 /* Fundament #ddd wäre dunkler als #e0e0e0 */
+blockquote{border-left:1pt solid #000;padding-left:3.5mm}
+.frac span:first-child{border-bottom-width:.8pt}
+.cols{column-gap:7mm;column-rule:.5pt solid #9a9a9a}
+.zwei>div+div{border-left:.5pt solid #9a9a9a}
+
+
+/* --------------------------------------------------------------------------
+   3  Lösung: blau, Schreibmaschinenschrift (hier die eingebettete Monospace)
+   -------------------------------------------------------------------------- */
+.a,.at,.vb-k{font-family:"TK Mono","Inconsolata","Liberation Mono","Courier New",monospace;font-weight:700;font-size:10pt}
+svg .lsg{font-family:"TK Mono","Inconsolata","Liberation Mono","Courier New",monospace;font-weight:700}
+.a{border-bottom:.7pt solid #000}
+td .a.inzeile,th .a.inzeile{border-bottom-width:.7pt!important}
+
+
+/* --------------------------------------------------------------------------
+   4  Symbole: eigene SVGs statt ✎ und ✔ (keine Systemschrift nötig)
+   -------------------------------------------------------------------------- */
+.ico{font-size:0;line-height:0;display:inline-block;width:3.5mm;height:3.5mm;vertical-align:middle;position:relative;top:-.25mm;
+  background:url(icons/stift.svg) center/contain no-repeat}
+.cl .ico,.mc .ico{background-image:url(icons/haken.svg)}
+.cl,.mini{white-space:nowrap}
+.cb{font-size:0}
+.cb::before{content:"";display:inline-block;width:3.6mm;height:3.6mm;border:.8pt solid #000;vertical-align:middle}
+
+
+/* --------------------------------------------------------------------------
+   5  Kopfzeile (Name/Klasse/Datum) und Titel
+   Titel: Reiter mit dem Fach, darunter schwarzer Balken mit Prompt „>_“
+   -------------------------------------------------------------------------- */
+.kopf{background:none;border:.6pt solid #000;padding:1.2mm 2.5mm 1mm;font-size:9pt;margin-bottom:4.5mm}
+.blattkopf .kopf{margin-bottom:4.5mm}
+.titel{border-bottom:0;padding:0;margin-bottom:5.5mm;align-items:flex-end}
+.titel>div:first-child{flex:1;min-width:0}
+.tsub{display:inline-block;border:.8pt solid #000;border-bottom:0;padding:.7mm 2.6mm .4mm;
+  font-size:8.5pt;font-weight:700;letter-spacing:.8pt;text-transform:uppercase;line-height:1.3}
+.titel h1{background:#000;color:#fff;font-size:20pt;font-weight:700;line-height:1.15;letter-spacing:0;
+  padding:2.3mm 4mm 2.5mm}
+.titel h1::before{content:">_";margin-right:3mm;font-weight:700}
+.titel .logo,.titel svg.logo{margin-left:4mm}
+
+
+/* --------------------------------------------------------------------------
+   6  Kapitel und Zwischentitel
+   Kapitelnummer im eckigen schwarzen Kasten, Linie darunter
+   -------------------------------------------------------------------------- */
+.kap{font-size:15pt;font-weight:700;line-height:1.2;align-items:center;gap:3mm;
+  border-bottom:1pt solid #000;padding-bottom:1.6mm;margin:0 0 3.8mm}
+.kn{width:auto;height:auto;min-width:7.6mm;border-radius:0;background:#000;color:#fff;
+  font-size:13pt;font-weight:700;line-height:1.2;padding:.8mm 1.7mm .6mm}
+.kn[hidden]{display:none}
+.pc>.kap:not(:first-child){margin-top:6mm}
+/* Zwischentitel: kleines schwarzes Quadrat davor */
+.h3{font-size:11.5pt;font-weight:700;border-bottom:0;margin:4.5mm 0 1.8mm;line-height:1.3}
+.h3::before{content:"";display:inline-block;width:2.1mm;height:2.1mm;background:#000;margin-right:2.2mm;vertical-align:.25mm}
+h4{font-size:10.5pt;font-weight:700;margin:2.5mm 0 1mm}
+
+
+/* --------------------------------------------------------------------------
+   7  Infotext: ruhig, ohne Linie, Zeilenlänge begrenzt
+   -------------------------------------------------------------------------- */
+.info{border-left:0;padding-left:0;font-size:10.5pt;line-height:1.42;margin:0 0 3mm}
+.info ul,.info ol{padding-left:5mm}
+/* A4: höchstens ca. 90 Zeichen je Zeile; in Spalten, Tabellen und A5 volle Breite */
+.info>p,.info>ul,.info>ol,.alltag>p,.alltag>ul,.alltag>ol,.block{max-width:160mm}
+body.a5 :is(.info,.alltag)>:is(p,ul,ol),body.a5 .block{max-width:none}
+
+
+/* --------------------------------------------------------------------------
+   8  Reiter: gemeinsame Form aller Kasten-Etiketten (oben links, eckig)
+   -------------------------------------------------------------------------- */
+.uebt,.allt{
+  position:absolute;top:auto;bottom:100%;left:-.8pt;margin:0;
+  font-size:8.8pt;font-weight:700;letter-spacing:.5pt;line-height:1.3;white-space:nowrap;
+  padding:.8mm 2.6mm .5mm;
+}
+.uebt span{font-weight:400;font-style:normal;font-size:8.5pt;letter-spacing:0}
+
+
+/* --------------------------------------------------------------------------
+   9  Merke / Überblick (Lernstoff, am stärksten): dicke Umrandung,
+      schwarzer Reiter, verstärkte Eckmarken (Winkel 5 mm, 1,2 mm stark)
+   -------------------------------------------------------------------------- */
+.ueb{border:1.8pt solid #000;border-radius:0;background:#fff;padding:3mm 4mm 1.4mm;margin:8mm 0 4.5mm}
+.ueb>.uebt{left:-1.8pt;background:#000;color:#fff;padding:.9mm 2.8mm .6mm}
+.ueb::after,.formel::after{
+  /* liegt genau auf dem Rahmen (Außenkante), damit nichts über den Satzspiegel ragt */
+  content:"";position:absolute;inset:-1.8pt;pointer-events:none;
+  background:url(icons/ecke-ol.svg) left top/5mm 5mm no-repeat,
+             url(icons/ecke-or.svg) right top/5mm 5mm no-repeat,
+             url(icons/ecke-ul.svg) left bottom/5mm 5mm no-repeat,
+             url(icons/ecke-ur.svg) right bottom/5mm 5mm no-repeat;
+}
+.ueb .t{background:#fff}
+
+
+/* --------------------------------------------------------------------------
+   10  Formel (Lernstoff): gleiche Umrandung und Eckmarken, schwarzes Feld „f(x)“ links
+   -------------------------------------------------------------------------- */
+.formelz{margin:2mm 0 4mm}
+.formel{position:relative;border:1.8pt solid #000;margin:0;padding:2.2mm 5mm 2.2mm 16mm;
+  font-size:12pt;font-weight:600;line-height:1.45}
+.formel::before{
+  content:"f(x)";position:absolute;left:0;top:0;bottom:0;width:11mm;
+  display:flex;align-items:center;justify-content:center;
+  background:#000;color:#fff;font-size:10pt;font-weight:700;
+}
+.formel .frac{margin:0 1.2mm}
+
+
+/* --------------------------------------------------------------------------
+   11  Alltagsbezug / Beispiel / eigener Kasten: feiner Rahmen,
+       offener Reiter (wie ein Dateireiter)
+   -------------------------------------------------------------------------- */
+.alltag{position:relative;background:#fff;border:.8pt solid #000;border-radius:0;
+  padding:2.6mm 3.5mm 1mm;margin:7.5mm 0 4mm;font-size:10pt;line-height:1.4}
+.alltag>.allt{background:#fff;border:.8pt solid #000;border-bottom:0}
+
+
+/* --------------------------------------------------------------------------
+   12  Material: Fenster mit Titelleiste (hellgrau) und Fenstersymbolen
+   -------------------------------------------------------------------------- */
+.mat{border:.8pt solid #000;background:#fff;padding:0 3.5mm 1.6mm;margin:0 0 4mm;font-size:10pt}
+.matt{position:relative;margin:0 -3.5mm 2.2mm;padding:1mm 14mm .8mm 3.5mm;background:#e8e8e8;border-bottom:.8pt solid #000;
+  font-size:9pt;font-weight:700;letter-spacing:.3pt;line-height:1.3}
+.matt::after{content:"";position:absolute;right:2.6mm;top:50%;width:7.6mm;height:1.8mm;margin-top:-.9mm;
+  background:url(icons/fenster.svg) center/contain no-repeat}
+.mat small{display:block;font-size:8.5pt;margin-top:1mm}
+
+
+/* --------------------------------------------------------------------------
+   13  Hinweis: kräftige Linie links, Etikett „HINWEIS“ als Vorspann
+   -------------------------------------------------------------------------- */
+.block{border:0;border-left:1.2mm solid #000;background:none;padding:.5mm 0 .5mm 3mm;margin:0 0 3.5mm;font-size:10pt}
+.block::before{content:"HINWEIS";font-size:8.8pt;font-weight:700;letter-spacing:.5pt;margin-right:2.5mm}
+.block>.ico:first-child{display:none}
+
+
+/* --------------------------------------------------------------------------
+   14  Dein Auftrag (Szenario): Terminalfenster mit schwarzer Titelleiste
+   -------------------------------------------------------------------------- */
+.szenario{border:1.2pt solid #000;border-radius:0;background:#fff;padding:0 4mm 1.4mm;margin:2mm 0 4mm}
+.szt{position:static;display:block;margin:0 -4mm 2.2mm;background:#000;color:#fff;border-radius:0;
+  padding:.9mm 4mm .7mm;font-size:9.5pt;font-weight:700;letter-spacing:.3pt}
+.szt::before{content:">_ "}
+
+
+/* --------------------------------------------------------------------------
+   15  Tabellen: Raster wie in der Tabellenkalkulation, Kopf hellgrau in Mono
+   BwR-Schemata (.kalk) und BwR-Bausteine bleiben wie im Fundament.
+   -------------------------------------------------------------------------- */
+.t:not(.kalk) th,.t:not(.kalk) td{border:.6pt solid #000;padding:1.1mm 2mm}
+.t:not(.kalk) th{background:#ebebeb;font-size:9.3pt;font-weight:700;letter-spacing:.2pt;vertical-align:bottom}
+.steckbrief .t td:first-child,.steck td:first-child{background:#ebebeb;font-weight:600}
+.bs,.tkonten,.tk,.bilz,.kalk{font-family:Arial,Helvetica,"Liberation Sans",sans-serif}
+
+
+/* --------------------------------------------------------------------------
+   16  Aufgaben: Kopf als offener Reiter auf einer Linie, Nummern als [1.1]
+   Der Kopf ist ein Flex-Kasten: Rahmen links/oben = Reiter, ::after füllt den
+   Rest weiß und zieht die Linie bis zum rechten Rand.
+   -------------------------------------------------------------------------- */
+.ak{display:flex;align-items:flex-end;white-space:pre-wrap;
+  border:1pt solid #000;border-bottom:0;background:#fff;
+  font-size:10.5pt;font-weight:700;letter-spacing:.3pt;line-height:1.25;
+  padding:1mm 0 .8mm 2.4mm;margin:4.5mm 0 2.6mm}
+.ak .ico{margin-right:.4mm;vertical-align:0;align-self:center}
+.ak::after{content:"";flex:1 1 auto;align-self:stretch;
+  margin:calc(-1mm - 1pt) calc(-1pt) -.8mm 2.6mm;
+  background:#fff;border-left:1pt solid #000;border-bottom:1pt solid #000}
+.pc>.ak:first-child{margin-top:0}
+.task{padding-left:12mm;margin-bottom:3mm}
+.tn{display:inline-block;min-width:12mm;width:auto;margin-left:-12mm;font-size:10pt;font-weight:700;letter-spacing:0}
+.tn::before{content:"["}.tn::after{content:"]"}
+/* das Leerzeichen nach der Nummer ausgleichen, damit Aufgabentext und Schreibplatz bündig beginnen */
+.tn{margin-right:-.98mm}
+body.a5 .tn{margin-right:-.9mm}
+.task .atyp,.task .atyp-t{margin-top:1.4mm}
+.lt{margin:.6mm 0 1.2mm}
+/* Kästchen betont: dunklerer Außenrahmen um das Raster (liegt genau auf der äußeren Rasterlinie) */
+.karo{outline:.3mm solid #6a6a6a;outline-offset:-.45mm}
+.lsheet .karo{outline:0}
+
+
+/* --------------------------------------------------------------------------
+   17  Aufgabentypen
+   -------------------------------------------------------------------------- */
+.typhw{font-size:9.5pt}
+.kb{border:1pt solid #000}
+.ws{border:.8pt solid #000;border-radius:0;padding:1.6mm 3.5mm;gap:1.2mm 6mm}
+.zo b,.sr>b,.bsch-l b{font-weight:700}
+.zo>.zo-r{border-left:.8pt solid #000}
+.rf th.rf-w{text-align:center}
+.so td+td,.so th+th{border-left-width:.6pt}
+/* Rätsel-SVGs (Gitterziffern, Suchsel-Buchstaben) in der Monospace */
+.atyp svg[font-family],.atyp-t svg[font-family]{font-family:"TK Mono","Inconsolata","Liberation Mono",monospace}
+.kw-ht{font-size:8.8pt;font-weight:700;letter-spacing:.5pt;text-transform:uppercase;border-bottom:.8pt solid #000}
+.kw-e b{font-weight:700;font-size:9.5pt}
+.kw-lw b{font-weight:700}
+.kk-v{font-weight:600}
+/* Bild beschriften: Nummernpunkte eckig */
+.bsch-p{border-radius:0;font-weight:700;font-size:8.5pt}
+.vb-text.mono,.mrk-text.mono{font-size:10pt}
+
+
+/* --------------------------------------------------------------------------
+   18  Code
+   -------------------------------------------------------------------------- */
+code{font-size:9.6pt;background:#eeeeee;padding:0 .7mm}
+.code{font-size:9.6pt;border:.8pt solid #000;border-left:1.2mm solid #000;background:#f4f4f4;padding:1.5mm 2.5mm}
+.code code{background:none;padding:0}
+
+
+/* --------------------------------------------------------------------------
+   19  Fußzeile (Statuszeile)
+   -------------------------------------------------------------------------- */
+.foot{border-top:.8pt solid #000;font-size:7.8pt;padding-top:1.1mm}
+
+
+/* --------------------------------------------------------------------------
+   20  Hefte: Lösungsblätter, Prüfkasten, Arbeitsplan, Legende
+   -------------------------------------------------------------------------- */
+.lnr{border:0;border-radius:0;background:#000;color:#fff;padding:.6mm 3mm .3mm;font-size:24pt;font-weight:700;line-height:1.15}
+.lkopf{font-size:14pt;font-weight:700;border-bottom:1pt solid #000;padding-bottom:1mm;margin-bottom:1.4mm}
+.lhinw{font-style:normal;font-size:8.8pt}
+.lhinw::before{content:"// "}
+.check{border:1pt dashed #000;border-radius:0;font-size:10pt}
+.cl{background:none;color:#000;border:.8pt solid #000;border-radius:0;padding:.1mm 1.8mm;font-weight:700}
+.plan th{background:#000;color:#fff;font-weight:700}
+.plan td{font-family:"TK Sans","Fira Sans",sans-serif}
+.mini{font-weight:700;letter-spacing:.5pt}
+.mi{border-left:0}
+.ma{border:.8pt solid #000;border-left-width:.8pt}
+.mu{border:1.8pt solid #000;border-radius:0}
+.mk{border-bottom:1pt solid #000}
+.mc{border:1pt dashed #000}
+
+
+/* --------------------------------------------------------------------------
+   21  A5 (body.a5): gleiche Gestaltung, kleinere Grade (Fließtext ≥ 9 pt)
+   -------------------------------------------------------------------------- */
+body.a5{font-size:9.6pt}
+body.a5 .kopf{font-size:7.8pt;padding:1mm 2mm .8mm;margin-bottom:3.5mm}
+body.a5 .titel{margin-bottom:4.5mm}
+body.a5 .tsub{font-size:7.5pt;letter-spacing:.6pt;padding:.5mm 2mm .3mm}
+body.a5 .titel h1{font-size:15pt;padding:1.8mm 3mm 2mm}
+body.a5 .titel h1::before{margin-right:2.2mm}
+body.a5 .kap{font-size:12pt;gap:2.4mm;padding-bottom:1.2mm;margin-bottom:3mm}
+body.a5 .kn{font-size:10.5pt;min-width:6mm;padding:.6mm 1.3mm .4mm}
+body.a5 .pc>.kap:not(:first-child){margin-top:5mm}
+body.a5 .h3{font-size:10.3pt;margin:3.2mm 0 1.4mm}
+body.a5 .info{font-size:9.6pt}
+body.a5 .alltag,body.a5 .mat,body.a5 .block{font-size:9.3pt}
+body.a5 .uebt,body.a5 .allt,body.a5 .matt,body.a5 .szt,body.a5 .block::before,body.a5 .kw-ht{font-size:7.8pt;letter-spacing:.3pt}
+body.a5 .uebt span{font-size:7.6pt}
+body.a5 .ueb{padding:2.4mm 3mm 1mm;margin:8mm 0 4mm}
+body.a5 .alltag{margin-top:7mm}
+body.a5 .formel{font-size:10.5pt;padding:1.6mm 4mm 1.6mm 13mm}
+body.a5 .formel::before{width:9mm;font-size:8.5pt}
+body.a5 .ak{font-size:9.6pt;margin:3.5mm 0 2.2mm}
+body.a5 .task{padding-left:10.5mm}
+body.a5 .tn{min-width:10.5mm;margin-left:-10.5mm;font-size:9.4pt}
+body.a5 .a,body.a5 .at{font-size:9.4pt}
+body.a5 .t:not(.kalk) th{font-size:8.4pt}
+body.a5 .foot{font-size:7pt}
+body.a5 .lnr{font-size:18pt}
+body.a5 .lkopf{font-size:12pt}

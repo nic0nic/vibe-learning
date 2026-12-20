@@ -13,7 +13,8 @@
  * Markdown:
  *   Vorspann     ---\nfach: BwR 9 · Finanzierung\nfuss: Fußzeile\nkopf: nein\n---   (alles optional)
  *                dazu format: a5 (statt A4), nummern: nein (Kapitel ohne Nummer), logo: bild.svg (rechts neben dem Titel),
- *                skin: ordner (eigenes Aussehen, nur blatt.js: CSS wird nach dem Grund-CSS eingefügt; Linienfarbe über --linie usw.)
+ *                skin: lehrbuch|klar|freundlich|technik (aus arbeitsblatt-skins.js, ohne Angabe Standard); blatt.js nimmt
+ *                auch einen Ordner mit skin.css. Skins ändern nur CSS (Linienfarbe über --linie usw., Abstände fest).
  *   # Titel      Kopfzeile Name/Klasse/Datum + Überschrift      ## Kapitel (nummeriert)      ### Zwischenüberschrift
  *   ---          Seitenumbruch          normaler Text → Info-Block (Linie links)
  *   > [!TYP|attr|attr] Titel            Warnungsblock, Inhalt in den folgenden >-Zeilen
@@ -54,7 +55,7 @@
     {typ: 'h3', name: 'Zwischentitel', md: '###'},
     {typ: 'info', name: 'Info', md: 'INFO'},
     {typ: 'auftrag', name: 'Auftrag', md: 'AUFTRAG'},
-    {typ: 'alltag', name: 'Alltag', md: 'ALLTAG'},
+    {typ: 'alltag', name: 'Alltagsbezug', md: 'ALLTAG'},
     {typ: 'beispiel', name: 'Beispiel', md: 'BEISPIEL'},
     {typ: 'ueberblick', name: 'Überblick', md: 'UEBERBLICK'},
     {typ: 'aufgaben', name: 'Aufgaben', md: 'AUFGABEN'},
@@ -905,7 +906,7 @@
   /* ---------- Blöcke → HTML ---------- */
   const LEGENDE = `<div class="legende">
 <div><span class="mini mi">INFO</span> Lies den Text genau und markiere Fachbegriffe.</div>
-<div><span class="mini ma">ALLTAG</span> Vergleich mit dem echten Leben – hilft beim Verstehen.</div>
+<div><span class="mini ma">ALLTAGSBEZUG</span> Vergleich mit dem echten Leben – hilft beim Verstehen.</div>
 <div><span class="mini mu">ÜBERBLICK</span> Ergänze die Lücken. Das ist dein Merkkasten zum Lernen.</div>
 <div><span class="mini mk"><span class="ico">✎</span> AUFGABEN</span> Bearbeite sie selbstständig auf deinem Blockblatt.</div>
 <div><span class="mini mc"><span class="ico">✔</span> L1</span> Hole dir das Lösungsblatt, vergleiche und korrigiere.</div></div>`;
@@ -948,8 +949,8 @@
         case 'info': h = box('info', block(b.text)); break;
         case 'auftrag': h = box('szenario', `<div class="szt">${inline(b.titel || 'Dein Auftrag')}</div>${inhalt(block(b.text))}`); break;
         case 'alltag': case 'beispiel': case 'box': {
-          const label = b.typ === 'alltag' ? 'AUS DEM ALLTAG' : b.typ === 'beispiel' ? 'BEISPIEL' : esc((b.name || 'Kasten').toUpperCase());
-          h = box(b.typ === 'alltag' ? 'alltag' : b.typ === 'beispiel' ? 'alltag bsp' : 'alltag box', `<div class="allt">${label}${b.titel ? ' · ' + inline(b.titel) : ''}</div>${inhalt(block(b.text))}`);
+          const label = b.typ === 'alltag' ? 'ALLTAGSBEZUG' : b.typ === 'beispiel' ? 'BEISPIEL' : esc((b.name || 'Kasten').toUpperCase());
+          h = box(b.typ === 'alltag' ? 'alltag' : b.typ === 'beispiel' ? 'alltag bsp' : 'alltag box', `<div class="allt"><span class="etk">${label}</span>${b.titel ? ' · ' + inline(b.titel) : ''}</div>${inhalt(block(b.text))}`);
           break;
         }
         case 'ueberblick': {
@@ -1174,7 +1175,7 @@
     const melden = o.vorschau ? `parent.postMessage(Object.assign({blatt:'fertig'},r),'*');(${vorschau})();` : '';
     const zoom = o.zoom && o.zoom !== 1 ? `@media screen{body{zoom:${o.zoom}}}` : '';
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titel)}</title>` +
-      `<style>${CSS}${TYP_CSS}${istA5(doc) ? A5_CSS + TYP_A5_CSS : ''}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}${istA5(doc) ? ' a5' : ''}"><div id="quelle">${quelle}</div>` +
+      `<style>${CSS}${TYP_CSS}${istA5(doc) ? A5_CSS + TYP_A5_CSS : ''}${skinCss(doc)}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}${istA5(doc) ? ' a5' : ''}"><div id="quelle">${quelle}</div>` +
       `<script>window.addEventListener('load',function(){var r=${skript};${melden}});<\/script></body></html>`;
   }
 
@@ -1365,5 +1366,11 @@ body{font-size:9.6pt}.page{width:148mm;height:210mm;padding:8mm 9mm 11mm}
 `;
   const VORSCHAU_CSS = '@media screen{[data-b]{cursor:pointer}[data-b]:hover{outline:1px dashed #5e81ac;outline-offset:1mm}.gewaehlt{outline:2px solid #c05a1c!important;outline-offset:1mm}.umbruch.gewaehlt{outline-width:4px}}';
 
-  window.Arbeitsblatt = {lesen, schreiben, seite, TYPEN, leer, MIT_TITEL, MIT_NR, OHNE_INHALT, attrText, hatAttr, inline, VORLAGEN};
+  /* Skins (arbeitsblatt-skins.js, erzeugt aus IT/tools/skins/): „skin: klar“ im Vorspann. Ohne Angabe oder „standard“: Grundlayout. */
+  const skinName = doc => String(((doc && doc.meta) || {}).skin || '').trim().toLowerCase();
+  const skinListe = () => (typeof window !== 'undefined' && window.ArbeitsblattSkins) || {};
+  function skinCss(doc) { const n = skinName(doc), s = skinListe()[n]; return s ? `\n/* Skin ${n} */\n` + s.css : ''; }
+  const SKINS = () => Object.keys(skinListe()).map(k => ({id: k, name: skinListe()[k].name}));
+  const skinBekannt = doc => !skinName(doc) || skinName(doc) === 'standard' || !!skinListe()[skinName(doc)];
+  window.Arbeitsblatt = {lesen, schreiben, seite, TYPEN, leer, MIT_TITEL, MIT_NR, OHNE_INHALT, attrText, hatAttr, inline, VORLAGEN, SKINS, skinBekannt};
 })();

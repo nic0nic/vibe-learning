@@ -1,0 +1,12 @@
+Schriften im Skin „Technik“ (alle unter der SIL Open Font License 1.1)
+
+TKSans-*.woff   Fira Sans (Mozilla / Telefonica, Carrois, bBox Type), Schnitte Regular, Italic,
+                SemiBold, SemiBold Italic; verkleinert auf Latein + Deutsch + übliche Zeichen
+TKMono-*.woff   Inconsolata (The Inconsolata Project Authors), Schnitte Regular, SemiBold, Bold;
+                ebenso verkleinert, zusätzlich Rahmenlinien (Box Drawing) und ✔
+
+Weil die Schriften verkleinert (also verändert) sind, heißen sie „TK Sans“ und „TK Mono“
+(„Fira“ ist ein reservierter Name der OFL). Erzeugt mit werkzeug/schriften.py.
+Lizenztexte: OFL-FiraSans.txt, OFL-Inconsolata.txt
+
+Die Symbole (Stift, Haken, Eckmarken, Fenstersymbole) in icons/ sind eigene Zeichnungen.

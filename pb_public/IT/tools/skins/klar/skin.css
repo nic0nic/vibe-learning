@@ -1,0 +1,299 @@
+/* ==========================================================================
+   Skin „Klar“ (modern, reduziert) für html-arbeitsblatt
+   --------------------------------------------------------------------------
+   Zweck:   Schweizer Typografie fürs Arbeitsblatt: festes Raster, viel
+            Weißraum, wenige starke Kontraste. Für Klasse 9/10,
+            Abschlussprüfungsvorbereitung, BwR-Übungen, Merkblätter.
+   Raster:  zwei Kanten. Außenkante (0): Titel, Kapitelziffer, Etiketten,
+            Aufgabennummern. Textkante (--sp, A4 15 mm, A5 10 mm): jeder
+            Text, jeder Kasteninhalt und der Schreibplatz.
+   Schrift: durchgehend Fira Sans („Klar Sans“: Light für Text, SemiBold für
+            Überschriften), Lösung und Code in Fira Code („Klar Mono“).
+            Beide eingebettet, OFL (siehe fonts/LIESMICH.txt).
+   Nutzung: im Vorspann  skin: <Pfad>/Klar
+            oder         node blatt.js blatt.md --skin <Pfad>/Klar
+   Regeln:  Seitengröße, Ränder, .pc-Höhe, Fußzeilenlage und die Abstände
+            der Schreiblinien (7,5/5/6 mm) bleiben wie im Fundament.
+            Linienfarbe/-stärke nur über die Variablen am body.
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1  Schriften
+   -------------------------------------------------------------------------- */
+@font-face{font-family:"Klar Sans";src:url(fonts/KlarSans-Light.woff) format("woff");font-weight:300;font-style:normal}
+@font-face{font-family:"Klar Sans";src:url(fonts/KlarSans-LightItalic.woff) format("woff");font-weight:300;font-style:italic}
+@font-face{font-family:"Klar Sans";src:url(fonts/KlarSans-Regular.woff) format("woff");font-weight:400 500;font-style:normal}
+@font-face{font-family:"Klar Sans";src:url(fonts/KlarSans-Italic.woff) format("woff");font-weight:400 500;font-style:italic}
+@font-face{font-family:"Klar Sans";src:url(fonts/KlarSans-SemiBold.woff) format("woff");font-weight:600 900;font-style:normal}
+@font-face{font-family:"Klar Sans";src:url(fonts/KlarSans-SemiBoldItalic.woff) format("woff");font-weight:600 900;font-style:italic}
+@font-face{font-family:"Klar Mono";src:url(fonts/KlarMono-Regular.woff) format("woff");font-weight:300 500;font-style:normal}
+@font-face{font-family:"Klar Mono";src:url(fonts/KlarMono-SemiBold.woff) format("woff");font-weight:600 900;font-style:normal}
+
+
+/* --------------------------------------------------------------------------
+   2  Grundtext, Raster und Linien
+   -------------------------------------------------------------------------- */
+body{
+  --sp:15mm;                                   /* Etikettenspalte = Abstand Außenkante → Textkante */
+  font-family:"Klar Sans","Fira Sans","Liberation Sans",Arial,sans-serif;
+  font-size:10.5pt;line-height:1.42;font-weight:300;
+  font-kerning:normal;font-variant-numeric:lining-nums;
+  /* Linien mittelgrau und sauber, Kästchen sehr hell */
+  --linie:#7d7d7d;--linie-dicke:.2;
+  --karo:#a0a0a0;--karo-dicke:.15;
+  --zeile:#8a8a8a;--zeile-dicke:.18;
+}
+b,strong,th{font-weight:600}
+em,i{font-style:italic}
+p{margin:0 0 2.2mm}
+li{margin-bottom:.8mm}
+ul,ol{padding-left:4.5mm}
+small{font-size:8.6pt;font-weight:400}
+mark{background:#e8e8e8}                      /* Fundament #ddd wäre dunkler als #e0e0e0 */
+blockquote{border-left:.6pt solid #000;padding-left:3.5mm;font-style:italic}
+h4{font-size:10.5pt;font-weight:600;margin:2.5mm 0 1mm}
+.frac span:first-child{border-bottom-width:.6pt}
+.cols{column-gap:7mm;column-rule:.4pt solid #b0b0b0}
+.zwei>div+div{border-left:.4pt solid #b0b0b0}
+/* Etikett: eine Form für alle Kästen (klein, Versalien, gesperrt) */
+.uebt,.allt,.matt,.szt,.formel::before,.block::before,.kw-ht{
+  font-size:7.6pt;font-weight:600;letter-spacing:1.3pt;line-height:1.3;text-transform:uppercase;
+}
+
+
+/* --------------------------------------------------------------------------
+   3  Kopfzeile (Name/Klasse/Datum) und Titel
+   Titel groß und leicht, an der Außenkante; darunter ein kräftiger Balken
+   -------------------------------------------------------------------------- */
+.kopf{background:none;padding:0 0 1.2mm;font-size:8.3pt;font-weight:300;border-bottom:.4pt solid #000;letter-spacing:.2pt}
+.blattkopf .kopf{margin-bottom:7mm}
+.titel{border-bottom:2.5pt solid #000;padding-bottom:3mm;margin-bottom:7mm;align-items:flex-end}
+.tsub{font-size:8pt;font-weight:600;letter-spacing:1.6pt;margin-bottom:2mm}
+.titel h1{font-size:27pt;font-weight:600;line-height:1.05;letter-spacing:-.6pt}
+
+
+/* --------------------------------------------------------------------------
+   4  Kapitel und Zwischentitel
+   Kapitelziffer groß und leicht in der Etikettenspalte, Titel an der Textkante,
+   feine Linie über die ganze Breite darüber
+   -------------------------------------------------------------------------- */
+.kap{
+  display:flex;align-items:baseline;gap:0;
+  font-size:16pt;font-weight:600;line-height:1.15;letter-spacing:-.2pt;
+  border-bottom:0;border-top:.6pt solid #000;padding:2.2mm 0 0;margin:0 0 4mm;
+}
+.kn{
+  display:inline-block;flex:none;width:var(--sp);height:auto;border-radius:0;background:none;color:#000;
+  font-size:24pt;font-weight:300;line-height:.9;letter-spacing:-.5pt;
+}
+.kn[hidden]{display:none}
+.kap:has(>.kn[hidden]){padding-left:var(--sp)}
+.pc>.kap:not(:first-child){margin-top:7mm}
+/* direkt unter dem Titel genügt dessen Balken: keine zweite Linie */
+.titel+.kap{border-top:0;padding-top:0}
+.h3{font-size:12pt;font-weight:600;border-bottom:0;margin:5mm 0 1.6mm;padding-left:var(--sp);letter-spacing:-.1pt}
+
+
+/* --------------------------------------------------------------------------
+   5  Infotext: an der Textkante, ohne Linie
+   -------------------------------------------------------------------------- */
+.info{border-left:0;padding-left:var(--sp);font-size:10.5pt;line-height:1.45;margin:0 0 3.5mm}
+.info:not(:has(>:not(.atyp,.atyp-t,.typhw))){padding-left:var(--sp)}
+/* Zeilenlänge: höchstens etwa 90 Zeichen */
+.info>p,.info>ul,.info>ol,.alltag>p,.alltag>ul,.alltag>ol{max-width:158mm}
+
+
+/* --------------------------------------------------------------------------
+   6  Merke / Überblick (Lernstoff): kräftige Linie oben, sehr helle Fläche
+   -------------------------------------------------------------------------- */
+.ueb{
+  border:0;border-top:2.5pt solid #000;border-radius:0;background:#f2f2f2;
+  padding:2.6mm 4mm 1.6mm var(--sp);margin:4mm 0 5mm;
+}
+.uebt{position:static;background:none;padding:0;margin:0 0 2.2mm calc(3mm - var(--sp))}
+.uebt span{font-weight:300;font-style:italic;text-transform:none;letter-spacing:0;font-size:8.6pt}
+.ueb .t{background:transparent}
+
+
+/* --------------------------------------------------------------------------
+   7  Formel (Lernstoff): wie Merke, kompakt
+   -------------------------------------------------------------------------- */
+.formelz{margin:1mm 0 4.5mm}
+.formel{
+  display:block;border:0;border-top:2.5pt solid #000;background:#f2f2f2;
+  padding:2.4mm 4mm 2.6mm var(--sp);margin:0;font-weight:400;font-size:12.5pt;line-height:1.5;
+}
+.formel::before{content:"Formel";display:block;margin:0 0 1.6mm calc(3mm - var(--sp))}
+.formel .frac{margin:0 1.4mm}
+
+
+/* --------------------------------------------------------------------------
+   8  Alltagsbezug / Beispiel / eigener Kasten: nur Etikett und Einzug
+   -------------------------------------------------------------------------- */
+.alltag{
+  background:none;border:0;border-radius:0;
+  padding:0 0 0 var(--sp);margin:1mm 0 4.5mm;font-size:10.2pt;line-height:1.42;
+}
+.allt{margin:0 0 1.3mm calc(-1 * var(--sp))}
+
+
+/* --------------------------------------------------------------------------
+   9  Material: feiner Rahmen, Etikett innen
+   -------------------------------------------------------------------------- */
+.mat{border:.5pt solid #000;background:#fff;padding:2.4mm 4mm 1.4mm var(--sp);margin:1mm 0 4.5mm;font-size:10.2pt}
+.matt{margin:0 0 1.8mm calc(3mm - var(--sp))}
+.mat small{display:block;font-style:italic;font-weight:300;font-size:8.4pt;margin-top:1mm}
+
+
+/* --------------------------------------------------------------------------
+   10  Hinweis: Etikett in der Spalte, Text an der Textkante
+   -------------------------------------------------------------------------- */
+.block{
+  position:relative;border:0;background:none;
+  padding:0 0 0 var(--sp);margin:0 0 4mm;font-size:10.2pt;font-style:italic;
+}
+.block::before{content:"Hinweis";position:absolute;left:0;top:.55mm;font-style:normal;letter-spacing:.9pt}
+.block .ico{display:none}
+
+
+/* --------------------------------------------------------------------------
+   11  Dein Auftrag (Szenario): kräftiger Rahmen, Etikett innen
+   -------------------------------------------------------------------------- */
+.szenario{border:1.4pt solid #000;border-radius:0;background:none;padding:2.4mm 4mm 1.2mm var(--sp);margin:2mm 0 4.5mm}
+.szt{position:static;display:block;background:none;color:#000;border-radius:0;padding:0;margin:0 0 1.6mm calc(3mm - var(--sp))}
+
+
+/* --------------------------------------------------------------------------
+   12  Tabellen: Kopf mit kräftiger Linie, Zeilen mit feiner Linie,
+       senkrecht nur sehr hell. BwR-Schemata (.kalk) bleiben wie im Fundament.
+   -------------------------------------------------------------------------- */
+.t:not(.kalk) th,.t:not(.kalk) td{border:0;border-bottom:.45pt solid #8a8a8a;padding:1.1mm 2mm}
+.t:not(.kalk) th{background:none;border-bottom:1pt solid #000;font-size:9pt;letter-spacing:.2pt;vertical-align:bottom}
+.t:not(.kalk) :is(th,td)+:is(th,td){border-left:.45pt solid #c0c0c0}
+.t:not(.kalk) tr:first-child>td{border-top:1pt solid #000}
+/* erste Spalte bündig an der Textkante (keine Außenlinien) */
+.t:not(.kalk) :is(th,td):first-child{padding-left:0}
+.t:not(.kalk) tr:last-child>*{border-bottom:1pt solid #000}
+.steckbrief .t td:first-child,.steck td:first-child{background:none;font-weight:600}
+.steck td{border:0;border-bottom:.45pt solid #8a8a8a}.steck tr:first-child td{border-top:1pt solid #000}.steck tr:last-child td{border-bottom:1pt solid #000}
+.matrix th,.matrix td{border-width:.6pt}
+.matrix tr:first-child th,.matrix tr th:first-child{background:#f2f2f2}
+.matrix tr:first-child th:first-child{background:#fff}
+/* BwR-Bausteine (Belege, Buchungssatz, T-Konto, Bilanz, Schema) unverändert */
+.beleg,.bs,.buchungen,.tkonten,.tk,.bilz,.kalk{font-family:Arial,Helvetica,"Liberation Sans",sans-serif;font-weight:400}
+
+
+/* --------------------------------------------------------------------------
+   13  Aufgaben: Kopf mit feiner Linie, große leichte Nummern in der Spalte
+   -------------------------------------------------------------------------- */
+.ak{
+  font-size:7.6pt;font-weight:600;letter-spacing:1.3pt;text-transform:uppercase;line-height:1.3;
+  border-bottom:0;border-top:.6pt solid #000;padding:1.6mm 0 0;margin:3mm 0 3mm;
+}
+.ak .ico{display:none}
+.task{padding-left:var(--sp);margin-bottom:3mm}
+/* Nummer hängt in der Spalte; kleine Zeilenhöhe, damit die erste Textzeile nicht wächst.
+   margin-right schluckt das Leerzeichen nach der Nummer (0,279 em der Textschrift),
+   damit der Aufgabentext genau an der Textkante beginnt. */
+.tn{display:inline-block;width:var(--sp);min-width:0;margin-left:calc(-1 * var(--sp));margin-right:-.209em;font-size:14pt;font-weight:300;line-height:9pt;letter-spacing:-.3pt}
+.task .atyp,.task .atyp-t{margin-top:1.6mm}
+/* Lücken im Text: Schreiblinie in Linienstärke */
+.a{border-bottom-width:.6pt}
+td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
+.lt{margin:.6mm 0 1.2mm}
+
+
+/* --------------------------------------------------------------------------
+   14  Lösung: blau in Schreibmaschinenschrift (eingebettet: Klar Mono)
+   -------------------------------------------------------------------------- */
+.a,.at,svg .lsg{font-family:"Klar Mono","Fira Code","Liberation Mono","Courier New",monospace;font-weight:600}
+.a,.at{font-size:9pt}
+.zl .a{font-size:8.6pt}
+.code,code{font-family:"Klar Mono","Fira Code","Liberation Mono","Courier New",monospace;font-size:8.8pt;font-weight:400}
+.code{border:0;border-left:2pt solid #000;background:#f4f4f4}
+
+
+/* --------------------------------------------------------------------------
+   15  Aufgabentypen
+   -------------------------------------------------------------------------- */
+.typhw{font-size:9.2pt;font-weight:300}
+.kb{border-width:.6pt}
+/* Wortspeicher und Silben: feiner Rahmen, eckig */
+.ws{border:.5pt solid #000;border-radius:0;padding:1.6mm 3.5mm;gap:1.2mm 6mm;font-weight:400}
+.zo b,.sr>b,.bsch-l b{font-weight:600}
+.zo>.zo-r{border-left:.5pt solid #000}
+.rf th.rf-w{text-align:center}
+/* Kreuzworträtsel und Suchsel: Ziffern und Buchstaben in der Skin-Schrift */
+.atyp svg[font-family]{font-family:"Klar Sans","Fira Sans","Liberation Sans",Arial,sans-serif;font-weight:400}
+.kw-ht{border-bottom:.5pt solid #000;padding-bottom:.6mm}
+.kw-e b{font-weight:600;font-size:9pt}
+/* Lernkarten: Schnittlinie bleibt gestrichelt */
+.kk-v{font-weight:600}
+.bsch-p{font-weight:600}
+
+
+/* --------------------------------------------------------------------------
+   16  Fußzeile
+   -------------------------------------------------------------------------- */
+.foot{border-top:.4pt solid #000;font-size:7.5pt;font-weight:400;letter-spacing:.2pt;padding-top:1.2mm}
+
+
+/* --------------------------------------------------------------------------
+   17  Hefte: Lösungsblätter, Prüfkasten, Arbeitsplan, Legende
+   -------------------------------------------------------------------------- */
+.lnr{border:0;border-top:2.5pt solid #000;border-radius:0;padding:.6mm 0 0;font-size:28pt;font-weight:300;line-height:1.1}
+.lkopf{font-size:15pt;font-weight:600;border-bottom:.6pt solid #000;padding-bottom:1.2mm;margin-bottom:1.6mm}
+.lhinw{font-size:9.2pt}
+.check{border:.8pt dashed #000;border-radius:0;font-size:10.2pt;padding:2.2mm 4mm}
+.cl{background:#000;color:#fff;border-radius:0;padding:.2mm 2mm;font-weight:600;font-size:9pt;white-space:nowrap}
+/* eigene Zeichen statt ✎ ✔ ☐ (fehlen in Fira Sans) */
+.cl .ico{display:inline-block;width:3mm;height:3mm;font-size:0;overflow:hidden;vertical-align:-.3mm;background:url(icons/haken-weiss.svg) center/contain no-repeat}
+.plan .cb{font-size:0}
+.plan .cb::before{content:"";display:inline-block;width:4mm;height:4mm;vertical-align:middle;background:url(icons/kaestchen.svg) center/contain no-repeat}
+.plan th,.plan td{border:0;border-bottom:.45pt solid #8a8a8a}
+.plan th{background:none;color:#000;font-size:9pt;border-top:1pt solid #000;border-bottom:1pt solid #000}
+.plan tr:last-child td{border-bottom:1pt solid #000}
+/* Legende zeigt die Kastenformen dieses Skins */
+.mini{font-weight:600;letter-spacing:1pt;font-size:7.6pt;white-space:nowrap}
+.mi{border-left:0}
+.ma{background:none;border-left:0}
+.mu{border:0;border-top:2.5pt solid #000;border-radius:0;background:#f2f2f2}
+.mk{border:0;border-top:.6pt solid #000}
+.mk .ico{display:none}
+.mc{border:.8pt dashed #000}
+.mc .ico{display:inline-block;width:2.6mm;height:2.6mm;font-size:0;overflow:hidden;vertical-align:-.2mm;background:url(icons/haken.svg) center/contain no-repeat}
+
+
+/* --------------------------------------------------------------------------
+   18  A5 (body.a5): gleiches Raster, schmalere Spalte, kleinere Grade
+   -------------------------------------------------------------------------- */
+body.a5{--sp:10mm;font-size:9.6pt}
+body.a5 .kopf{font-size:7.4pt;padding:0 0 1mm}
+body.a5 .blattkopf .kopf{margin-bottom:5mm}
+body.a5 .titel{border-bottom-width:2pt;padding-bottom:2.2mm;margin-bottom:5mm}
+body.a5 .tsub{font-size:7pt;letter-spacing:1.2pt;margin-bottom:1.4mm}
+body.a5 .titel h1{font-size:19pt;letter-spacing:-.4pt}
+body.a5 .kap{font-size:12.5pt;padding-top:1.6mm;margin-bottom:3mm}
+body.a5 .kn{font-size:17pt}
+body.a5 .pc>.kap:not(:first-child){margin-top:5mm}
+body.a5 .h3{font-size:10.5pt;margin:3.5mm 0 1.2mm}
+body.a5 .info{font-size:9.6pt}
+body.a5 :is(.info,.alltag)>:is(p,ul,ol){max-width:none}
+body.a5 .alltag,body.a5 .mat,body.a5 .block{font-size:9.3pt}
+body.a5 :is(.uebt,.allt,.matt,.szt,.kw-ht,.ak),body.a5 .formel::before,body.a5 .block::before{font-size:6.8pt;letter-spacing:1pt}
+body.a5 .ueb{padding:2mm 3mm 1mm var(--sp);margin:3mm 0 4mm}
+body.a5 :is(.uebt,.matt,.szt){margin-left:calc(2.5mm - var(--sp))}
+body.a5 .formel::before{margin-left:calc(2.5mm - var(--sp))}
+body.a5 .formel{font-size:10.8pt;padding:1.8mm 3mm 2mm var(--sp)}
+body.a5 .mat,body.a5 .szenario{padding:2mm 3mm 1mm var(--sp)}
+body.a5 .ak{margin:2.4mm 0 2.4mm}
+body.a5 .tn{font-size:11.5pt;line-height:8pt;margin-right:-.233em}
+body.a5 .t:not(.kalk) th{font-size:8.3pt}
+body.a5 .t:not(.kalk) :is(th,td){padding:.8mm 1.5mm}
+body.a5 .a,body.a5 .at{font-size:8.4pt}
+body.a5 .foot{font-size:6.8pt}
+/* Hinweis: Etikett passt nicht in die schmale Spalte, deshalb darüber wie beim Alltag */
+body.a5 .block::before{position:static;display:block;margin:0 0 1mm calc(-1 * var(--sp))}
+body.a5 .lnr{font-size:20pt}
+body.a5 .lkopf{font-size:12.5pt}

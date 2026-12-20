@@ -1,0 +1,352 @@
+/* ==========================================================================
+   Skin „Freundlich“ (Unterstufe) für html-arbeitsblatt
+   --------------------------------------------------------------------------
+   Zweck:   Ein Blatt, das neugierig macht und trotzdem klar bleibt. Für
+            Klasse 5–7, Einstiege, Übungen mit Rätseln, Förderunterricht.
+            Rund und luftig, nicht verspielt: größere Schrift, mehr
+            Zeilenabstand, abgerundete Kästen mit kräftigem Rahmen, jede
+            Kastenart mit eigenem kleinen Symbol (icons/*.svg, selbst gezeichnet).
+   Schrift: Fira Sans („Freundlich Sans“), Lösung und Code in Fira Code
+            („Freundlich Mono“). Beide eingebettet, OFL (fonts/).
+   Nutzung: im Vorspann  skin: <Pfad>/Freundlich
+            oder         node blatt.js blatt.md --skin <Pfad>/Freundlich
+   Regeln:  Seitengröße, Ränder, .pc-Höhe, Fußzeilenlage und die Abstände
+            der Schreiblinien (7,5/5/6 mm) bleiben wie im Fundament.
+            Linienfarbe/-stärke nur über die Variablen am body.
+            Für A5 gelten die Regeln mit „body.a5“ (Abschnitt 19).
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1  Schriften
+   -------------------------------------------------------------------------- */
+@font-face{font-family:"Freundlich Sans";src:url(fonts/FreundlichSans-Regular.woff) format("woff");font-weight:400;font-style:normal}
+@font-face{font-family:"Freundlich Sans";src:url(fonts/FreundlichSans-Italic.woff) format("woff");font-weight:400;font-style:italic}
+@font-face{font-family:"Freundlich Sans";src:url(fonts/FreundlichSans-SemiBold.woff) format("woff");font-weight:600;font-style:normal}
+@font-face{font-family:"Freundlich Sans";src:url(fonts/FreundlichSans-Bold.woff) format("woff");font-weight:700 900;font-style:normal}
+@font-face{font-family:"Freundlich Sans";src:url(fonts/FreundlichSans-BoldItalic.woff) format("woff");font-weight:600 900;font-style:italic}
+@font-face{font-family:"Freundlich Mono";src:url(fonts/FreundlichMono-Regular.woff) format("woff");font-weight:400 500;font-style:normal}
+@font-face{font-family:"Freundlich Mono";src:url(fonts/FreundlichMono-SemiBold.woff) format("woff");font-weight:600 900;font-style:normal}
+
+
+/* --------------------------------------------------------------------------
+   2  Grundtext und Linien
+   Größere Schrift (11,5 pt) und mehr Zeilenabstand. Linien etwas dunkler
+   und kräftiger als im Fundament, Abstände bleiben 7,5 / 5 / 6 mm.
+   -------------------------------------------------------------------------- */
+body{
+  font-family:"Freundlich Sans","Fira Sans",Arial,"Liberation Sans",sans-serif;
+  font-size:11.5pt;line-height:1.5;
+  font-kerning:normal;
+  --linie:#6a6a6a;--linie-dicke:.3;      /* Schreiblinien */
+  --karo:#8a8a8a;--karo-dicke:.22;       /* Kästchen */
+  --zeile:#707070;--zeile-dicke:.28;     /* Schreibzeilen in Tabellen */
+}
+p{margin:0 0 2.4mm}
+ul{padding-left:5.5mm}
+li{margin-bottom:1mm}
+b,strong{font-weight:700}
+small{font-size:9.5pt}
+.klein{font-size:10pt}
+mark{background:#e8e8e8}                 /* Fundament #ddd wäre dunkler als #e0e0e0 */
+blockquote{border-left:2pt solid #000;padding-left:3.5mm;border-radius:0}
+.frac span:first-child{border-bottom-width:1pt}
+.cols{column-gap:7mm;column-rule:.75pt solid #a0a0a0}
+.zwei>div+div{border-left:.75pt solid #a0a0a0}
+h4{font-size:11.5pt;font-weight:700;margin:2.5mm 0 1mm}
+
+
+/* --------------------------------------------------------------------------
+   3  Symbole
+   ✎ und ✔ stehen im Fundament als Zeichen in <span class="ico">. Fira hat
+   sie nicht, deshalb Schriftgröße 0 und eigenes SVG als Hintergrund.
+   -------------------------------------------------------------------------- */
+.ico{display:inline-block;font-size:0;line-height:0;width:6mm;height:6mm;vertical-align:-1.5mm;
+  background:url(icons/stift.svg) center/contain no-repeat}
+.cl .ico{width:3.8mm;height:3.8mm;vertical-align:-.6mm;background-image:url(icons/haken-weiss.svg)}
+.mini .ico{width:3.6mm;height:3.6mm;vertical-align:-.7mm}
+.mc .ico{background-image:url(icons/haken.svg)}
+.block .ico{display:none}               /* Hinweis hat schon sein Ausrufezeichen */
+
+
+/* --------------------------------------------------------------------------
+   4  Kopfzeile (Name/Klasse/Datum) und Titel
+   -------------------------------------------------------------------------- */
+.kopf{background:none;border:1.2pt solid #000;border-radius:3mm;padding:1.6mm 4mm;font-size:10pt;margin-bottom:5mm}
+.blattkopf .kopf{margin-bottom:5mm}
+.titel{position:relative;border-bottom:0;padding-bottom:0;margin-bottom:7mm;align-items:flex-end}
+/* feine Linie über die ganze Breite, links ein kurzer, dicker, runder Strich */
+.titel::before{content:"";position:absolute;left:0;right:0;bottom:-2.6mm;border-bottom:1pt solid #000}
+.titel::after{content:"";position:absolute;left:0;width:32mm;bottom:-3.2mm;height:1.8mm;background:#000;border-radius:1mm}
+.titel h1{font-size:26pt;font-weight:700;line-height:1.12;letter-spacing:-.2pt}
+/* Fachzeile als Etikett mit runden Enden */
+.tsub{display:inline-block;font-size:9.5pt;font-weight:600;letter-spacing:.4pt;text-transform:none;
+  border:1.2pt solid #000;border-radius:5mm;padding:.2mm 3mm .3mm;margin-bottom:2mm;line-height:1.4}
+
+
+/* --------------------------------------------------------------------------
+   5  Kapitel und Zwischentitel
+   Kapitelnummer in einem schwarzen, abgerundeten Feld, Linie füllt den Rest
+   -------------------------------------------------------------------------- */
+.kap{font-size:18pt;font-weight:700;line-height:1.2;border-bottom:0;padding-bottom:0;margin:0 0 4mm;gap:3.5mm;align-items:center}
+.kap::after{content:"";flex:1 1 12mm;min-width:12mm;border-bottom:1.5pt solid #000;margin-left:1mm;align-self:center}
+.kn{width:auto;min-width:10.5mm;height:10.5mm;padding:0 2.4mm;border-radius:3.2mm;background:#000;color:#fff;
+  font-size:16pt;font-weight:700;line-height:1;flex:none}
+.pc>.kap:not(:first-child){margin-top:6.5mm}
+/* Zwischentitel mit rundem Punkt */
+.h3{display:flex;align-items:center;gap:2.4mm;font-size:13pt;font-weight:700;border-bottom:0;margin:5mm 0 2mm;line-height:1.25}
+.h3::before{content:"";flex:none;width:2.6mm;height:2.6mm;border-radius:50%;background:#000}
+
+
+/* --------------------------------------------------------------------------
+   6  Infotext (Fließtext): ruhig, ohne Linie, gut lesbar
+   -------------------------------------------------------------------------- */
+.info{border-left:0;padding-left:0;font-size:11.5pt;line-height:1.5;margin:0 0 3.5mm}
+
+
+/* --------------------------------------------------------------------------
+   7  Etiketten der Kästen: fett, Symbol davor
+   -------------------------------------------------------------------------- */
+.uebt,.allt,.matt{display:flex;align-items:center;flex-wrap:wrap;column-gap:2.2mm;
+  font-size:10.5pt;font-weight:700;letter-spacing:.3pt;line-height:1.3}
+.uebt::before,.allt::before,.matt::before{content:"";flex:none;width:6.2mm;height:6.2mm;
+  background:center/contain no-repeat}
+
+
+/* --------------------------------------------------------------------------
+   8  Merke / Überblick (Lernstoff, am stärksten): dicker runder Rahmen,
+      sehr helle Fläche, Glühbirne
+   -------------------------------------------------------------------------- */
+.ueb{border:2pt solid #000;border-radius:4.5mm;background:#f3f3f3;padding:2.6mm 4.5mm 1.6mm;margin:3mm 0 4.5mm}
+.uebt{position:static;background:none;padding:0;margin:0 0 2.2mm;font-size:11pt}
+.uebt::before{background-image:url(icons/gluehbirne.svg);width:6.8mm;height:6.8mm}
+.uebt span{font-weight:400;font-style:italic;font-size:10pt;letter-spacing:0}
+.ueb p{line-height:2}
+.ueb .t:not(.kalk) td{background:#fff}
+
+
+/* --------------------------------------------------------------------------
+   9  Formel (Lernstoff): wie Merke, kompakt, Symbol mit Rechenzeichen
+   -------------------------------------------------------------------------- */
+.formelz{margin:1mm 0 4mm}
+.formel{position:relative;border:2pt solid #000;border-radius:4.5mm;background:#f3f3f3;
+  padding:2.4mm 6mm 2.6mm 14mm;margin:0;font-size:13pt;font-weight:600;line-height:1.5}
+.formel::before{content:"";position:absolute;left:4.2mm;top:50%;width:6.6mm;height:6.6mm;margin-top:-3.3mm;
+  background:url(icons/rechnen.svg) center/contain no-repeat}
+.formel .frac{margin:0 1.4mm}
+
+
+/* --------------------------------------------------------------------------
+   10  Aus dem Alltag: Sprechblase (runder Rahmen mit Zipfel unten links);
+       Beispiel und eigene Kästen: runder Rahmen ohne Zipfel
+   -------------------------------------------------------------------------- */
+.alltag{position:relative;background:#fff;border:1.5pt solid #000;border-radius:4.5mm;
+  padding:2.4mm 4.5mm 1.2mm;margin:1mm 0 6.5mm;font-size:11pt;line-height:1.45}
+.alltag::after{content:"";position:absolute;left:9mm;bottom:-1.95mm;width:3.4mm;height:3.4mm;background:#fff;
+  border-right:1.5pt solid #000;border-bottom:1.5pt solid #000;transform:rotate(45deg);border-bottom-right-radius:.8mm}
+.allt{margin-bottom:1.6mm}
+.allt::before{background-image:url(icons/sprechblase.svg)}
+/* Beispiel und eigene Kästen: gleicher runder Rahmen, aber ohne Zipfel; Beispiel mit Notizblatt-Symbol */
+.alltag.bsp::after,.alltag.box::after{display:none}
+.alltag.bsp,.alltag.box{margin-bottom:4.5mm}
+.alltag.bsp .allt::before{background-image:url(icons/beispiel.svg)}
+/* Etikett: im Fundament heißt der Kasten „Alltagsbezug“; die Unterstufe liest lieber „Aus dem Alltag“ */
+.alltag:not(.bsp):not(.box) .etk{display:none}
+.alltag:not(.bsp):not(.box) .allt::before{order:-2}
+.alltag:not(.bsp):not(.box) .allt::after{content:"AUS DEM ALLTAG\00a0";order:-1}
+/* Etikett und Titel sind eigene Flex-Teile: Abstand nur hinter dem Symbol, sonst klafft vor „· Titel“ eine Lücke */
+.allt{column-gap:0}
+.allt .etk::after{content:"\00a0"}
+.allt::before{margin-right:2.2mm}
+body.a5 .allt::before{margin-right:1.8mm}
+
+
+/* --------------------------------------------------------------------------
+   11  Material: runder Rahmen, Kopfleiste mit Lupe, tritt zurück
+   -------------------------------------------------------------------------- */
+.mat{background:#fff;border:1.5pt solid #000;border-radius:3mm;padding:0 4mm 1.8mm;margin-bottom:4.5mm;font-size:10.5pt;line-height:1.45}
+.matt{margin:0 -4mm 2.2mm;padding:1.5mm 4mm 1.4mm;border-bottom:1pt solid #000}
+.matt::before{background-image:url(icons/lupe.svg)}
+.mat small{display:block;font-style:italic;font-size:9pt;margin-top:1mm}
+
+
+/* --------------------------------------------------------------------------
+   12  Hinweis: Ausrufezeichen im schwarzen Kreis, runder, schmaler Rahmen
+   -------------------------------------------------------------------------- */
+.block{position:relative;border:1.5pt solid #000;border-radius:5mm;background:#fff;
+  padding:2mm 4.5mm 2mm 13mm;margin:0 0 4.5mm;font-size:10.5pt;line-height:1.45;min-height:10mm}
+.block::before{content:"";position:absolute;left:3.4mm;top:50%;width:6.4mm;height:6.4mm;margin-top:-3.2mm;
+  background:url(icons/hinweis.svg) center/contain no-repeat}
+
+
+/* --------------------------------------------------------------------------
+   13  Dein Auftrag (Szenario): dicker runder Rahmen, Etikett als Kapsel
+   (Fundament hat ein Streifenmuster dahinter, hier bewusst weiß)
+   -------------------------------------------------------------------------- */
+.szenario{background:#fff;border:2pt solid #000;border-radius:5mm;padding:4.2mm 4.5mm 1.4mm;margin:4mm 0 4.5mm}
+.szt{top:-3.4mm;left:4.5mm;background:#000;color:#fff;border-radius:5mm;padding:.4mm 3.2mm;font-size:9.5pt;font-weight:700;letter-spacing:.3pt}
+
+
+/* --------------------------------------------------------------------------
+   14  Tabellen: runde Außenecken, kräftiger Rahmen, heller Kopf
+   (BwR-Schemata .kalk bleiben wie im Fundament)
+   -------------------------------------------------------------------------- */
+.t:not(.kalk){border-collapse:separate;border-spacing:0;border:1.5pt solid #000;border-radius:2.5mm}
+.t:not(.kalk) th,.t:not(.kalk) td{border:0;border-right:.75pt solid #000;border-bottom:.75pt solid #000;padding:1.2mm 2.4mm}
+.t:not(.kalk) tr>:last-child{border-right:0}
+.t:not(.kalk) tr:last-child>*{border-bottom:0}
+.t:not(.kalk) th{background:#ececec;font-weight:700}
+.t:not(.kalk) tr:first-child>:first-child{border-top-left-radius:2mm}
+.t:not(.kalk) tr:first-child>:last-child{border-top-right-radius:2mm}
+.t:not(.kalk) tr:last-child>:first-child{border-bottom-left-radius:2mm}
+.t:not(.kalk) tr:last-child>:last-child{border-bottom-right-radius:2mm}
+.steckbrief .t td:first-child,.steck td:first-child{background:#ececec}
+/* Tabelle in Merke/Material: Außenrahmen etwas leichter, sonst wirkt es wie Kasten im Kasten */
+.ueb .t:not(.kalk),.mat .t:not(.kalk){border-width:1.1pt}
+.bs,.tkonten,.tk,.bilz,.kalk{font-family:Arial,Helvetica,"Liberation Sans",sans-serif}
+
+
+/* --------------------------------------------------------------------------
+   15  Aufgaben: Kopf mit Stift, Nummer in rundem Feld, Text und
+       Schreibplatz bündig rechts daneben
+   -------------------------------------------------------------------------- */
+.ak{display:flex;align-items:center;gap:2.4mm;font-size:13pt;font-weight:700;border-bottom:2pt solid #000;
+  padding-bottom:1.2mm;margin:3.5mm 0 3.5mm;line-height:1.2}
+.task{position:relative;padding-left:13mm;margin-bottom:4.2mm}
+.tn{position:absolute;left:0;top:0;display:inline-flex;align-items:center;justify-content:center;
+  min-width:9.4mm;height:6.4mm;padding:0 1.5mm;border:1.5pt solid #000;border-radius:3.2mm;
+  font-size:9.8pt;font-weight:700;line-height:1;letter-spacing:0}
+.task .atyp,.task .atyp-t{margin-top:2mm}
+/* Lücken im Text: kräftige Schreiblinie */
+.a{border-bottom:1pt solid #000}
+td .a.inzeile,th .a.inzeile{border-bottom:1pt solid #000!important}
+.lt{margin:.8mm 0 1.4mm}
+
+
+/* --------------------------------------------------------------------------
+   16  Lösung: blau, Schreibmaschinenschrift (Fira Code), Größe wie im Fundament
+   -------------------------------------------------------------------------- */
+.a,.at,svg .lsg,.vb-text.mono,.mrk-text.mono{font-family:"Freundlich Mono","Fira Code",monospace}
+.code,code{font-family:"Freundlich Mono","Fira Code",monospace;font-size:9.5pt}
+.code{border:1pt solid #000;border-radius:2.5mm;background:#f4f4f4;padding:2mm 3mm}
+
+
+/* --------------------------------------------------------------------------
+   17  Aufgabentypen: mehr Luft, größere Kästchen, runde Formen
+   -------------------------------------------------------------------------- */
+.atyp{margin:2mm 0 3.5mm}
+.typhw{font-size:10pt;margin-bottom:1.6mm}
+.atyp svg[font-family]{font-family:"Freundlich Sans","Fira Sans",Arial,sans-serif}
+/* Ankreuzen */
+.kx{width:4.6mm;height:4.6mm;vertical-align:-.9mm}
+.ankr{gap:2.6mm 8mm}
+.ankr>div{padding-left:7.6mm;text-indent:-7.6mm}.ankr .kx{margin-right:3mm}
+/* Buchstabenkästchen (Zuordnen) */
+.kb{width:7mm;height:7mm;border:1.2pt solid #000;border-radius:1.6mm}
+/* Wortspeicher, Silben */
+.ws{border:1.2pt solid #000;border-radius:3.5mm;padding:2mm 4.5mm;gap:1.6mm 7mm;margin-bottom:3mm}
+/* Zuordnen */
+.zo{column-gap:10mm}.zo>div{min-height:9mm;gap:2.4mm}
+.zo b{font-weight:700}.zo>.zo-r{border-left:1pt solid #000}
+/* Sortieren, Reihenfolge */
+.so td{height:8mm}
+.rh{gap:2.4mm 8mm}
+/* Lückentext, Markieren */
+.lt-text p,.lt-text li{line-height:2.3}
+.mrk-text{line-height:1.95}
+/* Kreuzworträtsel */
+.kw{gap:4mm 8mm}
+.kw-h{font-size:10.5pt;line-height:1.4;gap:2.4mm 7mm}
+.kw-ht{font-weight:700;border-bottom:1.5pt solid #000;margin-bottom:1.4mm}
+.kw-e{margin-bottom:1.2mm}.kw-e b{font-weight:700}
+.kw-lw{margin-top:4mm}
+/* Suchsel */
+.ss-l{gap:1.4mm 7mm;margin-top:2.5mm}
+/* Silbenrätsel */
+.sr{gap:3mm 3.4mm}.sr>b{font-weight:700}
+/* Lernkarten: Schnittlinien bleiben gestrichelt und eckig */
+.kk{border-width:1pt}.kk-v{font-weight:700}.kk-h{border-left-width:1pt;font-size:10.5pt}
+/* Bild beschriften */
+.bsch-p{width:5.4mm;height:5.4mm;font-size:8.5pt}
+.bsch-l b{font-weight:700}
+/* Richtig/falsch */
+.rf th.rf-w{text-align:center}
+.rf-b{font-size:10pt}
+
+
+/* --------------------------------------------------------------------------
+   18  Fußzeile, Hefte: Lösungsblätter, Prüfkasten, Arbeitsplan, Legende
+   -------------------------------------------------------------------------- */
+.foot{border-top:1pt solid #000;font-size:8.5pt;padding-top:1.2mm}
+.lnr{border:2.5pt solid #000;border-radius:5mm;padding:0 3.4mm;font-size:28pt;font-weight:700;line-height:1.25}
+.lkopf{font-size:16pt;font-weight:700;border-bottom:2pt solid #000;padding-bottom:1mm;margin-bottom:1.6mm}
+.lhinw{font-size:10pt}
+.lsheet{font-size:10.5pt}
+.check{border:1.5pt dashed #000;border-radius:4mm;padding:2.4mm 4mm;font-size:10.5pt}
+.cl{background:#000;color:#fff;border-radius:5mm;padding:.4mm 2.6mm;font-weight:700}
+.plan{font-size:10.5pt}
+.plan th{background:#000;color:#fff}
+.plan td.cb{font-size:0}
+.plan td.cb::before{content:"";display:inline-block;width:4.6mm;height:4.6mm;border:1.2pt solid #000;border-radius:1.2mm}
+/* Legende zeigt die Kastenformen dieses Skins */
+.mini{font-weight:700;padding:.6mm 0}
+.mi{border-left:0}
+.ma{background:none;border:1.2pt solid #000;border-left-width:1.2pt;border-radius:3mm}
+.mu{border:2pt solid #000;border-radius:3mm;background:#f3f3f3}
+.mk{border-bottom:2pt solid #000}
+.mc{border:1.2pt dashed #000;border-radius:3mm}
+
+
+/* --------------------------------------------------------------------------
+   19  A5 (body.a5): gleiche Gestaltung, kleinere Grade (Fließtext 10 pt)
+   Die A5-Regeln des Fundaments stehen vor diesem Skin, deshalb hier alle
+   Größen, die oben gesetzt werden, noch einmal für A5.
+   -------------------------------------------------------------------------- */
+body.a5{font-size:10pt;line-height:1.42}
+body.a5 p{margin-bottom:1.8mm}
+body.a5 small{font-size:8.5pt}
+body.a5 .kopf{font-size:8.5pt;padding:1.1mm 3mm;border-radius:2.4mm;margin-bottom:3mm}
+body.a5 .titel{margin-bottom:5mm}
+body.a5 .titel::before{bottom:-2mm}
+body.a5 .titel::after{bottom:-2.5mm;height:1.4mm;width:24mm}
+body.a5 .titel h1{font-size:18pt}
+body.a5 .tsub{font-size:8pt;padding:0 2.4mm .1mm;margin-bottom:1.5mm}
+body.a5 .kap{font-size:13.5pt;gap:2.6mm;margin-bottom:2.6mm}
+body.a5 .kn{min-width:8mm;height:8mm;font-size:12pt;padding:0 1.8mm;border-radius:2.5mm}
+body.a5 .pc>.kap:not(:first-child){margin-top:4mm}
+body.a5 .h3{font-size:11pt;margin:3mm 0 1.2mm}
+body.a5 .h3::before{width:2.1mm;height:2.1mm}
+body.a5 .info{font-size:10pt;margin-bottom:2.6mm}
+body.a5 .alltag{font-size:9.6pt;padding:1.6mm 3.5mm .4mm;margin-bottom:4.6mm}
+body.a5 .allt{margin-bottom:1.1mm}
+body.a5 .alltag::after{left:7mm}
+body.a5 .mat{font-size:9.4pt;padding:0 3.2mm 1.2mm;margin-bottom:3.4mm}
+body.a5 .matt{margin:0 -3.2mm 1.8mm;padding:1.2mm 3.2mm 1.1mm}
+body.a5 .block{font-size:9.4pt;padding:1.4mm 3.5mm 1.4mm 10.5mm;min-height:8mm;margin-bottom:3.4mm}
+body.a5 .block::before{left:2.6mm;width:5.4mm;height:5.4mm;margin-top:-2.7mm}
+body.a5 .uebt,body.a5 .allt,body.a5 .matt{font-size:9.2pt}
+body.a5 .uebt::before,body.a5 .allt::before,body.a5 .matt::before{width:5.2mm;height:5.2mm}
+body.a5 .uebt span{font-size:8.6pt}
+body.a5 .ueb{padding:1.8mm 3.5mm .8mm;margin:2mm 0 3mm}
+body.a5 .uebt{margin-bottom:1.6mm}
+body.a5 .ueb p{line-height:1.8}
+body.a5 .formelz{margin:0 0 3mm}
+body.a5 .formel{font-size:11pt;padding:1.8mm 4.5mm 2mm 11mm}
+body.a5 .formel::before{left:3.2mm;width:5.4mm;height:5.4mm;margin-top:-2.7mm}
+body.a5 .ak{font-size:11pt;margin:2.4mm 0 2.4mm;padding-bottom:.9mm}
+body.a5 .ico{width:5mm;height:5mm;vertical-align:-1.2mm}
+body.a5 .cl .ico{width:3.2mm;height:3.2mm}
+body.a5 .task{padding-left:11mm;margin-bottom:3mm}
+body.a5 .atyp{margin:1.4mm 0 2.4mm}
+body.a5 .task .atyp,body.a5 .task .atyp-t{margin-top:1.4mm}
+body.a5 .ankr{gap:1.8mm 6mm}
+body.a5 .rh{gap:1.8mm 6mm}
+body.a5 .tn{min-width:8mm;height:5.6mm;font-size:8.8pt;padding:0 1.4mm;border-width:1.2pt}
+body.a5 .t:not(.kalk) th,body.a5 .t:not(.kalk) td{padding:.9mm 1.8mm}
+body.a5 .kw{gap:3mm 5mm}
+body.a5 .kw-h{font-size:9.4pt;flex-basis:42mm}
+body.a5 .typhw,body.a5 .rf-b{font-size:9pt}
+body.a5 .foot{font-size:7.5pt}
+body.a5 .lnr{font-size:20pt;border-width:2pt;border-radius:4mm}
+body.a5 .lkopf{font-size:13pt}
+body.a5 .lsheet{font-size:9.4pt}

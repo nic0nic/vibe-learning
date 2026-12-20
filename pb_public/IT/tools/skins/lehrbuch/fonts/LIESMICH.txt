@@ -1,0 +1,9 @@
+Schriften im Skin „Lehrbuch“ (alle unter der SIL Open Font License 1.1)
+
+LBSerif-*.woff     Liberation Serif 2.x (Red Hat / Google), verkleinert auf Latein + Deutsch + übliche Zeichen
+LBGrotesk-*.woff   Fira Sans (Mozilla / Carrois / bBox Type), Schnitte Light, Regular, Italic, SemiBold, ebenso verkleinert
+LehrbuchZeichen.woff  eigene Zeichnung: Bleistift ✎, Haken ✔, Kästchen ☐ (fehlen in beiden Schriften)
+
+Weil die Schriften verkleinert (also verändert) sind, tragen sie nach der OFL nicht mehr die
+reservierten Namen „Fira“ und „Liberation“, sondern „LB Grotesk“ und „LB Serif“.
+Lizenztexte: OFL-FiraSans.txt, OFL-LiberationSerif.txt, OFL-LehrbuchZeichen.txt

@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Skin „Lehrbuch“ (klassisch) für html-arbeitsblatt
+   --------------------------------------------------------------------------
+   Zweck:   Ein Blatt wie aus einem gut gesetzten Schulbuch: ruhig, seriös,
+            langlebig. Für Zusammenfassungen, Merkblätter, Lesetexte und
+            alles mit viel Fließtext.
+   Schrift: Fließtext Liberation Serif („LB Serif“), Überschriften und
+            Etiketten Fira Sans („LB Grotesk“, Kapitälchen/gesperrte
+            Versalien). Beide eingebettet, OFL (siehe fonts/LIESMICH.txt).
+   Nutzung: im Vorspann  skin: <Pfad>/Lehrbuch
+            oder         node blatt.js blatt.md --skin <Pfad>/Lehrbuch
+   Regeln:  Seitengröße, Ränder, .pc-Höhe, Fußzeilenlage und die Abstände
+            der Schreiblinien (7,5/5/6 mm) bleiben wie im Fundament.
+            Linienfarbe/-stärke nur über die Variablen am body.
+   ========================================================================== */
+
+
+/* --------------------------------------------------------------------------
+   1  Schriften
+   -------------------------------------------------------------------------- */
+@font-face{font-family:"LB Serif";src:url(fonts/LBSerif-Regular.woff) format("woff");font-weight:400;font-style:normal}
+@font-face{font-family:"LB Serif";src:url(fonts/LBSerif-Italic.woff) format("woff");font-weight:400;font-style:italic}
+@font-face{font-family:"LB Serif";src:url(fonts/LBSerif-Bold.woff) format("woff");font-weight:700;font-style:normal}
+@font-face{font-family:"LB Serif";src:url(fonts/LBSerif-BoldItalic.woff) format("woff");font-weight:700;font-style:italic}
+@font-face{font-family:"LB Grotesk";src:url(fonts/LBGrotesk-Light.woff) format("woff");font-weight:300;font-style:normal}
+@font-face{font-family:"LB Grotesk";src:url(fonts/LBGrotesk-Regular.woff) format("woff");font-weight:400;font-style:normal}
+@font-face{font-family:"LB Grotesk";src:url(fonts/LBGrotesk-Italic.woff) format("woff");font-weight:400;font-style:italic}
+@font-face{font-family:"LB Grotesk";src:url(fonts/LBGrotesk-SemiBold.woff) format("woff");font-weight:600 700;font-style:normal}
+/* Eigene Zeichen ✎ ✔ ☐ (fehlen in beiden Schriften), gilt nur für diese drei Zeichen */
+@font-face{font-family:"LB Zeichen";src:url(fonts/LehrbuchZeichen.woff) format("woff");font-weight:100 900;font-style:normal;unicode-range:U+270E,U+2714,U+2610}
+
+
+/* --------------------------------------------------------------------------
+   2  Grundtext und Linien
+   -------------------------------------------------------------------------- */
+body{
+  font-family:"LB Zeichen","LB Serif","Liberation Serif","Times New Roman",serif;
+  font-size:11pt;line-height:1.4;
+  font-kerning:normal;font-variant-ligatures:common-ligatures;
+  /* Haarlinien wie im Arbeitsheft: hell, fein, auf dem Kopierer noch sichtbar */
+  --linie:#8c8c8c;--linie-dicke:.17;
+  --karo:#a0a0a0;--karo-dicke:.15;
+  --zeile:#8c8c8c;--zeile-dicke:.16;
+}
+/* Alles, was zur Gliederung gehört, in der Grotesk */
+.kopf,.titel,.kap,.h3,h4,.ak,.tn,.uebt,.allt,.matt,.szt,.foot,.lnr,.lkopf,.cl,.mini,
+.t th,.plan th,.kw-ht,.kw-e b,.zo b,.sr>b,.bsch-l b,.bsch-p,.kk-v,.formel::before,.block::before{
+  font-family:"LB Zeichen","LB Grotesk","Fira Sans","Liberation Sans",Arial,sans-serif;
+}
+p{margin:0 0 2.2mm}
+li{margin-bottom:.8mm}
+b,strong{font-weight:700}
+small{font-size:8.8pt}
+mark{background:#e8e8e8}                 /* Fundament #ddd wäre dunkler als #e0e0e0 */
+blockquote{border-left:.5pt solid #000;padding-left:3.5mm}
+.frac span:first-child{border-bottom-width:.6pt}
+.cols{column-gap:7mm;column-rule:.4pt solid #b4b4b4}
+.zwei>div+div{border-left:.4pt solid #b4b4b4}
+
+
+/* --------------------------------------------------------------------------
+   3  Kopfzeile (Name/Klasse/Datum) und Titel
+   -------------------------------------------------------------------------- */
+.kopf{
+  background:none;padding:0 0 1.3mm;margin-bottom:6mm;
+  border-bottom:.4pt solid #000;
+  font-size:8.5pt;letter-spacing:.3pt;font-variant-caps:small-caps;
+}
+.blattkopf .kopf{margin-bottom:6mm}
+/* Titel: kräftige Linie mit feiner Begleitlinie darunter (Buchsatz) */
+.titel{position:relative;border-bottom:1.5pt solid #000;padding-bottom:2.2mm;margin-bottom:6.5mm;align-items:flex-end}
+.titel::after{content:"";position:absolute;left:0;right:0;bottom:-1.4mm;border-bottom:.4pt solid #000}
+.titel h1{font-size:24pt;font-weight:600;line-height:1.1;letter-spacing:-.2pt}
+.tsub{font-size:8.5pt;font-weight:400;letter-spacing:2.2pt;margin-bottom:1.6mm}
+
+
+/* --------------------------------------------------------------------------
+   4  Kapitel und Zwischentitel
+   Hohe, leichte Kapitelziffer (kein Kreis), feine Linie unter dem Kapitel
+   -------------------------------------------------------------------------- */
+.kap{
+  font-size:15pt;font-weight:600;line-height:1.15;
+  align-items:baseline;gap:3.5mm;
+  border-bottom:.5pt solid #000;padding-bottom:1.6mm;margin:0 0 3.5mm;
+}
+.kn{
+  display:inline-block;width:auto;height:auto;min-width:7mm;border-radius:0;background:none;color:#000;
+  font-size:30pt;font-weight:300;line-height:.8;letter-spacing:-.5pt;
+  padding-right:3.5mm;border-right:.5pt solid #000;
+}
+.kn[hidden]{display:none}
+.pc>.kap:not(:first-child){margin-top:6.5mm}
+.h3{font-size:11.5pt;font-weight:600;border-bottom:0;margin:4.5mm 0 1.6mm;letter-spacing:.1pt}
+h4{font-size:10.5pt;font-weight:600;margin:2.5mm 0 1mm}
+
+
+/* --------------------------------------------------------------------------
+   5  Infotext (Fließtext): ohne Linie, lesefreundlich
+   -------------------------------------------------------------------------- */
+.info{border-left:0;padding-left:0;font-size:11pt;line-height:1.45;margin:0 0 3mm}
+.info ul,.info ol{padding-left:5mm}
+/* Satzbreite: Fließtext höchstens ca. 95 Zeichen je Zeile (A4), rechts bleibt
+   Rand wie im Buch; in Spalten, Tabellen und A5 gilt die volle Breite */
+.info>p,.info>ul,.info>ol,.alltag>p,.alltag>ul,.alltag>ol{max-width:150mm}
+body.a5 :is(.info,.alltag)>:is(p,ul,ol){max-width:none}
+
+
+/* --------------------------------------------------------------------------
+   6  Etiketten der Kästen: Grotesk, gesperrte Versalien, Titel in Kapitälchen
+   -------------------------------------------------------------------------- */
+.uebt,.allt,.matt{
+  font-size:8.5pt;font-weight:600;letter-spacing:1.3pt;line-height:1.3;
+  font-variant-caps:small-caps;
+}
+
+
+/* --------------------------------------------------------------------------
+   7  Merke / Überblick (Lernstoff): kräftige linke Linie, leichte Graufläche
+   -------------------------------------------------------------------------- */
+.ueb{
+  border:0;border-left:3pt solid #000;border-radius:0;background:#f0f0f0;
+  padding:2.6mm 4.5mm 1.2mm 4.5mm;margin:3.5mm 0 4.5mm;
+}
+.uebt{position:static;background:none;padding:0;margin:0 0 1.8mm}
+.uebt span{font-family:"LB Serif","Liberation Serif",serif;font-variant-caps:normal;letter-spacing:0;font-weight:400;font-size:9.5pt}
+.ueb .t{background:transparent}
+
+
+/* --------------------------------------------------------------------------
+   8  Formel (Lernstoff): wie Merke, kompakt, mit Etikett
+   -------------------------------------------------------------------------- */
+.formelz{margin:1mm 0 3.5mm}
+.formel{
+  border:0;border-left:3pt solid #000;background:#f0f0f0;
+  padding:1.8mm 6mm 2.4mm 4.5mm;margin:0;font-weight:400;font-size:12pt;line-height:1.5;
+}
+.formel::before{
+  content:"Formel";display:block;margin-bottom:1mm;
+  font-size:8.5pt;font-weight:600;letter-spacing:1.3pt;font-variant-caps:small-caps;line-height:1.3;
+}
+.formel .frac{margin:0 1.2mm}
+
+
+/* --------------------------------------------------------------------------
+   9  Alltagsbezug / Beispiel / eigener Kasten: nur Linie oben und unten
+   -------------------------------------------------------------------------- */
+.alltag{
+  background:none;border:0;border-radius:0;
+  border-top:.6pt solid #000;border-bottom:.6pt solid #000;
+  padding:1.8mm 0 1mm;margin:1mm 0 4mm;font-size:10.5pt;line-height:1.4;
+}
+.allt{margin-bottom:1mm}
+
+
+/* --------------------------------------------------------------------------
+   10  Material: feine Umrandung, Quellenzeile kursiv (<small> im Material)
+   -------------------------------------------------------------------------- */
+.mat{border:.5pt solid #000;background:#fff;padding:2.4mm 3.5mm 1.4mm;margin-bottom:4mm;font-size:10.3pt}
+.matt{margin-bottom:1.6mm}
+.mat small{display:block;font-style:italic;font-size:8.8pt;margin-top:1mm}
+
+
+/* --------------------------------------------------------------------------
+   11  Hinweis: feine linke Linie, Etikett als Vorspann, Text kursiv
+   -------------------------------------------------------------------------- */
+.block{
+  border:0;border-left:1pt solid #000;background:none;
+  padding:.4mm 0 .4mm 3.5mm;margin:0 0 3.5mm;font-size:10.3pt;font-style:italic;
+}
+.block::before{
+  content:"Hinweis";font-style:normal;font-weight:600;font-size:8.5pt;letter-spacing:1.3pt;
+  font-variant-caps:small-caps;margin-right:2.2mm;
+}
+.block b{font-style:italic}
+
+
+/* --------------------------------------------------------------------------
+   12  Dein Auftrag (Szenario): doppelte Linie, Etikett im Kasten
+   -------------------------------------------------------------------------- */
+.szenario{border:2.2pt double #000;border-radius:0;background:none;padding:2.4mm 4mm 1.2mm;margin:2mm 0 4mm}
+.szt{position:static;display:block;background:none;color:#000;border-radius:0;padding:0;margin:0 0 1.4mm;
+  font-size:8.5pt;font-weight:600;letter-spacing:1.3pt;font-variant-caps:small-caps}
+
+
+/* --------------------------------------------------------------------------
+   13  Tabellen im Buchsatz: nur waagerechte Linien
+   oben und unten kräftig, unter dem Kopf fein, Zeilen mit Haarlinie
+   (die Haarlinie ist zugleich die letzte Schreibzeile in Antwortzellen)
+   BwR-Schemata (.kalk) bleiben wie im Fundament.
+   -------------------------------------------------------------------------- */
+.t:not(.kalk) th,.t:not(.kalk) td{border:0;border-bottom:.45pt solid #8c8c8c;background:none;padding:1.1mm 2mm}
+.t:not(.kalk) th{border-bottom:.6pt solid #000;font-size:9pt;font-weight:600;letter-spacing:.2pt;vertical-align:bottom}
+.t:not(.kalk) tr:first-child>*{border-top:1.2pt solid #000}
+.t:not(.kalk) tr:last-child>*{border-bottom:1.2pt solid #000}
+.t:not(.kalk) :is(th,td):first-child{padding-left:1mm}
+.steckbrief .t td:first-child,.steck td:first-child{background:none;font-weight:700}
+.steck td{border:0;border-bottom:.45pt solid #8c8c8c}.steck tr:first-child td{border-top:1.2pt solid #000}.steck tr:last-child td{border-bottom:1.2pt solid #000}
+/* BwR-Bausteine (Buchungssatz, T-Konto, Bilanz, Schema) unverändert in ihrer Grundschrift */
+.bs,.tkonten,.tk,.bilz,.kalk{font-family:Arial,Helvetica,"Liberation Sans",sans-serif}
+
+
+/* --------------------------------------------------------------------------
+   14  Aufgaben: Etikett mit Linie, Nummer hängend in der Grotesk
+   -------------------------------------------------------------------------- */
+.ak{font-size:11.5pt;font-weight:600;letter-spacing:.2pt;border-bottom:.6pt solid #000;padding-bottom:.8mm;margin:3mm 0 2.4mm}
+.task{padding-left:8mm}
+.tn{display:inline-block;min-width:0;width:8mm;margin-left:-8mm;font-weight:600;font-size:10.5pt}
+.task .atyp,.task .atyp-t{margin-top:1.4mm}
+/* Lücken im Text: feine Schreiblinie */
+.a{border-bottom-width:.6pt}
+td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
+/* Lösungszeilen unter Aufgaben ohne Platz */
+.lt{margin:.6mm 0 1.2mm}
+
+
+/* --------------------------------------------------------------------------
+   15  Aufgabentypen
+   -------------------------------------------------------------------------- */
+.typhw{font-size:9.5pt}
+.kb{border-width:.6pt}
+/* Wortspeicher und Silben: fein gerahmt, eckig */
+.ws{border:.5pt solid #000;border-radius:0;padding:1.6mm 3.5mm;gap:1.2mm 6mm}
+/* Zuordnen: Buchstaben/Nummern in der Grotesk, feine Trennlinie */
+.zo b,.sr>b,.bsch-l b{font-weight:600}
+.zo>.zo-r{border-left:.5pt solid #000}
+/* Sortieren: Spalten sonst ohne Halt, deshalb feine senkrechte Haarlinien nur hier */
+.so td+td,.so th+th{border-left:.45pt solid #b4b4b4!important}
+/* Richtig/falsch: Kreuzspalten mittig */
+.rf th.rf-w{text-align:center}
+/* Kreuzworträtsel: Gitterziffern und Überschriften in der Grotesk */
+.atyp svg[font-family]{font-family:"LB Grotesk","Fira Sans","Liberation Sans",Arial,sans-serif}
+.kw-ht{font-size:8.5pt;font-weight:600;letter-spacing:1.3pt;font-variant-caps:small-caps;border-bottom:.5pt solid #000}
+.kw-e b{font-weight:600;font-size:9pt}
+.kw-lw b{font-family:"LB Grotesk","Fira Sans",sans-serif;font-weight:600}
+/* Lernkarten: Schnittlinie bleibt gestrichelt */
+.kk-v{font-weight:600}
+/* Bild beschriften: Nummernpunkte */
+.bsch-p{font-weight:600}
+
+
+/* --------------------------------------------------------------------------
+   16  Code
+   -------------------------------------------------------------------------- */
+.code{border:.5pt solid #000;background:#f4f4f4}
+
+
+/* --------------------------------------------------------------------------
+   17  Fußzeile
+   -------------------------------------------------------------------------- */
+.foot{border-top:.4pt solid #000;font-size:7.5pt;letter-spacing:.3pt;padding-top:1.2mm}
+
+
+/* --------------------------------------------------------------------------
+   18  Hefte: Lösungsblätter, Prüfkasten, Arbeitsplan, Legende
+   -------------------------------------------------------------------------- */
+.lnr{border:.6pt solid #000;border-radius:0;padding:0 2.8mm;font-size:26pt;font-weight:300;line-height:1.2}
+.lkopf{font-size:14pt;font-weight:600;border-bottom:.6pt solid #000;padding-bottom:1mm;margin-bottom:1.4mm}
+.lhinw{font-size:9.5pt}
+.check{border:1pt dashed #000;border-radius:0;font-size:10.3pt}
+.cl{background:none;color:#000;border:.6pt solid #000;border-radius:0;padding:.1mm 1.8mm;font-weight:600}
+.plan th,.plan td{border:0;border-bottom:.45pt solid #8c8c8c}
+.plan th{background:none;color:#000;font-weight:600;font-size:9pt;border-top:1.2pt solid #000;border-bottom:.6pt solid #000}
+.plan tr:last-child td{border-bottom:1.2pt solid #000}
+/* Legende zeigt die Kastenformen dieses Skins */
+.mini{font-weight:600;letter-spacing:1pt;font-variant-caps:small-caps}
+.mi{border-left:0}
+.ma{background:none;border-left:0;border-top:.6pt solid #000;border-bottom:.6pt solid #000}
+.mu{border:0;border-left:3pt solid #000;border-radius:0;background:#f0f0f0}
+.mk{border-bottom:.6pt solid #000}
+.mc{border:1pt dashed #000}
+
+
+/* --------------------------------------------------------------------------
+   19  A5 (body.a5): gleiche Gestaltung, kleinere Grade (Fließtext ≥ 9 pt)
+   -------------------------------------------------------------------------- */
+body.a5{font-size:9.8pt}
+body.a5 .kopf{font-size:7.5pt;padding:0 0 1mm;margin-bottom:4mm}
+body.a5 .titel{padding-bottom:1.6mm;margin-bottom:5mm}
+body.a5 .titel::after{bottom:-1.1mm}
+body.a5 .titel h1{font-size:16.5pt}
+body.a5 .tsub{font-size:7.5pt;letter-spacing:1.6pt;margin-bottom:1mm}
+body.a5 .kap{font-size:12pt;gap:2.5mm;padding-bottom:1.2mm;margin-bottom:2.5mm}
+body.a5 .kn{font-size:21pt;padding-right:2.5mm;min-width:5mm}
+body.a5 .pc>.kap:not(:first-child){margin-top:5mm}
+body.a5 .h3{font-size:10.3pt;margin:3mm 0 1.2mm}
+body.a5 .info{font-size:9.8pt}
+body.a5 .alltag,body.a5 .mat,body.a5 .block{font-size:9.4pt}
+body.a5 .uebt,body.a5 .allt,body.a5 .matt,body.a5 .szt,body.a5 .formel::before,body.a5 .block::before,body.a5 .kw-ht{font-size:7.6pt;letter-spacing:1pt}
+body.a5 .ueb{padding:2mm 3.5mm .8mm 3.5mm;margin:3mm 0 3.5mm}
+body.a5 .formel{font-size:10.5pt;padding:1.4mm 4.5mm 1.8mm 3.5mm}
+body.a5 .ak{font-size:10.3pt;margin:2.4mm 0 2mm}
+body.a5 .task{padding-left:7mm}
+body.a5 .tn{width:7mm;margin-left:-7mm;font-size:9.6pt}
+body.a5 .t:not(.kalk) th{font-size:8.3pt}
+body.a5 .foot{font-size:6.8pt}
+body.a5 .lnr{font-size:18pt}
+body.a5 .lkopf{font-size:12pt}

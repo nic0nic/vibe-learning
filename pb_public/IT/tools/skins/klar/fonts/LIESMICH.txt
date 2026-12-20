@@ -1,0 +1,11 @@
+Schriften im Skin „Klar“ (alle unter der SIL Open Font License 1.1)
+
+KlarSans-*.woff   Fira Sans (Mozilla / Carrois / bBox Type), Schnitte Light, Light Italic, Regular, Italic, SemiBold, SemiBold Italic,
+                  verkleinert auf Latein + Deutsch + übliche Zeichen
+KlarMono-*.woff   Fira Code (The Fira Code Project Authors), Schnitte Regular und SemiBold, ebenso verkleinert,
+                  ohne Programmier-Ligaturen; für die Lösung (blau) und für Code
+
+Weil die Schriften verkleinert (also verändert) sind, tragen sie nach der OFL nicht mehr die
+Namen „Fira Sans“/„Fira Code“, sondern „Klar Sans“ und „Klar Mono“.
+Lizenztexte: OFL-FiraSans.txt, OFL-FiraCode.txt
+Erzeugt mit ../werkzeug/schriften.py
