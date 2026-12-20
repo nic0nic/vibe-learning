@@ -1173,7 +1173,7 @@
     const melden = o.vorschau ? `parent.postMessage(Object.assign({blatt:'fertig'},r),'*');(${vorschau})();` : '';
     const zoom = o.zoom && o.zoom !== 1 ? `@media screen{body{zoom:${o.zoom}}}` : '';
     return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titel)}</title>` +
-      `<style>${CSS}${TYP_CSS}${istA5(doc) ? A5_CSS + TYP_A5_CSS : ''}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}"><div id="quelle">${quelle}</div>` +
+      `<style>${CSS}${TYP_CSS}${istA5(doc) ? A5_CSS + TYP_A5_CSS : ''}${o.vorschau ? VORSCHAU_CSS : ''}${zoom}</style></head><body class="${modus === 's' ? 's' : 'l'}${istA5(doc) ? ' a5' : ''}"><div id="quelle">${quelle}</div>` +
       `<script>window.addEventListener('load',function(){var r=${skript};${melden}});<\/script></body></html>`;
   }
 
