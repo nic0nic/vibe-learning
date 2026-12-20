@@ -214,15 +214,13 @@
   const LISTE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   const PLATZ = /^\s*\[\[(linien|karo)\s+(\d+(?:[.,]\d+)?)\]\]\s*$/i;
 
-  let KAROBREITE = 180;                                     // mm, wird je Blattformat gesetzt
+  /* Schreibplatz: Die Linien zeichnet erst das Skript im Blatt (flaechen in umbrechen), wenn Breite und Inhalt feststehen.
+     Sie sind ein SVG-Pfad in mm (kein CSS-Verlauf), damit sie im PDF an genau der richtigen Stelle stehen. */
   function platz(art, n, inhalt) {
     n = parseFloat(String(n).replace(',', '.'));
-    if (art.toLowerCase() === 'linien') return `<div class="ab" style="height:${n * 7.5}mm;--h:${n * 7.5}mm"><div class="at">${inhalt || ''}</div></div>`;
-    const W = KAROBREITE, H = Math.round(n) * 5;
-    let d = '';
-    for (let y = 0; y <= H; y += 5) d += `M0 ${y}H${W}`;
-    for (let x = 0; x <= W; x += 5) d += `M${x} 0V${H}`;
-    return `<div class="karo" style="height:${H}mm;--h:${H}mm"><svg class="grid" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:${W}mm;height:${H}mm"><path d="${d}" stroke="#8a8a8a" stroke-width="0.18" fill="none"/></svg><div class="at">${inhalt || ''}</div></div>`;
+    if (art.toLowerCase() === 'linien') return `<div class="ab" data-n="${n}" style="height:${n * 7.5}mm;--h:${n * 7.5}mm"><div class="at">${inhalt || ''}</div></div>`;
+    const H = Math.max(1, Math.round(n)) * 5;
+    return `<div class="karo" data-n="${H / 5}" style="height:${H}mm;--h:${H}mm"><div class="at">${inhalt || ''}</div></div>`;
   }
 
   function block(md) {
@@ -341,7 +339,6 @@
   function rendern(doc, modus) {
     const ctx = {modus, kap: 0, lsg: {}, kapTitel: {}};
     const meta = doc.meta || {}, a5 = istA5(doc), ohneNr = (meta.nummern || '').toLowerCase() === 'nein';
-    KAROBREITE = a5 ? 130 : 180;
     const kaps = [];
     let k = 0;
     doc.bloecke.forEach(b => { if (b.typ === 'kap') kaps.push([++k, b.titel]); });
@@ -408,7 +405,57 @@
 
   /* ---------- läuft im Blatt: Tabellenzeilen mit Schreiblinien + Seitenumbruch (aus paginate.py) ---------- */
   function umbrechen(fuss) {
-    const mm = 3.7795;
+    let mm = 96 / 25.4;                                    // px je mm, wird auf der ersten Seite gemessen (Zoom in der Vorschau)
+    const r2 = x => Math.round(x * 100) / 100;
+    /* Schreiblinien als SVG in mm: Linien (7,5 mm, Linie 1,5 mm über dem Zeilenende), Kästchen (5 mm, ganze Kästchen
+       mit Rand ringsum), Schreibzeilen in Tabellenzellen (6 mm, die letzte Linie ist der Zellrand). In der Lösung
+       wächst die Fläche um ganze Zeilen, auf Lösungsblättern gibt es keine Linien. */
+    const LIN = {P: 7.5, O: 1.5, farbe: '#7a7a7a', dicke: 0.25}, KARO = {P: 5, farbe: '#9a9a9a', dicke: 0.18}, ZL = {P: 6, farbe: '#8a8a8a', dicke: 0.22};
+    const zeichne = (el, W, H, d, art) => {
+      const alt = el.querySelector(':scope > svg.lin'); if (alt) alt.remove();
+      el.insertAdjacentHTML('afterbegin', `<svg class="lin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(W)} ${r2(H)}" style="width:${r2(W)}mm;height:${r2(H)}mm" aria-hidden="true"><path d="${d}" fill="none" stroke="${art.farbe}" stroke-width="${art.dicke}"/></svg>`);
+    };
+    const breite = el => el.getBoundingClientRect().width / mm;
+    const loesung = !document.body.classList.contains('s');
+    const flaechen = root => {
+      if (root.closest('.lsheet')) return;
+      const els = [...(root.matches('.ab,.karo') ? [root] : []), ...root.querySelectorAll('.ab,.karo')];
+      els.forEach(e => {
+        if (e.dataset.fertig) return;
+        e.dataset.fertig = 1;
+        const karo = e.classList.contains('karo'), A = karo ? KARO : LIN;
+        let n = Math.max(1, karo ? Math.round(+e.dataset.n || 1) : +e.dataset.n || 1);
+        const at = e.querySelector(':scope > .at');
+        if (loesung && at && at.textContent.trim()) n = Math.max(n, Math.ceil(at.getBoundingClientRect().height / mm / A.P - 0.05));
+        const H = n * A.P;
+        e.style.setProperty('height', H + 'mm', 'important');
+        e.style.setProperty('min-height', '0', 'important');
+        let W = breite(e), d = '';
+        if (karo) {
+          W = Math.max(1, Math.floor(W / A.P + 0.02)) * A.P;
+          e.style.setProperty('width', W + 'mm', 'important');
+          for (let y = 0; y <= H + 0.01; y += A.P) d += `M0 ${r2(y)}H${r2(W)}`;
+          for (let x = 0; x <= W + 0.01; x += A.P) d += `M${r2(x)} 0V${r2(H)}`;
+        } else for (let y = A.P - A.O; y <= H + 0.01; y += A.P) d += `M0 ${r2(y)}H${r2(W)}`;
+        zeichne(e, W, H, d, A);
+      });
+      // Schreibzeilen in Tabellen: Zeilenhöhe = ganze 6-mm-Zeilen, gemessen am höchsten Inhalt der Tabellenzeile
+      root.querySelectorAll('tr').forEach(tr => {
+        const z = [...tr.querySelectorAll(':scope > td > .zl')]; if (!z.length || tr.dataset.fertig) return;
+        tr.dataset.fertig = 1;
+        z.forEach(e => { e.style.minHeight = '0'; });
+        const innen = td => { const cs = getComputedStyle(td); return td.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) / 2 - parseFloat(cs.borderBottomWidth) / 2; };
+        const h = Math.max(12 * mm, ...z.map(e => e.getBoundingClientRect().height), ...[...tr.children].map(td => td.querySelector(':scope > .zl') ? 0 : innen(td)));
+        const n = Math.max(2, Math.ceil(h / mm / ZL.P - 0.05)), H = n * ZL.P;
+        z.forEach(e => {
+          e.style.minHeight = H + 'mm';
+          const W = breite(e);
+          let d = '';
+          for (let k = 1; k < n; k++) d += `M0 ${r2(k * ZL.P)}H${r2(W)}`;
+          zeichne(e, W, H, d, ZL);
+        });
+      });
+    };
     // Schülerfassung: Lösungstexte durch gleich breite Platzhalter ersetzen, damit sie nicht aus dem PDF kopiert werden können
     if (document.body.classList.contains('s')) {
       document.querySelectorAll('.nur-lsg').forEach(e => e.remove());
@@ -432,6 +479,7 @@
       pc = document.createElement('div'); pc.className = 'pc'; p.appendChild(pc);
       if (sec.dataset.kopf) pc.insertAdjacentHTML('beforeend', sec.dataset.kopf);
       body.appendChild(p); pages.push(p);
+      if (pages.length === 1) { const r = document.createElement('div'); r.style.cssText = 'position:absolute;width:100mm;height:1px'; pc.appendChild(r); mm = r.getBoundingClientRect().width / 100 || mm; r.remove(); }
       return pc;
     };
     const over = () => pc.scrollHeight > pc.clientHeight + 1;
@@ -454,13 +502,9 @@
         const b = blocks[k];
         if (b.classList.contains('pb') && !leerSeite()) neu(sec);
         pc.appendChild(b);
-        b.querySelectorAll('tr').forEach(tr => {
-          const z = [...tr.querySelectorAll('.zl')]; if (!z.length) return;
-          let h = Math.max(...z.map(e => e.getBoundingClientRect().height)); h = Math.ceil(h / (6 * mm) - 0.05) * 6 * mm;
-          z.forEach(e => e.style.minHeight = h + 'px');
-        });
+        flaechen(b);
         if ((b.classList.contains('kap') || b.classList.contains('ak') || b.classList.contains('h3')) && k + 1 < blocks.length) {
-          const nx = blocks[k + 1]; pc.appendChild(nx);
+          const nx = blocks[k + 1]; pc.appendChild(nx); flaechen(nx);
           const bad = over(); nx.remove();
           if (bad && !nurKopf()) { b.remove(); neu(sec); pc.appendChild(b); }
           continue;
@@ -594,8 +638,8 @@ table{border-collapse:collapse}
 .bb{border:1pt solid #000;padding:2mm;font-size:9.5pt;line-height:1.9}.bb small{display:block;font-style:italic;line-height:1.3;margin:.5mm 0 1mm}
 /* Antworten */
 .a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
-.ab{position:relative;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(7.5mm - 1.4pt),#888 calc(7.5mm - 1.4pt),#888 calc(7.5mm - .7pt),transparent calc(7.5mm - .7pt),transparent 7.5mm);line-height:7.5mm;overflow:hidden}
-.karo{margin-top:1mm;background-color:#fff;background-image:linear-gradient(#bbb .5pt,transparent .5pt),linear-gradient(90deg,#bbb .5pt,transparent .5pt);background-size:5mm 5mm;line-height:5mm;padding-left:1mm;overflow:hidden}
+.ab{position:relative;margin-top:0;line-height:7.5mm}
+.karo{position:relative;margin-top:1.5mm;line-height:5mm;padding-left:1mm}
 .at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
 .s .a,.s .at{color:transparent}
 .s .a{min-width:14mm}
@@ -604,7 +648,7 @@ table{border-collapse:collapse}
 .lnr{position:absolute;top:7mm;right:12mm;font-size:30pt;font-weight:bold;border:3pt solid #000;padding:0 3mm;border-radius:2mm}
 .lkopf{font-size:15pt;font-weight:bold;border-bottom:2.5pt solid #000;margin-bottom:1mm;padding-right:30mm}
 .lhinw{font-size:9pt;font-style:italic;margin-bottom:4mm}
-.lsheet .ab,.lsheet .karo{height:auto!important;background:none;line-height:1.45;padding:0;margin:0}
+.lsheet .ab,.lsheet .karo{height:auto!important;width:auto!important;background:none;line-height:1.45;padding:0;margin:0}.lsheet .ab>.at{top:0}
 .lsheet .task{margin-bottom:3mm}
 .lsheet .ueb p{line-height:1.6}
 .titel h1{font-size:22pt}.kopf{margin-bottom:3mm}.legende div{margin:.6mm 0;font-size:9.5pt}.steck td{padding:.8mm 2mm}.plan td{padding:.6mm 2mm}
@@ -623,16 +667,17 @@ table{border-collapse:collapse}
 .block{border:2pt solid #000;padding:2mm 3mm;margin-bottom:2mm;font-size:10pt;background:#f0f0f0}
 .lt{margin:.5mm 0 1mm;line-height:1.4}
 .s .lt{display:none}
-.karo{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'%3E%3Cpath d='M0 0.5H50M0.5 0V50' stroke='%23999' stroke-width='1' fill='none'/%3E%3C/svg%3E");background-size:5mm 5mm;background-position:0 0;border-right:.6pt solid #999;border-bottom:.6pt solid #999}
 .task{margin-bottom:2.2mm}
-.karo{background:none!important;position:relative;border:none}.karo .grid{position:absolute;left:0;top:0}.karo .at{position:relative}
+svg.lin{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.ab>.at,.karo>.at,.zl>*{position:relative}
+.ab>.at{top:.6mm}.ab>.at *{margin-top:0!important;margin-bottom:0!important}.ab>.at :is(p,li,div){line-height:inherit}
+.task>:has(+.ab),.task>:has(+.karo),.info>:has(+.ab),.info>:has(+.karo){margin-bottom:0}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
 td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}
 .t td:has(.a){height:7mm}
-.zl{min-height:12mm;line-height:6mm;font-size:9pt;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(6mm - 1.2pt),#999 calc(6mm - 1.2pt),#999 calc(6mm - .6pt),transparent calc(6mm - .6pt),transparent 6mm)}.zl .a{line-height:6mm;font-size:9pt}
+.zl{position:relative;min-height:12mm;line-height:6mm;font-size:9pt}.zl .a{line-height:6mm;font-size:9pt;position:relative;top:.5mm}td:has(>.zl){padding-bottom:0}
 .ut3 td{height:auto}
 .zl small{display:block!important;line-height:6mm!important;margin:0!important;font-size:8.5pt}
-.lsheet .grid{display:none}
+.lsheet svg.lin{display:none}
 .fig:not(.fig80)>svg:not(.leg){width:84%!important}.fig80>svg{width:92%}.pc{height:calc(297mm - 26mm);overflow:hidden}.lsheet .pc{height:calc(297mm - 29mm)}
 .pc>.kap:not(:first-child){margin-top:5mm}.pc>.ak:first-child{margin-top:0}
 #quelle{width:182mm;margin:0 auto}
