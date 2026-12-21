@@ -435,7 +435,7 @@ const WZ = [
   {id: 'rechteck', name: 'Rechteck', taste: 'R', hilfe: 'Ziehen für ein Rechteck. Mit <kbd>Umschalt</kbd> ein Quadrat.'},
   {id: 'ellipse', name: 'Ellipse', taste: 'O', hilfe: 'Ziehen für eine Ellipse. Mit <kbd>Umschalt</kbd> ein Kreis.'},
   {id: 'auswahl', name: 'Rechteckige Auswahl', taste: 'S', hilfe: 'Rahmen ziehen: Nur dort wird gemalt. <kbd>Entf</kbd> leert, <kbd>Strg</kbd>+<kbd>C</kbd>/<kbd>V</kbd> kopiert als neue Ebene, mit „Verschieben“ wandert der Inhalt. Klick ohne Ziehen hebt die Auswahl auf.'},
-  {id: 'bewegen', name: 'Verschieben', taste: 'M', hilfe: 'Verschiebt den Inhalt der aktuellen Ebene, bei einer Auswahl nur den ausgewählten Teil. Pfeiltasten: 1 Pixel.'},
+  {id: 'bewegen', name: 'Verschieben', taste: 'M', hilfe: 'Verschiebt den Inhalt der aktuellen Ebene, bei einer Auswahl nur den ausgewählten Teil. Was über den Rand geschoben wird, bleibt erhalten und lässt sich zurückholen. Pfeiltasten: 1 Pixel.'},
   {id: 'hand', name: 'Ansicht verschieben', taste: 'H', hilfe: 'Zieht die Ansicht. Geht auch mit gedrückter <kbd>Leertaste</kbd> oder der mittleren Maustaste.'},
   {id: 'lupe', name: 'Lupe', taste: 'Z', hilfe: 'Klick: vergrößern, rechte Maustaste oder <kbd>Strg</kbd>+Klick: verkleinern. Mausrad zoomt immer.'}
 ];
@@ -468,9 +468,38 @@ const vonHex = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()) || /^#?([0-9
   return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16), 255]; };
 
 function leinwand(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function neueEbene(name, w = doc.w, h = doc.h) {
-  return {id: ++nid, name, sichtbar: true, deckkraft: 1, img: new ImageData(w, h), cv: leinwand(w, h)};
+function neueEbene(name, w = doc.w, h = doc.h) {   // ox, oy: Lage der Ebene im Bild (Inhalt darf über den Rand hinausragen)
+  return {id: ++nid, name, sichtbar: true, deckkraft: 1, img: new ImageData(w, h), cv: leinwand(w, h), ox: 0, oy: 0};
 }
+function ebeneKopie(a, name, leer) {   // gleiche Einstellungen, mit oder ohne Inhalt
+  const e = neueEbene(name); e.sichtbar = a.sichtbar; e.deckkraft = a.deckkraft;
+  if (!leer) { e.img = new ImageData(new Uint8ClampedArray(a.img.data), a.img.width, a.img.height); e.ox = a.ox; e.oy = a.oy; }
+  auffrischen(e); return e;
+}
+const RAND = MAX;   // so weit darf Inhalt außerhalb des Bildes liegen und bleibt trotzdem gespeichert
+const idx = (e, x, y) => ((y - e.oy) * e.img.width + x - e.ox) * 4;   // Bildpunkt → Index in den Pixeln der Ebene
+function umbauen(e, x0, y0, w, h) {   // Ebene auf ein anderes Rechteck (in Bildkoordinaten) bringen, Inhalt bleibt an seiner Stelle
+  const a = e.img, aw = a.width;
+  if (x0 === e.ox && y0 === e.oy && w === aw && h === a.height) return false;
+  const n = new ImageData(w, h);
+  const xa = Math.max(x0, e.ox), xb = Math.min(x0 + w, e.ox + aw), ya = Math.max(y0, e.oy), yb = Math.min(y0 + h, e.oy + a.height);
+  if (xb > xa) for (let y = ya; y < yb; y++) n.data.set(a.data.subarray(((y - e.oy) * aw + xa - e.ox) * 4, ((y - e.oy) * aw + xb - e.ox) * 4), ((y - y0) * w + xa - x0) * 4);
+  e.img = n; e.ox = x0; e.oy = y0; return true;
+}
+function normieren(e) {   // Ebene deckt das ganze Bild ab, außerhalb nur so weit, wie dort Inhalt liegt
+  const {width: w, height: h} = e.img;
+  if (!e.ox && !e.oy && w === doc.w && h === doc.h) return;
+  const d = new Uint32Array(e.img.data.buffer);
+  let x0 = 0, y0 = 0, x1 = doc.w, y1 = doc.h;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[y * w + x] >>> 24) {
+    const bx = x + e.ox, by = y + e.oy;
+    if (bx < x0) x0 = bx; if (bx >= x1) x1 = bx + 1; if (by < y0) y0 = by; if (by >= y1) y1 = by + 1;
+  }
+  x0 = Math.max(x0, -RAND); y0 = Math.max(y0, -RAND); x1 = Math.min(x1, doc.w + RAND); y1 = Math.min(y1, doc.h + RAND);
+  if (umbauen(e, x0, y0, x1 - x0, y1 - y0)) auffrischen(e);
+}
+const ragtRaus = e => e.ox < 0 || e.oy < 0 || e.ox + e.img.width > doc.w || e.oy + e.img.height > doc.h;
+function ebeneMalen(g, e, f, x = 0, y = 0) { g.drawImage(e.cv, x + e.ox * f, y + e.oy * f, e.img.width * f, e.img.height * f); }
 let verZaehler = 0;
 function auffrischen(e) {   // nach jeder Änderung an den Pixeln einer Ebene
   e.cv.width = e.img.width; e.cv.height = e.img.height; e.cv.getContext('2d').putImageData(e.img, 0, 0);
@@ -500,15 +529,17 @@ function sicherung(e) {   // unverändert → dasselbe Array wie im letzten Abbi
 function abbild() {
   return {w: doc.w, h: doc.h, frame: doc.frame, fps: doc.fps, sel: sel && {...sel},
     frames: doc.frames.map(f => ({id: f.id, aktiv: f.aktiv,
-      ebenen: f.ebenen.map(e => ({id: e.id, name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, daten: sicherung(e)}))}))};
+      ebenen: f.ebenen.map(e => ({id: e.id, name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, daten: sicherung(e),
+        ox: e.ox, oy: e.oy, ew: e.img.width, eh: e.img.height}))}))};
 }
 function zurueck(a) {
   const alt = new Map(); for (const f of doc.frames) for (const e of f.ebenen) alt.set(e.id, e);
   doc = machDoc(a.w, a.h, a.frames.map(f => ({id: f.id, aktiv: f.aktiv, ebenen: f.ebenen.map(s => {
     let e = alt.get(s.id);
-    if (e && !e.dirty && e.sicherung === s.daten && e.img.width === a.w && e.img.height === a.h) {   // Pixel gleich: Ebene behalten
-      e.name = s.name; e.sichtbar = s.sichtbar; e.deckkraft = s.deckkraft; return e; }
-    e = {id: s.id, name: s.name, sichtbar: s.sichtbar, deckkraft: s.deckkraft, img: new ImageData(new Uint8ClampedArray(s.daten), a.w, a.h), cv: leinwand(a.w, a.h)};
+    if (e && !e.dirty && e.sicherung === s.daten && e.img.width === s.ew && e.img.height === s.eh) {   // Pixel gleich: Ebene behalten
+      e.name = s.name; e.sichtbar = s.sichtbar; e.deckkraft = s.deckkraft; e.ox = s.ox; e.oy = s.oy; e.neu = true; return e; }
+    e = {id: s.id, name: s.name, sichtbar: s.sichtbar, deckkraft: s.deckkraft, img: new ImageData(new Uint8ClampedArray(s.daten), s.ew, s.eh),
+      cv: leinwand(s.ew, s.eh), ox: s.ox, oy: s.oy};
     auffrischen(e); e.sicherung = s.daten; e.dirty = false; return e; })})), a.frame, a.fps);
   sel = a.sel;
 }
@@ -532,16 +563,16 @@ function fertig(groesseVorher) {          // nach jeder Änderung an Ebenen oder
 
 /* ---------- Pixel setzen ---------- */
 const inSel = (x, y) => !sel || (x >= sel.x && y >= sel.y && x < sel.x + sel.w && y < sel.y + sel.h);
-function px(d, x, y, c) {
+function px(e, x, y, c) {   // gemalt wird nur innerhalb des Bildes
   if (x < 0 || y < 0 || x >= doc.w || y >= doc.h || !inSel(x, y)) return;
-  const i = (y * doc.w + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+  const d = e.img.data, i = idx(e, x, y); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
 }
-function pxSym(d, x, y, c, sym) {
-  px(d, x, y, c); if (!sym) return;
+function pxSym(e, x, y, c, sym) {
+  px(e, x, y, c); if (!sym) return;
   const mx = doc.w - 1 - x, my = doc.h - 1 - y;
-  if (opt.spX) px(d, mx, y, c);
-  if (opt.spY) px(d, x, my, c);
-  if (opt.spX && opt.spY) px(d, mx, my, c);
+  if (opt.spX) px(e, mx, y, c);
+  if (opt.spY) px(e, x, my, c);
+  if (opt.spX && opt.spY) px(e, mx, my, c);
 }
 function pinsel() {                     // Pixel des Pinsels relativ zur Mitte
   const s = opt.groesse, o = Math.floor((s - 1) / 2), r = s / 2, liste = [];
@@ -551,7 +582,7 @@ function pinsel() {                     // Pixel des Pinsels relativ zur Mitte
   }
   return liste;
 }
-function stempel(d, x, y, c, sym) { for (const [dx, dy] of pinsel()) pxSym(d, x + dx, y + dy, c, sym); }
+function stempel(e, x, y, c, sym) { for (const [dx, dy] of pinsel()) pxSym(e, x + dx, y + dy, c, sym); }
 function linienPunkte(x0, y0, x1, y1) {   // Bresenham
   const p = [], dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
   let err = dx + dy;
@@ -575,29 +606,29 @@ function ellipsePunkte(x0, y0, x1, y1, voll) {
   }
   return p;
 }
-function fuellen(d, x, y, c) {
-  const W = doc.w, H = doc.h, i0 = (y * W + x) * 4, ziel = [d[i0], d[i0 + 1], d[i0 + 2], d[i0 + 3]];
+function fuellen(e, x, y, c) {
+  const d = e.img.data, W = doc.w, H = doc.h, i0 = idx(e, x, y), ziel = [d[i0], d[i0 + 1], d[i0 + 2], d[i0 + 3]];
   const gleich = i => d[i + 3] === 0 && ziel[3] === 0 || d[i] === ziel[0] && d[i + 1] === ziel[1] && d[i + 2] === ziel[2] && d[i + 3] === ziel[3];
   if (gleich(i0) && c[0] === ziel[0] && c[1] === ziel[1] && c[2] === ziel[2] && c[3] === ziel[3]) return;
-  if (opt.fuellArt === 'alle') { for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (gleich((yy * W + xx) * 4)) px(d, xx, yy, c); return; }
+  if (opt.fuellArt === 'alle') { for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (gleich(idx(e, xx, yy))) px(e, xx, yy, c); return; }
   const besucht = new Uint8Array(W * H), stapel = [x, y];
   while (stapel.length) {
     const yy = stapel.pop(), xx = stapel.pop(), k = yy * W + xx;
-    if (xx < 0 || yy < 0 || xx >= W || yy >= H || besucht[k] || !inSel(xx, yy) || !gleich(k * 4)) continue;
-    besucht[k] = 1; px(d, xx, yy, c);
+    if (xx < 0 || yy < 0 || xx >= W || yy >= H || besucht[k] || !inSel(xx, yy) || !gleich(idx(e, xx, yy))) continue;
+    besucht[k] = 1; px(e, xx, yy, c);
     stapel.push(xx + 1, yy, xx - 1, yy, xx, yy + 1, xx, yy - 1);
   }
 }
 function farbeBei(x, y) {
   if (x < 0 || y < 0 || x >= doc.w || y >= doc.h) return null;
-  if (opt.pipArt === 'ebene') { const d = aktiv().img.data, i = (y * doc.w + x) * 4; return d[i + 3] ? [d[i], d[i + 1], d[i + 2], 255] : null; }
+  if (opt.pipArt === 'ebene') { const d = aktiv().img.data, i = idx(aktiv(), x, y); return d[i + 3] ? [d[i], d[i + 1], d[i + 2], 255] : null; }
   const d = zusammen().getContext('2d').getImageData(x, y, 1, 1).data;
   return d[3] ? [d[0], d[1], d[2], 255] : null;
 }
 function zusammen(faktor = 1, ebenen = doc.ebenen) {   // alle sichtbaren Ebenen in eine Leinwand
   const c = leinwand(doc.w * faktor, doc.h * faktor), g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
-  for (const e of ebenen) if (e.sichtbar && e.deckkraft > 0) { g.globalAlpha = e.deckkraft; g.drawImage(e.cv, 0, 0, c.width, c.height); }
+  for (const e of ebenen) if (e.sichtbar && e.deckkraft > 0) { g.globalAlpha = e.deckkraft; ebeneMalen(g, e, faktor); }
   return c;
 }
 
@@ -633,10 +664,16 @@ function zeichnenJetzt() {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(karoBild(doc.w, doc.h, Z, 8 * dpr), 0, 0, bw, bh);
   const zeigen = spiel !== null ? doc.frames[spiel % doc.frames.length].ebenen : doc.ebenen;
-  for (const e of zeigen) if (e.sichtbar && e.deckkraft > 0) { ctx.globalAlpha = e.deckkraft; ctx.drawImage(e.cv, 0, 0, bw, bh); }
+  if (spiel === null && zeigen.some(ragtRaus)) {   // Teile außerhalb des Bildes blass, damit man sie wiederfindet
+    ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5); ctx.rect(0, 0, bw, bh); ctx.clip('evenodd');
+    for (const e of zeigen) if (e.sichtbar && e.deckkraft > 0 && ragtRaus(e)) { ctx.globalAlpha = e.deckkraft * .3; ebeneMalen(ctx, e, Z); }
+    ctx.restore();
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, bw, bh); ctx.clip();
+  for (const e of zeigen) if (e.sichtbar && e.deckkraft > 0) { ctx.globalAlpha = e.deckkraft; ebeneMalen(ctx, e, Z); }
   if (spiel === null && opt.zwiebel && doc.frame > 0) {   // Zwiebelhaut: vorheriger Frame blass darüber
     ctx.globalAlpha = .3; ctx.drawImage(zusammen(1, doc.frames[doc.frame - 1].ebenen), 0, 0, bw, bh); }
-  ctx.globalAlpha = 1;
+  ctx.restore(); ctx.globalAlpha = 1;
   // Raster
   if (view.raster && Z >= 6 * dpr) {
     ctx.fillStyle = 'rgba(128,128,128,.35)';
@@ -680,7 +717,7 @@ function zeichnenJetzt() {
   if (vs.width !== vw || vs.height !== vh) { vs.width = vw; vs.height = vh; }
   const vg = vs.getContext('2d'); vg.imageSmoothingEnabled = false;
   vg.drawImage(karoBild(doc.w, doc.h, fakt, 6), 0, 0, vw, vh);
-  for (const e of zeigen) if (e.sichtbar && e.deckkraft > 0) { vg.globalAlpha = e.deckkraft; vg.drawImage(e.cv, 0, 0, vw, vh); }
+  for (const e of zeigen) if (e.sichtbar && e.deckkraft > 0) { vg.globalAlpha = e.deckkraft; ebeneMalen(vg, e, fakt); }
   vg.globalAlpha = 1; $('#vsInfo').textContent = fakt > 1 ? fakt + ' ×' : '';
   let frameNeu = false;
   for (const e of doc.ebenen) if (e.neu) { e.neu = false; frameNeu = true; const t = miniaturen.get(e.id); if (t) miniatur(t, e); }
@@ -742,12 +779,12 @@ cv.addEventListener('pointerdown', ev => {
   if (wz === 'auswahl') { zug = {art: 'auswahl', a: p, sel: null}; return; }
   merken();
   const d = e.img.data, farbe = rechts ? bg : fg;
-  if (wz === 'fuellen') { if (p.x >= 0 && p.y >= 0 && p.x < doc.w && p.y < doc.h) fuellen(d, p.x, p.y, farbe); auffrischen(e); fertig(); return; }
+  if (wz === 'fuellen') { if (p.x >= 0 && p.y >= 0 && p.x < doc.w && p.y < doc.h) fuellen(e, p.x, p.y, farbe); auffrischen(e); fertig(); return; }
   if (wz === 'bewegen') { zug = bewegenStart(p); return; }
   zug = {art: wz, a: p, farbe: wz === 'radierer' ? [0, 0, 0, 0] : farbe, basis: new Uint8ClampedArray(d), letzt: p};
   if (wz === 'stift' || wz === 'radierer') {
-    if (ev.shiftKey && letzterPunkt) for (const [x, y] of linienPunkte(letzterPunkt.x, letzterPunkt.y, p.x, p.y)) stempel(d, x, y, zug.farbe, true);
-    else stempel(d, p.x, p.y, zug.farbe, true);
+    if (ev.shiftKey && letzterPunkt) for (const [x, y] of linienPunkte(letzterPunkt.x, letzterPunkt.y, p.x, p.y)) stempel(e, x, y, zug.farbe, true);
+    else stempel(e, p.x, p.y, zug.farbe, true);
     letzterPunkt = p;
   } else formZeichnen(p, ev.shiftKey);
   auffrischen(e); zeichnen();
@@ -758,7 +795,7 @@ cv.addEventListener('pointermove', ev => {
   $('#stPos').textContent = p.x >= 0 && p.y >= 0 && p.x < doc.w && p.y < doc.h ? 'x ' + p.x + ', y ' + p.y : '–';
   if (!zug) { if (!maus || maus.x !== p.x || maus.y !== p.y) { maus = p; zeichnen(); } return; }
   maus = p;
-  const e = aktiv(), d = e.img.data;
+  const e = aktiv();
   switch (zug.art) {
     case 'pan': view.x = zug.vx + ev.clientX - zug.sx; view.y = zug.vy + ev.clientY - zug.sy; view.eingepasst = false; zeichnen(); return;
     case 'pipette': pipette(p, zug.rechts); return;
@@ -769,7 +806,7 @@ cv.addEventListener('pointermove', ev => {
     case 'bewegen': bewegenZu(p); return;
     case 'stift': case 'radierer':
       if (p.x === zug.letzt.x && p.y === zug.letzt.y) return;
-      for (const [x, y] of linienPunkte(zug.letzt.x, zug.letzt.y, p.x, p.y)) stempel(d, x, y, zug.farbe, true);
+      for (const [x, y] of linienPunkte(zug.letzt.x, zug.letzt.y, p.x, p.y)) stempel(e, x, y, zug.farbe, true);
       zug.letzt = p; letzterPunkt = p; break;
     default: formZeichnen(p, ev.shiftKey);
   }
@@ -783,6 +820,7 @@ function ende() {
     sel = z.sel && z.sel.w * z.sel.h > 1 ? z.sel : null;   // Klick ohne Ziehen hebt die Auswahl auf
     return zeichnen();
   }
+  if (z.art === 'bewegen') normieren(aktiv());   // was aus dem Bild geschoben wurde, bleibt in der Ebene
   if (z.art === 'bewegen' && sel) {   // Auswahl auf das Bild beschneiden
     const x0 = Math.max(0, sel.x), y0 = Math.max(0, sel.y), x1 = Math.min(doc.w, sel.x + sel.w), y1 = Math.min(doc.h, sel.y + sel.h);
     sel = x1 > x0 && y1 > y0 ? {x: x0, y: y0, w: x1 - x0, h: y1 - y0} : null;
@@ -807,10 +845,10 @@ function formZeichnen(p, shift) {
   else if (zug.art === 'rechteck') punkte = rechteckPunkte(a.x, a.y, q.x, q.y, opt.gefuellt);
   else punkte = ellipsePunkte(a.x, a.y, q.x, q.y, opt.gefuellt);
   const einzeln = opt.groesse === 1 || (opt.gefuellt && zug.art !== 'linie');
-  for (const [x, y] of punkte) einzeln ? px(d, x, y, zug.farbe) : stempel(d, x, y, zug.farbe, false);
+  for (const [x, y] of punkte) einzeln ? px(e, x, y, zug.farbe) : stempel(e, x, y, zug.farbe, false);
   if (opt.gefuellt && zug.art !== 'linie' && opt.groesse > 1) {   // Rand zusätzlich mit Pinselgröße
     const rand = zug.art === 'rechteck' ? rechteckPunkte(a.x, a.y, q.x, q.y, false) : ellipsePunkte(a.x, a.y, q.x, q.y, false);
-    for (const [x, y] of rand) stempel(d, x, y, zug.farbe, false);
+    for (const [x, y] of rand) stempel(e, x, y, zug.farbe, false);
   }
 }
 function pipette(p, rechts) {
@@ -818,11 +856,13 @@ function pipette(p, rechts) {
   if (rechts) bg = c; else fg = c; farbenZeigen();
 }
 function bewegenStart(p) {
-  const e = aktiv(), W = doc.w, basis = new Uint8ClampedArray(e.img.data);
-  const reg = sel ? {...sel} : {x: 0, y: 0, w: doc.w, h: doc.h};
+  const e = aktiv();
+  if (!sel) return {art: 'bewegen', a: p, ganz: true, ox: e.ox, oy: e.oy, dx: 0, dy: 0};   // ganze Ebene: nur ihre Lage ändert sich
+  if (umbauen(e, -RAND, -RAND, doc.w + 2 * RAND, doc.h + 2 * RAND)) auffrischen(e);   // Platz, um den Teil aus dem Bild zu schieben
+  const basis = new Uint8ClampedArray(e.img.data), reg = {...sel};
   const teil = new Uint8ClampedArray(reg.w * reg.h * 4), rest = new Uint8ClampedArray(basis);
   for (let y = 0; y < reg.h; y++) for (let x = 0; x < reg.w; x++) {
-    const i = ((reg.y + y) * W + reg.x + x) * 4, j = (y * reg.w + x) * 4;
+    const i = idx(e, reg.x + x, reg.y + y), j = (y * reg.w + x) * 4;
     for (let k = 0; k < 4; k++) { teil[j + k] = basis[i + k]; rest[i + k] = 0; }
   }
   return {art: 'bewegen', a: p, reg, teil, rest, dx: 0, dy: 0};
@@ -833,10 +873,12 @@ function bewegenZu(p) {
   zug.dx = dx; zug.dy = dy; verschiebeTeil(zug, dx, dy);
 }
 function verschiebeTeil(z, dx, dy) {
-  const e = aktiv(), d = e.img.data, W = doc.w, H = doc.h, r = z.reg;
+  const e = aktiv();
+  if (z.ganz) { e.ox = z.ox + dx; e.oy = z.oy + dy; e.neu = true; zeichnen(); return; }
+  const d = e.img.data, W = e.img.width, H = e.img.height, r = z.reg;
   d.set(z.rest);
   for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
-    const tx = r.x + x + dx, ty = r.y + y + dy; if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+    const tx = r.x + x + dx - e.ox, ty = r.y + y + dy - e.oy; if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
     const j = (y * r.w + x) * 4; if (!z.teil[j + 3]) continue;
     d.set(z.teil.subarray(j, j + 4), (ty * W + tx) * 4);
   }
@@ -929,7 +971,8 @@ setGroesse(opt.groesse);
 const miniaturen = new Map();
 function miniatur(c, e) {
   const g = c.getContext('2d'), f = Math.min(36 / doc.w, 36 / doc.h), w = doc.w * f, h = doc.h * f;
-  g.clearRect(0, 0, 36, 36); g.imageSmoothingEnabled = false; g.drawImage(e.cv, (36 - w) / 2, (36 - h) / 2, w, h);
+  g.clearRect(0, 0, 36, 36); g.imageSmoothingEnabled = false;
+  g.save(); g.beginPath(); g.rect((36 - w) / 2, (36 - h) / 2, w, h); g.clip(); ebeneMalen(g, e, f, (36 - w) / 2, (36 - h) / 2); g.restore();
 }
 const AUGE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 let ziehIndex = -1;
@@ -1003,7 +1046,7 @@ function frameMiniatur(c, f) {
   g.drawImage(zusammen(1, f.ebenen), (c.width - w) / 2, (c.height - h) / 2, w, h);
 }
 const frameKachel = new Map();   // Frame-id → li, damit nur Geändertes neu gezeichnet wird
-const frameSchluessel = f => doc.w + 'x' + doc.h + '|' + f.ebenen.map(e => e.id + ':' + e.ver + ':' + e.sichtbar + ':' + e.deckkraft).join(',');
+const frameSchluessel = f => doc.w + 'x' + doc.h + '|' + f.ebenen.map(e => e.id + ':' + e.ver + ':' + e.ox + ':' + e.oy + ':' + e.sichtbar + ':' + e.deckkraft).join(',');
 function frameListe() {
   const ol = $('#frames'), noch = new Set(doc.frames.map(f => f.id));
   for (const [id, li] of frameKachel) if (!noch.has(id)) { li.remove(); frameKachel.delete(id); }
@@ -1053,8 +1096,7 @@ function frameVerschieben(von, nach) {
   anhalten(); merken(); const [f] = doc.frames.splice(von, 1); doc.frames.splice(nach, 0, f); doc.frame = nach; fertig();
 }
 function frameKopie(f, leer) {   // gleiche Ebenen, mit oder ohne Inhalt
-  return neuerFrame(f.ebenen.map(a => { const e = neueEbene(a.name); e.sichtbar = a.sichtbar; e.deckkraft = a.deckkraft;
-    if (!leer) e.img.data.set(a.img.data); auffrischen(e); return e; }), f.aktiv);
+  return neuerFrame(f.ebenen.map(a => ebeneKopie(a, a.name, leer)), f.aktiv);
 }
 function frameEinfuegen(leer) {
   anhalten(); merken(); doc.frames.splice(doc.frame + 1, 0, frameKopie(doc.frames[doc.frame], leer)); doc.frame++; fertig();
@@ -1169,7 +1211,7 @@ async function gifDialog() {
 }
 
 /* ---------- Bild-Operationen ---------- */
-function proEbene(fn) { for (const f of doc.frames) for (const e of f.ebenen) { e.img = fn(e.img); auffrischen(e); } }   // alle Frames
+function proEbene(fn) { for (const f of doc.frames) for (const e of f.ebenen) { fn(e); auffrischen(e); } }   // alle Frames
 function transformiert(img, w, h, quelle) {   // quelle(x, y) → [sx, sy] im alten Bild
   const n = new ImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -1180,22 +1222,36 @@ function transformiert(img, w, h, quelle) {   // quelle(x, y) → [sx, sy] im al
 }
 function spiegeln(img, horizontal) { const w = img.width, h = img.height; return transformiert(img, w, h, (x, y) => horizontal ? [w - 1 - x, y] : [x, h - 1 - y]); }
 function drehen(img, rechts) { const w = img.width, h = img.height; return transformiert(img, h, w, (x, y) => rechts ? [y, h - 1 - x] : [w - 1 - y, x]); }
+function ebeneSpiegeln(e, horizontal) {   // an der Bildmitte, auch was außerhalb liegt
+  if (horizontal) e.ox = doc.w - e.ox - e.img.width; else e.oy = doc.h - e.oy - e.img.height;
+  e.img = spiegeln(e.img, horizontal);
+}
+function ebeneDrehen(e, rechts) {         // um das Bild; danach doc.w und doc.h tauschen
+  const {width: w, height: h} = e.img, ox = e.ox, oy = e.oy;
+  if (rechts) { e.ox = doc.h - oy - h; e.oy = ox; } else { e.ox = oy; e.oy = doc.w - ox - w; }
+  e.img = drehen(e.img, rechts);
+}
 function leinwandAendern(w, h, ax, ay) {     // ax, ay: 0 links/oben, 0.5 Mitte, 1 rechts/unten
   const ox = Math.round((w - doc.w) * ax), oy = Math.round((h - doc.h) * ay);
-  proEbene(img => transformiert(img, w, h, (x, y) => [x - ox, y - oy]));
   doc.w = w; doc.h = h; sel = null;
+  proEbene(e => { e.ox += ox; e.oy += oy; normieren(e); });   // abgeschnittene Teile bleiben in der Ebene
 }
 function skalieren(w, h) {
-  const W = doc.w, H = doc.h;
-  proEbene(img => transformiert(img, w, h, (x, y) => [Math.floor((x + .5) * W / w), Math.floor((y + .5) * H / h)]));
+  const W = doc.w, H = doc.h, sx = w / W, sy = h / H;
   doc.w = w; doc.h = h; sel = null;
+  proEbene(e => {
+    const nx = Math.round(e.ox * sx), ny = Math.round(e.oy * sy);
+    const nw = Math.max(1, Math.round((e.ox + e.img.width) * sx) - nx), nh = Math.max(1, Math.round((e.oy + e.img.height) * sy) - ny);
+    e.img = transformiert(e.img, nw, nh, (x, y) => [Math.floor((nx + x + .5) / sx) - e.ox, Math.floor((ny + y + .5) / sy) - e.oy]);
+    e.ox = nx; e.oy = ny; normieren(e);
+  });
 }
 
 /* ---------- Kopieren, Einfügen ---------- */
 function bereich() { return sel ? {...sel} : {x: 0, y: 0, w: doc.w, h: doc.h}; }
 function kopieren() {
-  const r = bereich(), d = aktiv().img.data, n = new ImageData(r.w, r.h);
-  for (let y = 0; y < r.h; y++) n.data.set(d.subarray(((r.y + y) * doc.w + r.x) * 4, ((r.y + y) * doc.w + r.x + r.w) * 4), y * r.w * 4);
+  const r = bereich(), e = aktiv(), d = e.img.data, n = new ImageData(r.w, r.h);
+  for (let y = 0; y < r.h; y++) n.data.set(d.subarray(idx(e, r.x, r.y + y), idx(e, r.x + r.w, r.y + y)), y * r.w * 4);
   clip = {...r, img: n};
   try {   // auch in die Zwischenablage des Systems (geht nur über https/localhost)
     const c = leinwand(r.w, r.h); c.getContext('2d').putImageData(n, 0, 0);
@@ -1204,9 +1260,10 @@ function kopieren() {
   meldung('Kopiert: ' + r.w + ' × ' + r.h + ' Pixel');
 }
 function leeren() {
-  merken(); const r = bereich(), d = aktiv().img.data;
-  for (let y = r.y; y < r.y + r.h; y++) d.fill(0, (y * doc.w + r.x) * 4, (y * doc.w + r.x + r.w) * 4);
-  auffrischen(aktiv()); fertig();
+  merken(); const r = bereich(), e = aktiv(), d = e.img.data;
+  if (!sel) d.fill(0);   // ohne Auswahl: die ganze Ebene, auch was außerhalb liegt
+  else for (let y = r.y; y < r.y + r.h; y++) d.fill(0, idx(e, r.x, y), idx(e, r.x + r.w, y));
+  auffrischen(e); normieren(e); fertig();
 }
 function einfuegen(img, x, y, name) {
   merken();
@@ -1292,7 +1349,8 @@ function projektDaten() {
   return {format: 'pixel/2', name: $('#docName').value, breite: doc.w, hoehe: doc.h, fps: doc.fps, frame: doc.frame,
     farben: [hex(fg), hex(bg)],
     frames: doc.frames.map(f => ({aktiv: f.aktiv,
-      ebenen: f.ebenen.map(e => ({name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, png: e.cv.toDataURL('image/png')}))}))};
+      ebenen: f.ebenen.map(e => ({name: e.name, sichtbar: e.sichtbar, deckkraft: e.deckkraft, png: e.cv.toDataURL('image/png'),
+        ...(ragtRaus(e) ? {x: e.ox, y: e.oy} : {})}))}))};   // x, y: Ebene ragt über das Bild hinaus, PNG in voller Größe
 }
 async function projektLaden(p, ohneUndo) {
   const liste = p && p.format === 'pixel/2' && Array.isArray(p.frames) ? p.frames
@@ -1304,8 +1362,11 @@ async function projektLaden(p, ohneUndo) {
     const ebenen = [];
     for (const s of f.ebenen.slice(0, 30)) {
       const e = {id: ++nid, name: String(s.name || 'Ebene').slice(0, 40), sichtbar: s.sichtbar !== false,
-        deckkraft: Math.max(0, Math.min(1, +s.deckkraft || (s.deckkraft === 0 ? 0 : 1))), cv: leinwand(w, h)};
-      e.img = /^data:image\//.test(s.png || '') ? pixelVon(await bildLaden(s.png), w, h, false) : new ImageData(w, h);
+        deckkraft: Math.max(0, Math.min(1, +s.deckkraft || (s.deckkraft === 0 ? 0 : 1))), cv: leinwand(w, h), ox: 0, oy: 0};
+      const versatz = Number.isInteger(s.x) && Number.isInteger(s.y), bild = /^data:image\//.test(s.png || '') ? await bildLaden(s.png) : null;
+      if (bild && versatz && bild.naturalWidth <= w + 2 * RAND && bild.naturalHeight <= h + 2 * RAND) {
+        e.img = pixelVon(bild, bild.naturalWidth, bild.naturalHeight, false); e.ox = s.x; e.oy = s.y; }
+      else e.img = bild ? pixelVon(bild, w, h, false) : new ImageData(w, h);
       auffrischen(e); ebenen.push(e);
     }
     frames.push(neuerFrame(ebenen, Math.min(ebenen.length - 1, Math.max(0, f.aktiv | 0))));
@@ -1314,6 +1375,7 @@ async function projektLaden(p, ohneUndo) {
   if (!ohneUndo && doc) merken();
   const g = doc ? doc.w + 'x' + doc.h : '';
   doc = machDoc(w, h, frames, p.frame, p.fps); sel = null;
+  for (const f of frames) for (const e of f.ebenen) normieren(e);
   if (p.name) $('#docName').value = p.name;
   if (Array.isArray(p.farben)) { fg = vonHex(p.farben[0] || '') || fg; bg = vonHex(p.farben[1] || '') || bg; farbenZeigen(); }
   fertig(g || 'neu');
@@ -1424,15 +1486,15 @@ const BEFEHLE = {
   kopieren,
   einfuegen: () => clip ? einfuegen(clip.img, clip.x, clip.y) : meldung('Erst etwas kopieren – Bilder aus anderen Programmen mit Strg+V einfügen.', true),
   leeren,
-  fuellenFg: () => { merken(); const r = bereich(), d = aktiv().img.data;
-    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) px(d, x, y, fg); auffrischen(aktiv()); fertig(); },
+  fuellenFg: () => { merken(); const r = bereich();
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) px(aktiv(), x, y, fg); auffrischen(aktiv()); fertig(); },
   alles: () => { sel = {x: 0, y: 0, w: doc.w, h: doc.h}; zeichnen(); },
   nichts: () => { sel = null; zeichnen(); },
   groesse: groesseDialog,
-  bildSpiegelnH: () => { merken(); proEbene(i => spiegeln(i, true)); sel = null; fertig(); },
-  bildSpiegelnV: () => { merken(); proEbene(i => spiegeln(i, false)); sel = null; fertig(); },
-  bildDrehenR: () => { merken(); const g = doc.w + 'x' + doc.h; proEbene(i => drehen(i, true)); [doc.w, doc.h] = [doc.h, doc.w]; sel = null; fertig(g); },
-  bildDrehenL: () => { merken(); const g = doc.w + 'x' + doc.h; proEbene(i => drehen(i, false)); [doc.w, doc.h] = [doc.h, doc.w]; sel = null; fertig(g); },
+  bildSpiegelnH: () => { merken(); proEbene(e => ebeneSpiegeln(e, true)); sel = null; fertig(); },
+  bildSpiegelnV: () => { merken(); proEbene(e => ebeneSpiegeln(e, false)); sel = null; fertig(); },
+  bildDrehenR: () => { merken(); const g = doc.w + 'x' + doc.h; proEbene(e => ebeneDrehen(e, true)); [doc.w, doc.h] = [doc.h, doc.w]; sel = null; fertig(g); },
+  bildDrehenL: () => { merken(); const g = doc.w + 'x' + doc.h; proEbene(e => ebeneDrehen(e, false)); [doc.w, doc.h] = [doc.h, doc.w]; sel = null; fertig(g); },
   reduzieren: () => {
     if (doc.ebenen.length < 2) return; merken();
     const e = neueEbene(doc.ebenen[0].name); e.img = zusammen().getContext('2d').getImageData(0, 0, doc.w, doc.h);
@@ -1441,8 +1503,7 @@ const BEFEHLE = {
   ebNeu: () => { merken(); if (!neueEbeneEinfuegen(nameFrei('Ebene ' + (++ebZaehler)))) undo.pop(); fertig(); },
   ebKopie: () => {
     if (doc.ebenen.length >= 30) return meldung('Höchstens 30 Ebenen.', true);
-    merken(); const a = aktiv(), e = neueEbene(nameFrei(a.name + ' Kopie'));
-    e.img.data.set(a.img.data); e.deckkraft = a.deckkraft; e.sichtbar = a.sichtbar; auffrischen(e);
+    merken(); const a = aktiv(), e = ebeneKopie(a, nameFrei(a.name + ' Kopie'));
     doc.ebenen.splice(doc.aktiv + 1, 0, e); doc.aktiv++; fertig();
   },
   ebHoch: () => ebeneVerschieben(doc.aktiv, doc.aktiv + 1),
@@ -1450,18 +1511,20 @@ const BEFEHLE = {
   ebVereinen: () => {
     if (doc.aktiv === 0) return meldung('Unter dieser Ebene liegt keine mehr.', true);
     merken(); const oben = aktiv(), unten = doc.ebenen[doc.aktiv - 1];
-    const c = leinwand(doc.w, doc.h), g = c.getContext('2d');
-    g.globalAlpha = unten.sichtbar ? unten.deckkraft : 0; g.drawImage(unten.cv, 0, 0);
-    g.globalAlpha = oben.sichtbar ? oben.deckkraft : 0; g.drawImage(oben.cv, 0, 0);
-    unten.img = g.getImageData(0, 0, doc.w, doc.h); unten.deckkraft = 1; unten.sichtbar = true; auffrischen(unten);
+    const x0 = Math.min(oben.ox, unten.ox), y0 = Math.min(oben.oy, unten.oy);   // beide samt allem, was außerhalb liegt
+    const c = leinwand(Math.max(oben.ox + oben.img.width, unten.ox + unten.img.width) - x0, Math.max(oben.oy + oben.img.height, unten.oy + unten.img.height) - y0), g = c.getContext('2d');
+    g.globalAlpha = unten.sichtbar ? unten.deckkraft : 0; g.drawImage(unten.cv, unten.ox - x0, unten.oy - y0);
+    g.globalAlpha = oben.sichtbar ? oben.deckkraft : 0; g.drawImage(oben.cv, oben.ox - x0, oben.oy - y0);
+    unten.img = g.getImageData(0, 0, c.width, c.height); unten.ox = x0; unten.oy = y0; unten.deckkraft = 1; unten.sichtbar = true;
+    auffrischen(unten); normieren(unten);
     doc.ebenen.splice(doc.aktiv, 1); doc.aktiv--; fertig();
   },
   ebLoeschen: () => {
     if (doc.ebenen.length < 2) return meldung('Die letzte Ebene kann nicht gelöscht werden.', true);
     merken(); doc.ebenen.splice(doc.aktiv, 1); doc.aktiv = Math.max(0, doc.aktiv - 1); fertig();
   },
-  ebSpiegelnH: () => { merken(); const e = aktiv(); e.img = spiegeln(e.img, true); auffrischen(e); fertig(); },
-  ebSpiegelnV: () => { merken(); const e = aktiv(); e.img = spiegeln(e.img, false); auffrischen(e); fertig(); },
+  ebSpiegelnH: () => { merken(); const e = aktiv(); ebeneSpiegeln(e, true); auffrischen(e); fertig(); },
+  ebSpiegelnV: () => { merken(); const e = aktiv(); ebeneSpiegeln(e, false); auffrischen(e); fertig(); },
   raster: () => { view.raster = !view.raster; zeichnen(); },
   zoomPlus: () => zoomen(1), zoomMinus: () => zoomen(-1), einpassen,
   tasten: tastenDialog
@@ -1505,7 +1568,7 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ') { e.preventDefault(); if (!leertaste) { leertaste = true; buehne.classList.add('ziehen'); zeichnen(); } return; }
   if (e.key.startsWith('Arrow') && wz === 'bewegen') {
     e.preventDefault(); const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-    merken(); const z = bewegenStart({x: 0, y: 0}); verschiebeTeil(z, dx * (e.shiftKey ? 8 : 1), dy * (e.shiftKey ? 8 : 1));
+    merken(); const z = bewegenStart({x: 0, y: 0}); verschiebeTeil(z, dx * (e.shiftKey ? 8 : 1), dy * (e.shiftKey ? 8 : 1)); normieren(aktiv());
     if (sel) { const x0 = Math.max(0, sel.x), y0 = Math.max(0, sel.y), x1 = Math.min(doc.w, sel.x + sel.w), y1 = Math.min(doc.h, sel.y + sel.h); sel = x1 > x0 && y1 > y0 ? {x: x0, y: y0, w: x1 - x0, h: y1 - y0} : null; }
     fertig(); return;
   }
