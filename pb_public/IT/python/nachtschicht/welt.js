@@ -15,9 +15,6 @@
             boo direkt nach rest wirkt doppelt. Dazu die BONI, jeder einmal je Schicht.
   Maschen   azubi  geht nah ran; nach stomp hält er Abstand, nach sweep kommt er wieder nah
             runde  dreht seine Runde: nah, links hinten, nah, rechts hinten (alle RUNDE s); nach stomp flieht er kurz
-            kinder steht auf seinem Feld (place). Erwischt ihn das Kind auf dem Dreirad (child), kostet das 30 Nerven (nie halbiert),
-                   er verschwindet und taucht gegenüber wieder auf: place = 10 - place. Bausteine (brick) bleiben liegen;
-                   wer hineintritt, verliert ein Herz und liegt. Er saugt von jedem Feld aus.
             mensch wird mit Tasten gesteuert (versteckter Testmodus), W.tick({x, y, saugen})
   SKRIPT[masche] ist dasselbe Verhalten als lesbares Python für die Schüler. Wer wunsch(), schlag() oder tick() ändert, pflegt es mit.
   W.p.regel sagt, welcher Zweig von „Wohin er geht“ gerade gilt (boden, ausholen, angst, pause, platz), für die Markierung im Skript.
@@ -30,7 +27,8 @@
     W.fuehler.<name>()         Werte für das Programm (player_distance …)
     W.ende                     null oder {wer: 'weg' | 'morgen' | 'tot' | 'eingesaugt' | 'abbruch', gut, punkte, roh, boni: [id], …}
     W.buch                     Schichtbuch: [{uhr, zeile, befehl, text, punkte}]
-  Ereignisse: ansage, schlag, treffer, puff, auftauchen, steine, schreck, sagt, punkte, bonus, sturz, heult, schlaf, ende
+  Die Kinder-Stockwerke (dort programmiert man das Kind) stehen in kind.js.
+  Ereignisse: ansage, schlag, treffer, schreck, sagt, punkte, bonus, sturz, heult, schlaf, ende
 
   Längen in Bildpunkten der Bühne; SCHRITTWEITE Punkte = 1 „Schritt“. Die Höhe ist perspektivisch gestaucht (SCHRAEG).
 */
@@ -44,7 +42,7 @@
   // Dauer in s: ansage (er ahnt etwas), danach nachklang; kraft = Kosten
   const ZUG = {
     stomp: {ansage: 0.9, nach: 0.5, kraft: 14}, sweep: {ansage: 0.9, nach: 0.5, kraft: 14}, throw: {ansage: 1.0, nach: 0.4, kraft: 10},
-    boo: {ansage: 0.5, nach: 0.7, kraft: 10}, child: {ansage: 0.9, nach: 0.5, kraft: 12}, brick: {ansage: 0, nach: 0.5, kraft: 6}, say: {ansage: 0, nach: 0.8, kraft: 3}, rest: {ansage: 0, nach: 2.2, kraft: 0}
+    boo: {ansage: 0.5, nach: 0.7, kraft: 10}, say: {ansage: 0, nach: 0.8, kraft: 3}, rest: {ansage: 0, nach: 2.2, kraft: 0}
   };
   const BONI = {
     fast: {name: 'Fast umgebracht', text: 'Feierabend mit genau 1 Herz', punkte: 500},
@@ -55,12 +53,10 @@
     loch: {name: 'Auf dem letzten Loch', text: `Geist entkommt mit höchstens ${SCHWACH} Kraft`, punkte: 250},
     ueber: {name: 'Überstunden', text: 'bis 6 Uhr durchspuken', punkte: 300},
     stolper: {name: 'Stolperfalle', text: 'Er fällt über einen Koffer, der daneben ging', punkte: 250},
-    alles: {name: 'Das volle Programm', text: 'stomp(), sweep() und throw() treffen', punkte: 300},
-    kette: {name: 'Kettenreaktion', text: 'Er taucht auf und steht gleich in Bausteinen', punkte: 300},
-    wo: {name: 'Wo bin ich?', text: '8-mal verschwunden', punkte: 250}
+    alles: {name: 'Das volle Programm', text: 'stomp(), sweep() und throw() treffen', punkte: 300}
   };
 
-  const FELDZUG = ['throw', 'child', 'brick'];          // Züge mit einem Feld 1–9
+  const FELDZUG = ['throw'];             // Züge mit einem Feld 1–9
   const abstand = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / SCHRAEG);
   const klemme = (v, a, b) => Math.max(a, Math.min(b, v));
   function feldNr(p) {
@@ -80,12 +76,10 @@
       this.melde = o.beiEreignis || (() => {});
       this.t = 0; this.ende = null; this.endeT = 0; this.punkte = 0; this.boni = [];
       this.aktion = null; this.schlaeft = false; this.buch = []; this.koffer = [];
-      this.vorher = null; this.kette = {typ: null, n: 0}; this.gesagt = new Set(); this.getroffen = {stomp: 0, sweep: 0, throw: 0, child: 0, brick: 0};
-      this.steine = []; this.verschwunden = 0; this.aufgetaucht = -9;
+      this.vorher = null; this.kette = {typ: null, n: 0}; this.gesagt = new Set(); this.getroffen = {stomp: 0, sweep: 0, throw: 0};
       this.g = {x: MITTE.x, y: MITTE.y, leben: LEBEN, gesaugt: false};
       // unten: null oder {art: 'liegt' | 'heult' | 'starr', t: Restzeit}
       this.p = {x: TUER.x, y: TUER.y, vx: 0, vy: 0, herzen: HERZEN, nerven: NERVEN, unten: null, saugt: false, blick: -Math.PI / 2, weg: 0, lust: 'nah', flieht: 0};
-      if (this.art === 'kinder') { this.p.platz = 3; Object.assign(this.p, mitte(3)); this.p.blick = Math.PI / 2; }
       const W = this;
       this.fuehler = {
         player_distance: () => W.schritte(),
@@ -124,7 +118,6 @@
         }
         this.g.leben -= kraft; this.aktion = a;
         if (typ === 'say') { this.melde('sagt', a); this.spruch(a); }
-        else if (typ === 'brick') this.baue(a);
         else this.melde('ansage', a);
       });
     }
@@ -143,25 +136,6 @@
       this.gesagt.add(a.wert);
       const pkt = this.zaehle(20 * this.abnutzung('say')); this.nerv(5); this.notiz('Das sitzt.', pkt); this.melde('gekraenkt');
     }
-    baue(a) {                                         // Bausteine fallen auf ein Feld und bleiben dort liegen
-      const q = Object.assign(mitte(a.wert), {feld: a.wert, t: this.t}); q.scharf = this.p.unten && this.p.unten.art === 'weg' || abstand(this.p, q) >= 40;
-      this.steine = this.steine.filter(x => x.feld !== a.wert).concat(q);
-      this.melde('steine', q);
-      this.notiz(q.scharf ? `Bausteine liegen auf Feld ${a.wert}.` : `Bausteine auf Feld ${a.wert}. Er sieht sie fallen und bleibt stehen. Liegen bleiben sie trotzdem.`);
-    }
-    autsch(typ, text) {                               // gemeinsamer Teil eines Treffers; → true, wenn er tot ist
-      const p = this.p; p.herzen--; this.getroffen[typ]++;
-      const pkt = this.zaehle(100 * this.abnutzung(typ));
-      this.notiz(`${text} Noch ${p.herzen} ${p.herzen === 1 ? 'Herz' : 'Herzen'}.`, pkt);
-      this.melde('treffer', {typ, herzen: p.herzen, x: p.x, y: p.y});
-      if (p.herzen <= 0) { this.beende('tot'); return true; }
-      if (this.vorher === 'say' && typ !== 'brick') this.bonus('ansage');
-      const g = this.getroffen;
-      if (g.stomp + g.sweep + g.throw + g.child + g.brick === 3) this.bonus('koerper');
-      if (g.stomp && g.sweep && g.throw) this.bonus('alles');
-      this.nerv(8);
-      return false;
-    }
     trifft(a) {
       const d = abstand(this.p, this.g);
       if (a.typ === 'stomp') return d < NAH;
@@ -179,19 +153,6 @@
         if (!p.unten && n >= 20) p.unten = {art: 'starr', t: still ? 1.6 : 0.8, dauer: 1.6};
         this.melde('schreck', {stark: still, x: p.x, y: p.y});
         if (still) this.bonus('emo');
-        return;
-      }
-      if (a.typ === 'child') {                        // trifft auch, wenn er liegt oder weint, nur nicht, wenn er weg ist
-        const drin = !(p.unten && p.unten.art === 'weg') && feldNr(p) === a.wert;
-        this.melde('schlag', {typ: 'child', wert: a.wert, treffer: drin});
-        if (!drin) return this.notiz(p.unten ? 'Daneben. Er ist gerade nicht da.' : `Daneben, er steht auf Feld ${feldNr(p)}.`);
-        const n = this.nerv(30), pkt = this.zaehle(n * 2);
-        if (p.nerven <= 0) p.nerven = 50;                // weint nur kurz, dann PUFF
-        p.unten = {art: 'weg', t: 0.9, dauer: 0.9}; p.vx = p.vy = 0; p.flieht = ANGST; this.verschwunden++;
-        this.notiz(`Das Kind erwischt ihn! ${Math.round(n)} Nerven, dann PUFF.`, pkt);
-        this.melde('schreck', {stark: true, x: p.x, y: p.y}); this.melde('puff', {x: p.x, y: p.y});
-        if (this.vorher === 'say') this.bonus('ansage');
-        if (this.verschwunden === 8) this.bonus('wo');
         return;
       }
       const drin = this.trifft(a) && !this.amBoden;
@@ -232,12 +193,6 @@
       const p = this.p, g = this.g;
       p.regel = p.unten ? (p.unten.art === 'starr' ? 'ausholen' : 'boden') : this.holtAus ? 'ausholen' : p.flieht ? 'angst' : this.offen ? 'pause' : 'platz';
       if (p.unten || this.holtAus) return {x: 0, y: 0, saugen: false};
-      if (this.art === 'kinder') {                     // bleibt auf seinem Feld; der Schlauch reicht überallhin
-        if (p.flieht) return {x: 0, y: 0, saugen: false};
-        if (this.offen) return {x: 0, y: 0, saugen: true};
-        const z = mitte(p.platz), zx = z.x - p.x, zy = z.y - p.y, l = Math.hypot(zx, zy);
-        return {x: l > 3 ? zx / l : 0, y: l > 3 ? zy / l : 0, saugen: false};
-      }
       let nah = p.lust === 'nah', seite = p.x >= g.x ? 1 : -1;
       if (this.art === 'runde') { const ph = Math.floor(this.t / RUNDE) % 4; nah = ph % 2 === 0; if (!p.flieht) seite = ph === 1 ? -1 : 1; }
       if (this.offen) nah = true;
@@ -263,7 +218,6 @@
       p.flieht = Math.max(0, p.flieht - dt);
       if (p.unten && (p.unten.t -= dt) <= 0) {
         if (p.unten.art === 'heult') p.nerven = 50;
-        if (p.unten.art === 'weg') { p.platz = 10 - p.platz; Object.assign(p, mitte(p.platz)); this.aufgetaucht = this.t; this.melde('auftauchen', {x: p.x, y: p.y}); }
         p.unten = null;
       }
       const e = this.art === 'mensch' ? this.steuer(eingabe) : this.wunsch(), l = Math.hypot(e.x, e.y); if (l > 1) { e.x /= l; e.y /= l; }
@@ -274,19 +228,6 @@
       if (d < 34) { const w = Math.atan2((p.y - g.y) / SCHRAEG, p.x - g.x || 0.01); p.x = g.x + Math.cos(w) * 34; p.y = g.y + Math.sin(w) * 34 * SCHRAEG; }
       p.weg += Math.hypot(p.vx, p.vy) * dt; p.saugt = e.saugen;
       if (p.saugt) p.blick = Math.atan2(g.y - 14 - p.y, g.x - p.x); else if (Math.hypot(e.x, e.y) > 0.1) p.blick = Math.atan2(e.y, e.x);
-      // in Bausteine treten: nur in solche, die schon lagen, als er kam
-      this.steine.forEach(q => { if (!q.scharf && abstand(p, q) >= 40) q.scharf = true; });
-      if (!p.unten) {
-        const q = this.steine.find(x => x.scharf && abstand(p, x) < 30);
-        if (q) {
-          this.steine = this.steine.filter(x => x !== q); p.unten = {art: 'liegt', t: 1.5, dauer: 1.5}; p.vx = p.vy = 0;
-          const frisch = this.t - this.aufgetaucht < 0.2, a = this.aktion; this.aktion = null;
-          const tot = this.autsch('brick', `Er tritt in die Bausteine auf Feld ${q.feld}!`);
-          if (tot) { this.aktion = a; this.freigeben(); return; }
-          this.aktion = a;
-          if (frisch) this.bonus('kette');
-        }
-      }
       // über einen liegenden Koffer fallen
       if (!p.unten) {
         const k = this.koffer.find(q => abstand(p, q) < 26);
@@ -296,7 +237,7 @@
           this.bonus('stolper'); this.nerv(8);
         }
       }
-      g.gesaugt = p.saugt && (d < SAUGWEITE || this.art === 'kinder');
+      g.gesaugt = p.saugt && d < SAUGWEITE;
       if (g.gesaugt) { g.leben = Math.max(0, g.leben - SAUGKRAFT * dt); if (g.leben <= 0) { if (this.aktion) this.notiz('Eingesaugt! In der Pause war er weder am Boden noch verängstigt.'); return this.beende('eingesaugt'); } }
       // Zug des Geistes
       const a = this.aktion;
@@ -379,41 +320,6 @@ ${HEULEN}
     else:
         walk_to(${m === 'azubi' ? 'place' : 'next_place_of_round()'})
 `; });
-  SKRIPT.kinder = `${KOPFZEILEN}
-place = 3                     # sein Feld
-
-while True:
-    # ---------- Das Kind auf dem Dreirad ----------
-    if child_on_my_field():       # egal ob er steht, liegt oder weint
-        nerves = nerves - 30      # das Kind wird ihm nie langweilig
-        if nerves <= 0:
-            nerves = 50           # kein Weinen, keine Zeit
-        scared(3.2)
-        vanish(0.9)               # PUFF! 0,9 s ist er weg
-        place = 10 - place        # ... und taucht gegenüber auf
-        appear_on(place)
-
-    # ---------- Bausteine ----------
-    if steps_on_bricks():         # nur in Bausteine, die schon lagen, als er kam
-        hearts = hearts - 1
-        nerves = nerves - 8
-        lie_down(1.5)
-
-${SCHRECK}
-${HEULEN}
-
-    # ---------- Wohin er geht ----------
-    if on_floor() or vanished():  # liegt, weint oder ist weg
-        stand_still()
-    elif ghost_winds_up() or frozen():   # Geist holt aus
-        stand_still()             # vor Schreck wie angewurzelt
-    elif is_scared():
-        stand_still()             # zittert und traut sich nichts
-    elif ghost_rests():
-        vacuum()                  # langer Schlauch: reicht von jedem Feld
-    else:
-        walk_to(place)            # in die Mitte seines Feldes
-`;
   // Zeile im Skript je Zweig von „Wohin er geht“
   const REGEL = {boden: 'if on_floor()', ausholen: 'elif ghost_winds_up()', angst: 'elif is_scared():', pause: 'elif ghost_rests():', platz: 'else:'};   // jeweils das letzte Vorkommen
   Object.assign(NachtWelt, {SKRIPT, REGEL});

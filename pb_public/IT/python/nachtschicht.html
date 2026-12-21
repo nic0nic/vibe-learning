@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nachtschicht – vibe learning</title>
 <!--
-  Nachtschicht (Spiel, Demo mit 2 Stockwerken): Man programmiert mit Python den Hausgeist eines Hotels, der dem Azubi eine möglichst
+  Nachtschicht (Spiel, Demo mit 4 Stockwerken): Man programmiert mit Python den Hausgeist eines Hotels, der dem Azubi eine möglichst
   schlimme Nacht bereitet. Er muss überleben, der Geist darf nicht eingesaugt werden. Gesammelt werden Punkte und Boni (Highscore).
-  Technik in nachtschicht/: welt.js (Regeln und Punkte), gehirn.js (Python), bild.js (Räume, Licht, Filter, Texturen), ton.js, spiel.js (Ablauf).
+  Im 2. und 3. Stock programmiert man stattdessen das Kind auf dem Dreirad (isometrische Flure, Variablen); erwischt der Azubi es, ist die Schicht verloren.
+  Technik in nachtschicht/: welt.js (Regeln und Punkte), kind.js (Regeln der Kinder-Stockwerke), gehirn.js (Python),
+  bild.js (Räume, Licht, Filter, Texturen), kindbild.js (Hotel von schräg oben), ton.js, spiel.js (Ablauf).
   Die Stockwerke stehen unten als Daten, Felder siehe Kopf von spiel.js.
 -->
 <script src="../../katalog.js"></script>
@@ -19,8 +21,10 @@
 <script src="lib/skulpt-stdlib.js"></script>
 <link rel="stylesheet" href="nachtschicht/spiel.css">
 <script src="nachtschicht/welt.js"></script>
+<script src="nachtschicht/kind.js"></script>
 <script src="nachtschicht/gehirn.js"></script>
 <script src="nachtschicht/bild.js"></script>
+<script src="nachtschicht/kindbild.js"></script>
 <script src="nachtschicht/ton.js"></script>
 <script src="nachtschicht/spiel.js"></script>
 </head>
@@ -34,13 +38,21 @@ NachtSpiel.start({
     stomp: {text: 'trifft ihn, wenn er nah ist. Danach flieht er.'},
     sweep: {text: 'trifft ihn, wenn er weit weg ist'},
     throw: {text: 'Koffer auf Feld 1 bis 9. Daneben? Er bleibt liegen.', zeig: 'throw(6)', setz: 'throw(6)'},
-    child: {text: 'Kind auf dem Dreirad, Feld 1 bis 9. Steht er dort: PUFF!', zeig: 'child(3)', setz: 'child(3)'},
-    brick: {text: 'Bausteine auf ein Feld. Sie liegen, bis er hineintritt.', zeig: 'brick(7)', setz: 'brick(7)'},
     boo: {text: 'kostet Nerven, nach einer Pause doppelt'},
     rest: {text: 'lädt Kraft. Nur sicher, wenn er Angst hat!'},
     say: {text: 'ein Spruch, jeder wirkt nur einmal', zeig: 'say("Buh")', setz: 'say("Buh")'},
     player_distance: {wert: true, text: 'Abstand in Schritten, unter 4 ist nah'},
-    player_hearts: {wert: true, text: 'Herzen des Azubis, 5 bis 1'}
+    player_hearts: {wert: true, text: 'Herzen des Azubis, 5 bis 1'},
+    // Kinder-Stockwerke: Man programmiert das Kind
+    teleport: {text: 'Das Kind springt vor eine andere Tür. Nie auf sein Feld!', zeig: 'teleport(ende)', setz: 'teleport(ende)'},
+    squeak: {text: 'Quietsch! Er kommt nachschauen (außer er hat Angst).'},
+    laugh: {text: 'Kinderlachen: kostet Nerven, er dreht sich um. Nah und ungesehen doppelt.'},
+    spin_head: {text: 'Kopf einmal ganz herum. Wirkt nur, wenn er hinschaut: Er erstarrt.'},
+    brick: {text: 'Bausteine vor die Tür, an der das Kind steht. Wer hineintritt, liegt.'},
+    wait: {text: 'einen Takt nichts tun'},
+    porter_distance: {wert: true, text: 'Schritte bis zum Azubi. Bei 1 hat er dich gleich.'},
+    porter_sees_me: {wert: true, text: 'True, wenn er das Kind gerade sieht'},
+    porter_hearts: {wert: true, text: 'Herzen des Azubis, 5 bis 1'}
   },
   jammer: {
     treffer: ['Au.', 'Ist das noch Probezeit?', 'Mein Knie. Das gute.', 'Ich glaub, da fehlt was.', 'Geht schon. Geht schon.'],
@@ -48,8 +60,16 @@ NachtSpiel.start({
     spruch: ['Das war jetzt unnötig.', 'Okay. Das saß.', 'Kannst du das bitte lassen?'],
     sturz: ['Wer stellt denn da …', 'Natürlich. Ein Koffer.'],
     heult: ['Ich wollte eigentlich Bäcker werden.', 'Mama? Kannst du mich abholen?', 'Ich hab erst am Dienstag angefangen.'],
-    puff: ['Wie kommt das Kind immer von meiner Seite?', 'Ich stand doch eben noch da drüben.', 'Hat jemand gesehen, wie ich hierherkam?', 'Ich hab nicht mal geblinzelt.', 'Das Dreirad hatte vorhin keine Klingel.'],
-    stein: ['AUA! Wer lässt hier Bausteine liegen?', 'Barfuß wär’s schlimmer. Glaub ich.', 'Das war ein Zweier. Ein ZWEIER!'],
+    gesehen: ['Hallo? Kleine? Wo sind denn deine Eltern?', 'Hier wird nicht Dreirad gefahren!', 'Na warte. Ab ins Bett mit dir.', 'Huhu? Ich tu dir nichts.', 'Bleib mal kurz stehen, ja?'],
+    panik: ['AAAH! Nicht du schon wieder!', 'Geh weg, geh weg, geh weg!', 'Nein nein nein nein.'],
+    unmoeglich: ['Du warst doch eben noch DA DRÜBEN.', 'Ich hab nichts gesehen. Ich hab NICHTS gesehen.', 'Wie bist du so schnell …?!', 'Zwei Kinder? Es sind ZWEI Kinder?!', 'Okay. Okay. Ich kündige.'],
+    lachen: ['Wer lacht da?', 'Das ist nicht lustig!', 'Hihi? Wieso hihi?!', 'Das kam von HINTER mir.'],
+    kopf: ['Ihr Kopf … der Kopf …!', 'Das können Menschen nicht!', 'Bitte mach das nie wieder.'],
+    weg: ['Wo … wo ist sie hin?', 'Eben stand sie doch noch da.', 'Ich hab nur geblinzelt!'],
+    kauert: ['Ich bleib einfach hier. Für immer.', 'Bitte lass mich vorbei. Bitte.', 'Ich will zurück an meinen Tresen.'],
+    quietsch: ['Hallo? Ist da wer?', 'Was quietscht denn da?', 'Das ist bestimmt nur die Heizung.', 'Schon wieder dieses Quietschen.'],
+    erwischt: ['Hab dich! Ab ins Bett, Fräulein.', 'So. Und jetzt wird geschlafen.'],
+    stein: ['AUA! Wer lässt hier Bausteine liegen?', 'Barfuß wär’s schlimmer. Glaub ich.', 'Das war ein Zweier. Ein ZWEIER!', 'Die waren vorhin noch nicht da!'],
     feierabend: ['Bis morgen.', 'War doch ganz ruhig heute.', 'Morgen wird bestimmt besser.']
   },
   stockwerke: [
@@ -63,15 +83,24 @@ NachtSpiel.start({
       befehle: ['stomp', 'sweep', 'throw', 'boo', 'rest', 'say', 'player_distance', 'player_hearts'], boni: ['ueber', 'fast', 'koerper', 'emo', 'trauma', 'stolper', 'alles', 'ansage', 'loch'], ziel: 1500, zeilen: [6, 8],
       start: 'while True:\n    if player_distance() < 4:\n        stomp()\n    else:\n        sweep()\n    rest()\n',
       tipps: ['Fünf Treffer sind einer zu viel. Frag mit <code>player_hearts()</code>, wie es ihm geht.', 'Bei <code>player_hearts() == 1</code> nur noch erschrecken: <code>boo()</code> tut nicht weh.', 'Python nimmt den <b>ersten</b> Zweig, der passt. Frag also zuerst nach den Herzen und mach aus dem alten <code>if</code> ein <code>elif</code>.', 'Für mehr Sterne: Was passiert laut seinem Programm mit Koffern, die danebengehen?']},
-    {id: 'kinderflur', nr: '2', titel: 'Flur im 2. Stock', thema: 'Variablen', stufe: 3, raum: 'kinderflur', masche: 'kinder',
-      auftrag: '<p>Hier fährt ein Kind auf einem Dreirad. Mit <code>child(feld)</code> taucht es auf einem Feld auf. Steht der Azubi dort, macht es <b>PUFF</b>. Wo er wieder auftaucht, steht in seinem Programm. Merk dir sein Feld in einer <b>Variablen</b>.</p>',
-      befehle: ['child', 'brick', 'boo', 'rest', 'say', 'player_hearts'], boni: ['kette', 'wo', 'trauma', 'koerper', 'fast', 'ueber', 'emo', 'ansage', 'loch'], ziel: 2500, zeilen: [7, 9],
-      start: 'ort = 3\nchild(ort)\nrest()\n',
-      tipps: ['Lies im Reiter <b>So denkt der Azubi</b>, wo er nach dem PUFF wieder auftaucht.', 'Dein Programm darf genauso rechnen wie seins: <code>ort = 10 - ort</code>. Danach steht in <code>ort</code> sein neues Feld.', 'Pack <code>child(ort)</code>, die Rechnung und <code>rest()</code> in ein <code>while True:</code>.', 'Bausteine wirken erst, wenn er hineinläuft. Leg sie dorthin, wo er gleich auftaucht: <code>brick(10 - ort)</code>. Bei 1 Herz ist Schluss damit.']},
-    {id: 'waescherei', nr: '3', titel: 'Wäscherei', thema: 'while mit Bedingung', fertig: false},
-    {id: 'kueche', nr: '4', titel: 'Küche', thema: 'eigene Funktionen', fertig: false},
-    {id: 'ballsaal', nr: '5', titel: 'Ballsaal', thema: 'Listen und for', fertig: false},
-    {id: 'galerie', nr: '6', titel: 'Galerie', thema: 'Geist und Statue', fertig: false}
+    {id: 'altbau', nr: '2', titel: 'Altbau, 2. Stock', thema: 'Variablen', stufe: 3, karte: 'altbau',
+      auftrag: '<p>Neu: Du programmierst <b>nicht den Geist</b>, sondern das <b>Kind auf dem Dreirad</b>. Der Azubi sitzt an der Rezeption und geht Geräuschen nach. Lass dich sehen und gleich darauf <b>woanders</b>, wo du gar nicht sein kannst. Holt er dich ein, musst du ins Bett.</p><p>Jede Tür hat eine Nummer. Die Orte stehen schon in <b>Variablen</b>.</p>',
+      befehle: ['teleport', 'squeak', 'laugh', 'spin_head', 'brick', 'wait', 'say', 'porter_distance', 'porter_hearts'],
+      anders: {say: {setz: 'say("Spielst du mit mir?")'}},
+      boni: ['dreimal', 'hinten', 'knapp', 'panik', 'falle', 'eule', 'trauma', 'fast', 'ueber'], ziel: 2300, zeilen: [13, 17],
+      start: 'mitte = 201          # Westflur, Mitte\nende = 202           # Westflur, ganz hinten\n\nteleport(ende)\nsqueak()\n',
+      tipps: ['Lies im Reiter <b>So denkt der Azubi</b> Teil 3: Er erschrickt „unmöglich“, wenn er das Kind sieht und kurz danach woanders, und dabei in eine <b>andere Richtung</b> schaut.', 'Lass ihn kommen: <code>squeak()</code> in einem <code>while True:</code>. Ist er nur noch einen Schritt weg (<code>porter_distance() == 1</code>), dann schnell <code>teleport(mitte)</code>. Das ist hinter ihm.', 'Hinter ihm: <code>laugh()</code>. Er dreht sich um und sieht das Kind dort, wo es gar nicht sein kann. Danach rennt er weg. Aber Achtung: Beim nächsten Mal steht das Kind schon vor <code>mitte</code>, ein zweites <code>teleport(mitte)</code> bewirkt dann nichts.', 'Also weiter zum nächsten Flur. Dafür musst du nur die Variablen ändern: <code>mitte = mitte + 2</code> und <code>ende = mitte + 1</code>, dann <code>teleport(ende)</code>. Nach dem Ostflur geht es wieder bei 201 los: <code>if mitte > 205:</code>', 'Danach flieht er zur Rezeption, an <code>mitte</code> vorbei. Ein <code>brick()</code> dort tut weh. Bei 1 Herz ist Schluss damit: <code>porter_hearts()</code>.']},
+    {id: 'ringflur', nr: '3', titel: 'Ringflur, 3. Stock', thema: 'Variablen tauschen', stufe: 4, karte: 'ring',
+      auftrag: '<p>Hier sitzt der Azubi kurz und macht dann seinen <b>Rundgang</b> um den Ring, jedes Mal <b>andersherum</b>. Was beim ersten Mal vor ihm lag, liegt beim nächsten Mal hinter ihm. Dann müssen die beiden Variablen ihre Werte <b>tauschen</b>.</p>',
+      befehle: ['teleport', 'squeak', 'laugh', 'spin_head', 'brick', 'wait', 'say', 'porter_distance', 'porter_sees_me', 'porter_hearts'],
+      anders: {teleport: {zeig: 'teleport(vorne)', setz: 'teleport(vorne)'}, say: {setz: 'say("Spielst du mit mir?")'}},
+      boni: ['dreimal', 'knapp', 'eule', 'hinten', 'panik', 'trauma', 'fast', 'ueber'], ziel: 1800, zeilen: [11, 13],
+      start: 'vorne = 302          # Ring oben rechts\nhinten = 301         # Ring oben links\n\nteleport(vorne)\nwhile True:\n    squeak()\n',
+      tipps: ['Lies im Reiter <b>So denkt der Azubi</b>, wie sein Rundgang geht. Die erste Runde geht im Uhrzeigersinn: Er kommt den Nordflur hoch und biegt nach rechts ab.', 'Wie im Altbau: Ist er nur noch einen Schritt weg, <code>teleport(hinten)</code> und <code>laugh()</code>.', 'Beim nächsten Rundgang kommt er von der anderen Seite. Dann ist <code>vorne</code> hinten und <code>hinten</code> vorne. Tausche die Werte mit einer dritten Variablen: <code>tausch = vorne</code>, <code>vorne = hinten</code>, <code>hinten = tausch</code>.', 'Warum geht <code>vorne = hinten</code> und danach <code>hinten = vorne</code> nicht? Probier es aus und schau ins Schichtbuch.', 'Ein paar Punkte mehr: Drei verschiedene Sprüche mit <code>say()</code> bringen je 20 Punkte. Und wer ihn mit <code>porter_sees_me()</code> beobachtet, findet den richtigen Moment für <code>spin_head()</code>.']},
+    {id: 'waescherei', nr: '4', titel: 'Wäscherei', thema: 'while mit Bedingung', fertig: false},
+    {id: 'kueche', nr: '5', titel: 'Küche', thema: 'eigene Funktionen', fertig: false},
+    {id: 'ballsaal', nr: '6', titel: 'Ballsaal', thema: 'Listen und for', fertig: false},
+    {id: 'galerie', nr: '7', titel: 'Galerie', thema: 'Geist und Statue', fertig: false}
   ]
 });
 </script>

@@ -6,7 +6,8 @@
     B.blut = false              ohne Blut (Pflaster und Verband bleiben)
     B.frei = {x, y, w, h}       sichtbarer Bereich des Canvas in CSS-Punkten (neben dem Editor); Kamera fährt dorthin
     B.raum('lobby' | 'flur')    Raum wählen
-    B.zeige(W, dt)              ein Bild der Welt W (welt.js) zeichnen
+    B.zeige(W, dt)              ein Bild der Welt W (welt.js) zeichnen; Kinder-Stockwerke (W.kind, kind.js) zeichnet kindbild.js
+                                isometrisch, Licht, Teilchen, Wörter und Filter sind gemeinsam
     B.ereignis(typ, daten)      Ereignisse der Welt: Druckwellen, Staub, Geräuschwörter
     B.wort(text, x, y, farbe, gross)   Geräuschwort in die Bühne
     B.ort(x, y)                 Bühnenpunkt → CSS-Punkt im Canvas (für Sprechblasen)
@@ -151,10 +152,6 @@
       fenster: [[463, 148]], augen: [[274, 78]], nummern: [[165, '234'], [243, '235'], [371, '236'], [537, '238']]
     }
   };
-  RAEUME.kinderflur = Object.assign({}, RAEUME.flur, {
-    dinge: [['automat', 588, 88, 1], ['heizung', 440, 128], ['bausteinkiste', 126, 150, 1]],
-    vorne: [['servierwagen', 130, 338, 1], ['palme', 594, 318, 1]]
-  });
   const raeume = {};
   function male(name) {
     if (raeume[name]) return raeume[name];
@@ -189,20 +186,27 @@
   /* ---------- Figuren ---------- */
   const GLUT = '120,240,215';
   // h: Herzen (5 heil … 1 fast hinüber), n: Nerven, pose: steht | liegt | heult | starr, blut: Nasenbluten zeigen
-  function maleAzubi(c, p, t, h, n, pose, blut) {
+  // o.lampe: Taschenlampe statt Staubsauger (Kinder-Stockwerke), o.mitte: x, ab dem er nach rechts umfällt
+  function maleAzubi(c, p, t, h, n, pose, blut, o = {}) {
     const boden = pose === 'liegt' || pose === 'heult', laeuft = !boden && Math.hypot(p.vx, p.vy) > 14, takt = laeuft ? p.weg * .16 : 0, s = Math.sin(takt);
     const humpelt = h <= 2 && laeuft, hoch = laeuft ? Math.abs(s) * 1.6 + (humpelt && s > 0 ? 2.5 : 0) : Math.sin(t * 2.2) * .5, zittern = pose === 'starr' ? Math.sin(t * 70) * 1.1 : n < 40 && !boden ? Math.sin(t * 55) * .6 : 0;
     const blick = boden || pose === 'starr' ? Math.PI / 2 : p.blick, bx = Math.cos(blick), by = Math.sin(blick), hinten = by < -.6, r = bx >= 0 ? 1 : -1;
     const haut = n < 40 ? '#d9b9a2' : '#e2b08c', jacke = h > 2 ? '#a8242d' : '#e8e3d6', hose = h > 1 ? '#2b2431' : '#f2ede2', gold = h > 2 ? '#e0b04c' : '#d8d2c4';
     c.save(); c.translate(p.x + zittern, p.y - (boden ? 0 : hoch));
-    if (pose === 'liegt') { c.translate(0, -5); c.rotate((p.x >= 380 ? 1 : -1) * 1.45); c.translate(0, 16); }
+    const kippt = p.x >= (o.mitte || 380) ? 1 : -1;
+    if (pose === 'liegt') { c.translate(0, -5); c.rotate(kippt * 1.45); c.translate(0, 16); }
     if (pose === 'heult') { c.translate(Math.sin(t * 5) * .8, 9); c.rotate(Math.sin(t * 5) * .05); }
     // Beine
     if (pose === 'heult') { c.fillStyle = hose; c.beginPath(); c.roundRect(-10, -19, 20, 9, 4); c.fill(); re(c, '#14100f', -10, -12, 7, 3); re(c, '#14100f', 3, -12, 7, 3); }
     else for (const k of [-1, 1]) { const f = k * s * 3.5; re(c, hose, k * 4 - 2.5, -11 + Math.max(0, f), 5, 9 - Math.max(0, f)); if (h <= 1) { re(c, haut, k * 4 - 2, -7, 4, 6); ell(c, '#c94f6a', k * 4, -10, 1, 1); } re(c, '#14100f', k * 4 - 3, -3 + Math.min(0, -f * .4), 6, 3); }
-    const rucksack = () => { c.fillStyle = '#51606b'; c.beginPath(); c.roundRect(-9, -33, 18, 20, 4); c.fill(); re(c, '#8fa3ad', -7, -31, 4, 15); re(c, '#e0a33c', -9, -21, 18, 2); ell(c, p.saugt ? '#7dffc9' : '#b3312c', 5, -28, 1.8, 1.8); };
+    const rucksack = () => { if (o.lampe) return; c.fillStyle = '#51606b'; c.beginPath(); c.roundRect(-9, -33, 18, 20, 4); c.fill(); re(c, '#8fa3ad', -7, -31, 4, 15); re(c, '#e0a33c', -9, -21, 18, 2); ell(c, p.saugt ? '#7dffc9' : '#b3312c', 5, -28, 1.8, 1.8); };
     const duese = () => {
       if (boden) return;
+      if (o.lampe) {                                        // Arm mit Taschenlampe in Blickrichtung
+        const hx = bx * 10, hy = -19 + by * 6, lx = bx * 17, ly = -19 + by * 10, zit = pose === 'starr' ? Math.sin(t * 60) * 1.2 : 0;
+        linie(c, jacke, 3.6, [[-r * 6, -24], [hx, hy + zit]]); ell(c, haut, hx, hy + zit, 2.6, 2.6);
+        linie(c, '#2b2b30', 4, [[hx, hy + zit], [lx, ly + zit]]); ell(c, '#fff4c8', lx, ly + zit, 2.4, 2.4); return;
+      }
       const hx = bx * 13, hy = -18 + by * 8, dx = bx * 25, dy = -18 + by * 17, w = p.saugt ? Math.sin(t * 60) * .8 : 0;
       linie(c, '#1d2226', 3.5, [[-r * 8, -18], [r * 2, -11], [hx, hy + w]]); linie(c, '#aab6bd', 3, [[hx, hy + w], [dx, dy + w]]);
       linie(c, '#e0a33c', 4.5, [[dx - by * 5, dy + bx * 4 + w], [dx + by * 5, dy - bx * 4 + w]]); ell(c, haut, hx, hy, 2.8, 2.8);
@@ -236,23 +240,8 @@
     if (hinten) rucksack(); else duese();
     if (pose === 'heult') for (const k of [-1, 1]) linie(c, jacke, 4, [[k * 8, -24], [k * 9, -16], [k * 2, -15]]);                    // umarmt seine Knie
     c.restore();
-    if (pose === 'liegt') for (let i = 0; i < 3; i++) { const w = t * 5 + i * 2.1; c.fillStyle = '#ffd75e'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('★', p.x + (p.x >= 380 ? 20 : -20) + Math.cos(w) * 11, p.y - 18 + Math.sin(w) * 4); }
+    if (pose === 'liegt') for (let i = 0; i < 3; i++) { const w = t * 5 + i * 2.1; c.fillStyle = '#ffd75e'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('★', p.x + kippt * 20 + Math.cos(w) * 11, p.y - 18 + Math.sin(w) * 4); }
     return {x: p.x + bx * 27, y: p.y - 18 + by * 18 - hoch};     // Spitze der Düse
-  }
-  // Kind auf dem Dreirad (Platzhalter): blaues Kleid, Pony, klingelt. r: 1 fährt nach rechts, -1 nach links
-  function maleKind(c, x, y, t, r, alpha, faehrt) {
-    c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(r * 1.4, 1.4);
-    const tritt = faehrt ? t * 18 : 0, w = Math.sin(tritt) * 2;
-    ell(c, 'rgba(0,0,0,.35)', 0, 1, 16, 4);
-    ell(c, '#16110f', 10, -8, 8, 8); ell(c, '#9a9a9a', 10, -8, 2, 2); linie(c, '#6d6d6d', 1, [[10 + Math.cos(tritt) * 7, -8 + Math.sin(tritt) * 7], [10 - Math.cos(tritt) * 7, -8 - Math.sin(tritt) * 7]]);
-    ell(c, '#16110f', -10, -4, 4.5, 4.5); linie(c, '#b3312c', 3.5, [[-11, -6], [8, -10]]); linie(c, '#b3312c', 3, [[9, -9], [7, -22]]); linie(c, '#d9d9d9', 2.4, [[3, -23], [10, -23]]);
-    re(c, '#2b1d16', -6, -14, 9, 3);                                                     // Sattel
-    linie(c, '#f4f0e8', 2.6, [[-1, -17], [6 + w, -11], [10 + Math.cos(tritt) * 3, -8 + Math.sin(tritt) * 3]]);   // Beine, weiße Strümpfe
-    form(c, '#8fb3e0', [[-6, -15], [5, -15], [3, -31], [-4, -31]]); re(c, '#f4f0e8', -3, -31, 6, 2.4);              // Kleid mit Kragen
-    linie(c, '#e8c9b0', 2.2, [[1, -28], [7, -24], [8, -23]]);                              // Arm zum Lenker
-    ell(c, '#efd6c0', 0, -37, 6, 6.4); form(c, '#7a4b25', [[-6.5, -36], [-6, -42], [0, -44.5], [6, -42], [6.5, -36], [5, -39], [-5, -39]]);   // Pony
-    re(c, '#7a4b25', -6.5, -38, 2, 7); ell(c, '#2a1a14', 2.4, -36.5, .8, 1); ell(c, '#2a1a14', 4.8, -36.5, .8, 1); linie(c, '#9a4a48', .8, [[2.6, -33.4], [4.6, -33.4]]);
-    c.restore();
   }
   const STEINE = [[-12, -3, '#d8342c'], [4, -6, '#f2c230'], [-3, 4, '#2e6fd8'], [12, 3, '#3aa05a'], [-15, 6, '#f2c230'], [7, 9, '#d8342c'], [17, -4, '#e9e2d0']];
   function maleSteine(c, q, z) {
@@ -371,12 +360,12 @@ void main(){
     try { post = filter(canvas, buehne, klein); } catch (e) { console.warn('Nachtschicht ohne Filter:', e.message); }
     const c2 = post ? null : canvas.getContext('2d');
     const B = {ruhig: false, blut: true, frei: null, mitFilter: !!post};
-    let fahrten = [], flecken = [], raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, guete = 1, langsam = 0, gutAus = false;
+    let flecken = [], iso = false, raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, guete = 1, langsam = 0, gutAus = false;
     const kam = {x: 380, y: 222, s: 0, fx: 0, fy: 0};
     const staub = Array.from({length: 46}, () => ({x: R.x + Math.random() * R.w, y: R.y + 30 + Math.random() * 270, p: Math.random() * 9, v: .4 + Math.random()}));
 
     B.raum = n => { raum = n; };
-    B.neuerKampf = () => { teile = []; flecken = []; fahrten = []; worte = []; wellen = []; bart = 0; treffer = wackel = ruck = schlagT = 0; };
+    B.neuerKampf = () => { teile = []; flecken = []; worte = []; wellen = []; bart = 0; treffer = wackel = ruck = schlagT = 0; };
     B.ort = (x, y) => { const f = canvas.clientWidth / canvas.width; return {x: ((x - kam.x) * kam.s + kam.fx) * f, y: ((y - kam.y) * kam.s + kam.fy) * f}; };
     B.wort = (text, x, y, farbe = '#ffe3a0', gross = 1) => worte.push({text, x, y, farbe, gross, t: 0, dreh: (Math.random() - .5) * .25});
     const wirf = (n, f) => { for (let i = 0; i < n; i++) teile.push(Object.assign({t: 0, leben: .5 + Math.random() * .6, z: 0, vz: 0, g: 0, r: 1.5}, f(i, n))); };
@@ -389,7 +378,6 @@ void main(){
         if (d.typ === 'stomp') { wellen.push({x: M.x, y: M.y, r: 6, v: 330, bis: NachtWelt.NAH + 22, k: 9}); wackel = 5; ruck = 1; B.wort('WUMMS', M.x, M.y - 92, '#ffc46b', 1.5); wirf(40, i => { const w = i / 40 * TAU, r = NachtWelt.NAH * (.8 + Math.random() * .25); return {x: M.x + Math.cos(w) * r, y: M.y + Math.sin(w) * r * .75, vx: Math.cos(w) * 40, vy: Math.sin(w) * 28, vz: 40 + Math.random() * 50, g: 190, r: 2.6, farbe: '190,150,120'}; }); }
         if (d.typ === 'sweep') { wellen.push({x: M.x, y: M.y, r: 280, v: -520, bis: NachtWelt.NAH, k: 8}); wackel = 2.5; B.wort('WUUUSCH', M.x, M.y - 98, '#9ff5e2', 1.3); wirf(70, () => { const w = Math.random() * TAU, r = 100 + Math.random() * 130; return {x: M.x + Math.cos(w) * r, y: klemme(M.y + Math.sin(w) * r * .75, BODEN, UNTEN), vx: -Math.sin(w) * 230, vy: Math.cos(w) * 120, vz: 25, g: 40, r: 1.8, farbe: '170,235,220'}; }); }
         if (d.typ === 'throw') { const f = NachtWelt.feldRechteck(d.wert), x = f.x + f.w / 2, y = f.y + f.h / 2; wellen.push({x, y, r: 3, v: 260, bis: 70, k: 7}); wackel = 4; ruck = .7; if (d.treffer) B.wort('KLONK', x, y - 34, '#ffc46b', 1.3); wirf(22, () => ({x, y, vx: (Math.random() - .5) * 190, vy: (Math.random() - .5) * 110, vz: 70 + Math.random() * 70, g: 260, r: 3, farbe: ['232,227,214', '168,36,45', '91,134,160'][Math.floor(Math.random() * 3)], leben: 1.1})); if (!d.treffer) B.wort('RUMMS', x, y - 34, '#d8c9a8', .9); }
-        if (d.typ === 'child') { fahrten.push({feld: d.wert, t: 0}); const f = NachtWelt.feldRechteck(d.wert); B.wort(d.treffer ? 'KLINGKLING!' : 'HIHI', f.x + f.w / 2, f.y + f.h + 34, '#bcd6ff', d.treffer ? 1 : .9); if (d.treffer) wackel = 3; }
         if (d.typ === 'boo') { wellen.push({x: M.x, y: M.y - 30, r: 10, v: 620, bis: 320, k: 6}); wackel = 3; ruck = 1.8; B.wort('BUUUH!', M.x, M.y - 96, '#d9b8ff', 1.7); }
       }
       if (typ === 'treffer') {
@@ -399,8 +387,16 @@ void main(){
       if (typ === 'schreck') wirf(d.stark ? 10 : 4, () => ({x: d.x, y: d.y - 36, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 30, vz: 50 + Math.random() * 50, g: 170, r: 1.6, farbe: '170,220,255'}));
       if (typ === 'sturz') { wackel = 3; B.wort('HOPPLA', d.x, d.y - 46, '#ffe3a0', 1.1); blute(d.x, d.y, 4); wirf(10, () => ({x: d.x, y: d.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 60, vz: 60, g: 220, r: 2.4, farbe: '200,170,130'})); }
       const rauch = (x, y, n) => wirf(n, () => ({x: x + (Math.random() - .5) * 26, y: y - Math.random() * 40, vx: (Math.random() - .5) * 60, vy: -10, vz: 30 + Math.random() * 30, g: 0, r: 4 + Math.random() * 4, farbe: '200,195,210', leben: .6 + Math.random() * .4}));
-      if (typ === 'puff') { rauch(d.x, d.y, 22); B.wort('PUFF', d.x, d.y - 58, '#e8e4f0', 1.3); }
-      if (typ === 'auftauchen') { rauch(d.x, d.y, 14); B.wort('?', d.x + 14, d.y - 54, '#ffe3a0', 1.4); }
+      // Kinder-Stockwerke (kind.js)
+      if (typ === 'teleport') { rauch(d.von.x, d.von.y, 16); rauch(d.nach.x, d.nach.y, 12); }
+      if (typ === 'quietsch') B.wort('QUIIIETSCH', d.x, d.y - 52, '#e9e2d0', .85);
+      if (typ === 'lachen') { B.wort(d.nah ? 'HIHIHIHI!' : 'hihihi', d.x, d.y - 56, '#bcd6ff', d.nah ? 1.2 : .85); if (d.nah) wackel = 2; }
+      if (typ === 'kopf') { B.wort(d.treffer ? 'KNACK KNACK' : 'knack', d.x, d.y - 60, '#e8e4f0', d.treffer ? 1.1 : .7); if (d.treffer) { wackel = 3; ruck = 1; } }
+      if (typ === 'gesehen') B.wort(d.flieht ? 'AAAH!' : '!', d.x + 12, d.y - 62, '#ffe3a0', 1.3);
+      if (typ === 'verschwindet') B.wort('?!', d.x + 12, d.y - 62, '#ffe3a0', 1.4);
+      if (typ === 'unmoeglich') { wellen.push({x: d.x, y: d.y - 24, r: 8, v: 520, bis: 260, k: 7}); wackel = 7; ruck = 2.2; treffer = .5; B.wort('UNMÖGLICH!', d.x, d.y - 72, '#d9b8ff', 1.6); }
+      if (typ === 'kauert') B.wort('BIBBER', d.x, d.y - 50, '#bcd6ff', .9);
+      if (typ === 'erwischt') { wackel = 4; B.wort('HAB DICH!', d.x, d.y - 64, '#ffc46b', 1.6); }
       if (typ === 'steine') B.wort('KLACKER', d.x, d.y - 40, '#f2c230', .8);
       if (typ === 'treffer' && d.typ === 'brick') B.wort('AUTSCH!', d.x, d.y - 76, '#f2c230', 1.2);
       if (typ === 'punkte') B.wort('+' + d.n, d.x + 34, d.y - 40, '#ffd75e', .75);
@@ -408,11 +404,12 @@ void main(){
       if (typ === 'ende' && d.wer === 'eingesaugt') { B.wort('SCHLÜRF', M.x, M.y - 92, '#9ff5e2', 1.7); }
     };
 
-    function groesse(dt) {
+    function groesse(dt, rahmen) {                          // rahmen: sichtbarer Ausschnitt der Bühne {x, y, w, h}
       const r = guete * Math.min(1.5, window.devicePixelRatio || 1), w = Math.max(2, Math.round(canvas.clientWidth * r)), h = Math.max(2, Math.round(canvas.clientHeight * r));
       if (canvas.width !== w || canvas.height !== h) { kam.s *= w / canvas.width; kam.fx *= w / canvas.width; kam.fy *= h / canvas.height; canvas.width = w; canvas.height = h; }
       const f = B.frei || {x: 0, y: 0, w: canvas.clientWidth, h: canvas.clientHeight}, q = w / canvas.clientWidth;
-      const s = Math.max(.2, Math.min(f.w * q / (R.w + 22), f.h * q / (R.h + 16))), fx = (f.x + f.w / 2) * q, fy = (f.y + f.h / 2) * q;
+      if (rahmen) { kam.x = rahmen.x + rahmen.w / 2; kam.y = rahmen.y + rahmen.h / 2; } else { kam.x = 380; kam.y = 222; }
+      const s = Math.max(.2, Math.min(f.w * q / (rahmen ? rahmen.w : R.w + 22), f.h * q / (rahmen ? rahmen.h : R.h + 16))), fx = (f.x + f.w / 2) * q, fy = (f.y + f.h / 2) * q;
       const k = kam.s && kam.fx ? 1 - Math.exp(-dt * 7) : 1;
       kam.s += (s - kam.s) * k; kam.fx += (fx - kam.fx) * k; kam.fy += (fy - kam.fy) * k;
       return {halb: [f.w * q / 2, f.h * q / 2]};
@@ -449,8 +446,48 @@ void main(){
       c.restore();
     }
 
+    // gemeinsam für beide Ansichten: Teilchen, Geräuschwörter, Filter
+    function teilchen(dt, duese) {
+      teile = teile.filter(q => (q.t += dt) < q.leben);
+      teile.forEach(q => {
+        if (q.zu && duese) { const k = q.t / q.leben; q.x += (duese.x - q.x) * k * .35; q.y += (duese.y - q.y) * k * .35; }
+        else { q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; q.vz -= q.g * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0 && q.vz < 0) { if (q.fleck && flecken.length < 60) { flecken.push([q.x, iso ? q.y : klemme(q.y, BODEN + 4, UNTEN - 2), 1 + Math.random() * 1.6]); q.leben = 0; } q.vz *= -.35; q.vx *= .6; q.vy *= .6; } }
+        if (q.ding) ding(q); else ell(c, `rgba(${q.farbe},${klemme((1 - q.t / q.leben) * 1.3, 0, .9)})`, q.x, q.y - q.z, q.r, q.r);
+      });
+    }
+    function woerter(dt) {
+      worte = worte.filter(w => (w.t += dt) < 1.1);
+      worte.forEach(w => { const k = Math.min(1, w.t * 9), gr = 20 * w.gross * (1.5 - .5 * k); c.save(); c.translate(iso ? klemme(w.x, 70, 690) : klemme(w.x, 180, 580), Math.max(iso ? 40 : 84, w.y) - w.t * 14); c.rotate(w.dreh); c.globalAlpha = klemme((1.1 - w.t) * 3, 0, 1); c.font = `900 ${gr}px Rockwell,"Roboto Slab","Arial Black",Georgia,serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = Math.min(6, gr * .24); c.strokeStyle = '#150b12'; c.strokeText(w.text, 0, 0); c.fillStyle = w.farbe; c.fillText(w.text, 0, 0); c.restore(); });
+
+    }
+    function nachher(dt, halb, geist, morgen) {
+      wellen = wellen.filter(w => { w.r += w.v * dt; w.t = (w.t || 0) + dt; return w.v > 0 ? w.r < w.bis + 40 : w.r > w.bis; });
+      const vek = w => w ? [w.x, w.y, w.r, w.k * Math.min(1, w.t * 8 + .2) * (w.v > 0 ? klemme((w.bis + 40 - w.r) / 60, 0, 1) : 1) * (B.ruhig ? .5 : 1)] : [0, 0, 0, 0];
+      const wx = B.ruhig ? 0 : Math.sin(zeit * 71) * wackel * .5, wy = B.ruhig ? 0 : Math.cos(zeit * 83) * wackel * .5, s = kam.s * (1 + (B.ruhig ? 0 : ruck * .022));
+      if (post && !gutAus) K.drawImage(buehne, 0, 0, 95, 55);
+      if (post) post({mitte: [kam.x + wx, kam.y + wy], fokus: [kam.fx, kam.fy], halb, skala: s, zeit: zeit % 200, ruhig: B.ruhig ? 1 : 0, treffer: B.ruhig ? treffer * .4 : treffer, morgen, gut: gutAus ? 0 : 1, w0: vek(wellen[wellen.length - 1]), w1: vek(wellen[wellen.length - 2]), geist});
+      else { c2.fillStyle = '#07060b'; c2.fillRect(0, 0, canvas.width, canvas.height); c2.imageSmoothingEnabled = false; c2.drawImage(buehne, kam.fx - (kam.x + wx) * s, kam.fy - (kam.y + wy) * s, BW * s, BH * s); }
+    }
+    // Kinder-Stockwerk: kindbild.js malt Raum, Figuren und Licht, der Rest ist wie oben
+    function zeigeKind(W, dt) {
+      dt = Math.min(dt, .1); zeit += dt; iso = true;
+      const {halb} = groesse(dt, W.K.rahmen), g = W.g, ende = W.ende;
+      langsam = dt > .026 ? langsam + 1 : Math.max(0, langsam - 1); if (langsam > 50 && document.hasFocus()) { langsam = 0; if (!gutAus) gutAus = true; else if (guete > .5) guete -= .25; }
+      wackel *= Math.exp(-dt * 8); ruck *= Math.exp(-dt * 7); treffer *= Math.exp(-dt * 4.5);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      const S = {c, L, W, zeit, dt, ruhig: B.ruhig, blut: B.blut, flecken, wirf};
+      NachtKindBild.szene(S);
+      teilchen(dt, null);
+      c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(dunkel, 0, 0, BW, BH);
+      c.globalCompositeOperation = 'lighter'; NachtKindBild.leuchten(S); c.globalCompositeOperation = 'source-over';
+      woerter(dt);
+      const fort = ende && ende.gut ? klemme(W.endeT / 2.2, 0, 1) : 0;
+      nachher(dt, halb, [g.x, g.y - 30, (B.ruhig ? .15 : .6) * Math.max(g.dreh, g.puff)], klemme((W.takt / KindWelt.NACHT_TAKTE - .85) * 2, 0, .3) + (ende && ende.wer === 'morgen' ? fort * .5 : 0));
+    }
+
     B.zeige = (W, dt, o = {}) => {
-      dt = Math.min(dt, .1); zeit += dt;
+      if (W.kind) return zeigeKind(W, dt);
+      dt = Math.min(dt, .1); zeit += dt; iso = false;
       const {halb} = groesse(dt), {hinten, vorne, schein, D} = male(raum), p = W.p, g = W.g, ende = W.ende, eT = W.endeT;
       // langsame Rechner: erst den Schimmer weg, dann weniger Punkte
       langsam = dt > .026 ? langsam + 1 : Math.max(0, langsam - 1); if (langsam > 50 && document.hasFocus()) { langsam = 0; if (!gutAus) gutAus = true; else if (guete > .5) guete -= .25; }
@@ -491,20 +528,12 @@ void main(){
       if (P.y < g.y) { portier(); geist(); } else { geist(); portier(); }
       if (ende && ende.wer === 'tot' && eT > .5) { const k = klemme((eT - .5) / 1.6, 0, 1); c.save(); c.translate(p.x + Math.sin(zeit * 2) * 4, p.y - 8 - k * 46); c.scale(.42, .42); maleGeist(c, {x: 0, y: 0, blickX: 0, blickY: 0}, zeit, 'ruhig', null, 0, k * .9, false); c.fillStyle = '#a8242d'; c.beginPath(); c.roundRect(-13, -98, 26, 17, 4); c.fill(); re(c, '#e0b04c', -13, -85, 26, 4); c.restore(); }
       // Kind: erst schemenhaft am Feldrand, dann fährt es quer durchs Feld und ist wieder weg
-      if (a && a.typ === 'child' && !a.geschlagen) { const f = NachtWelt.feldRechteck(a.wert), r = f.x + f.w / 2 < 380 ? 1 : -1; maleKind(c, r > 0 ? f.x + 8 : f.x + f.w - 8, f.y + f.h / 2 + 8, zeit, r, .2 + a.ansage * .75 * (.85 + .15 * Math.sin(zeit * 9)), false); }
-      fahrten = fahrten.filter(q => (q.t += dt) < .75);
-      fahrten.forEach(q => { const f = NachtWelt.feldRechteck(q.feld), r = f.x + f.w / 2 < 380 ? 1 : -1, k = q.t / .75, x0 = r > 0 ? f.x + 8 : f.x + f.w - 8; maleKind(c, x0 + r * (f.w + 30) * k, f.y + f.h / 2 + 8, zeit, r, klemme((1 - k) * 3, 0, .9), true); });
       if (koffer) { c.save(); c.translate(koffer.x, koffer.y - koffer.z); c.rotate(koffer.k * 9); c.drawImage(T('koffer'), -15, -12, 30, 24); c.restore(); }
       // Teilchen
       if (g.gesaugt && duese) { wirf(2, () => ({x: g.x + (Math.random() - .5) * 40, y: g.y - 14 - Math.random() * 44, zu: 1, leben: .35, r: 2, farbe: GLUT})); }
       else if (p.saugt && duese && Math.random() < .3) wirf(1, () => ({x: duese.x + Math.cos(p.blick) * 24 + (Math.random() - .5) * 14, y: duese.y + Math.sin(p.blick) * 20, zu: 1, leben: .3, r: 1.2, farbe: '190,180,160'}));
       if (W.schlaeft && !ende && Math.random() < dt * 1.2) B.wort('Z', g.x + 24 + Math.random() * 12, g.y - 62, '#c9b8f0', .7);
-      teile = teile.filter(q => (q.t += dt) < q.leben);
-      teile.forEach(q => {
-        if (q.zu && duese) { const k = q.t / q.leben; q.x += (duese.x - q.x) * k * .35; q.y += (duese.y - q.y) * k * .35; }
-        else { q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; q.vz -= q.g * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0 && q.vz < 0) { if (q.fleck && flecken.length < 60) { flecken.push([q.x, klemme(q.y, BODEN + 4, UNTEN - 2), 1 + Math.random() * 1.6]); q.leben = 0; } q.vz *= -.35; q.vx *= .6; q.vy *= .6; } }
-        if (q.ding) ding(q); else ell(c, `rgba(${q.farbe},${klemme((1 - q.t / q.leben) * 1.3, 0, .9)})`, q.x, q.y - q.z, q.r, q.r);
-      });
+      teilchen(dt, duese);
       c.drawImage(vorne, 0, 0);
 
       // Licht: dunkle Fläche, in die Lampen hineinleuchten, dann multiplizieren
@@ -527,18 +556,11 @@ void main(){
       staub.forEach(s => { if (!B.ruhig) { s.x += Math.sin(zeit * .3 + s.p) * .12 * s.v; s.y -= .05 * s.v; if (s.y < R.y + 20) s.y = UNTEN - 10; } ell(c, `rgba(255,225,170,${.12 + .12 * Math.sin(zeit * s.v + s.p)})`, s.x, s.y, 1, 1); });
       c.globalCompositeOperation = 'source-over';
 
-      // Geräuschwörter
-      worte = worte.filter(w => (w.t += dt) < 1.1);
-      worte.forEach(w => { const k = Math.min(1, w.t * 9), gr = 20 * w.gross * (1.5 - .5 * k); c.save(); c.translate(klemme(w.x, 180, 580), Math.max(84, w.y) - w.t * 14); c.rotate(w.dreh); c.globalAlpha = klemme((1.1 - w.t) * 3, 0, 1); c.font = `900 ${gr}px Rockwell,"Roboto Slab","Arial Black",Georgia,serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = Math.min(6, gr * .24); c.strokeStyle = '#150b12'; c.strokeText(w.text, 0, 0); c.fillStyle = w.farbe; c.fillText(w.text, 0, 0); c.restore(); });
+      woerter(dt);
 
-      wellen = wellen.filter(w => { w.r += w.v * dt; w.t = (w.t || 0) + dt; return w.v > 0 ? w.r < w.bis + 40 : w.r > w.bis; });
-      const vek = w => w ? [w.x, w.y, w.r, w.k * Math.min(1, w.t * 8 + .2) * (w.v > 0 ? klemme((w.bis + 40 - w.r) / 60, 0, 1) : 1) * (B.ruhig ? .5 : 1)] : [0, 0, 0, 0];
-      const wx = B.ruhig ? 0 : Math.sin(zeit * 71) * wackel * .5, wy = B.ruhig ? 0 : Math.cos(zeit * 83) * wackel * .5, s = kam.s * (1 + (B.ruhig ? 0 : ruck * .022));
-      if (post && !gutAus) K.drawImage(buehne, 0, 0, 95, 55);
-      if (post) post({mitte: [kam.x + wx, kam.y + wy], fokus: [kam.fx, kam.fy], halb, skala: s, zeit: zeit % 200, ruhig: B.ruhig ? 1 : 0, treffer: B.ruhig ? treffer * .4 : treffer, morgen: klemme((W.t / NachtWelt.NACHT - .85) * 2, 0, .3) + (ende && ende.wer === 'morgen' ? fort * .5 : 0), gut: gutAus ? 0 : 1, w0: vek(wellen[wellen.length - 1]), w1: vek(wellen[wellen.length - 2]), geist: [g.x, g.y - 40, (B.ruhig ? .3 : .9) * (1 - drin) * (1 - fort)]});
-      else { c2.fillStyle = '#07060b'; c2.fillRect(0, 0, canvas.width, canvas.height); c2.imageSmoothingEnabled = false; c2.drawImage(buehne, kam.fx - (kam.x + wx) * s, kam.fy - (kam.y + wy) * s, BW * s, BH * s); }
+      nachher(dt, halb, [g.x, g.y - 40, (B.ruhig ? .3 : .9) * (1 - drin) * (1 - fort)], klemme((W.t / NachtWelt.NACHT - .85) * 2, 0, .3) + (ende && ende.wer === 'morgen' ? fort * .5 : 0));
     };
     return B;
   }
-  window.NachtBild = {erzeugen, TEXTUREN, RAEUME};
+  window.NachtBild = {erzeugen, TEXTUREN, RAEUME, hilfe: {BW, BH, TAU, leinwand, klemme, wuerfel, re, ell, form, linie, kasten, glanz, T, setz, flaeche, maleAzubi, maleSteine}};
 })();

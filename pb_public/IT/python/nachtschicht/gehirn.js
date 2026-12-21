@@ -5,12 +5,15 @@
   NachtGehirn.lauf(code, W, {erlaubt: [namen], zeile(nr), fuehler(name, wert)})
       steuert die Welt W (welt.js) → Promise {fehler, zeile}. Am Programmende ist die Schicht vorbei.
       Es darf immer nur ein Programm laufen (Skulpt hat einen gemeinsamen Zustand).
-  NachtGehirn.schnell(code, art, erlaubt) → Promise {ende, buch, fehler, zeile}: ganzer Kampf ohne Bild in Millisekunden
+  NachtGehirn.schnell(code, welt, erlaubt) → Promise {ende, buch, fehler, zeile}: ganze Schicht ohne Bild in Millisekunden.
+      welt: Masche für NachtWelt ('azubi', 'runde') oder eine Funktion, die eine neue Welt liefert (z. B. () => new KindWelt({karte}))
+  Hat die Welt argument(typ, werte), prüft sie selbst, was in den Klammern steht (Kinder-Stockwerke).
 */
 (function () {
   'use strict';
   const MAX_ZEILEN = 4000;                            // Zeilen ohne einen einzigen Zug
-  const ZUEGE = ['stomp', 'sweep', 'throw', 'child', 'brick', 'boo', 'rest', 'say'], FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life'];
+  const ZUEGE = ['stomp', 'sweep', 'throw', 'brick', 'boo', 'rest', 'say', 'teleport', 'squeak', 'laugh', 'spin_head', 'wait'];
+  const FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life', 'porter_distance', 'porter_sees_me', 'porter_room', 'my_room', 'porter_hearts'];
   const ALLE = ZUEGE.concat(FUEHLER);
 
   const intern = n => n === 'throw' ? 'throw_$rw$' : n;   // in JavaScript reserviert, Skulpt hängt das intern an
@@ -78,10 +81,14 @@
           if (a.length) throw klage(`${n}() braucht nichts in den Klammern.`);
           const wert = W.fuehler[n]();
           if (o.fuehler) o.fuehler(n, wert);
-          return new Sk.builtin.int_(wert);
+          return typeof wert === 'boolean' ? (wert ? Sk.builtin.bool.true$ : Sk.builtin.bool.false$) : new Sk.builtin.int_(wert);
         }
         let wert = null;
-        if (n === 'throw' || n === 'child' || n === 'brick') {
+        if (W.argument) {
+          const r = W.argument(n, a.map((x, i) => typeof x === 'object' && x !== null ? new Sk.builtin.str(arguments[i]).v : x));
+          if (r.fehler) throw klage(r.fehler);
+          wert = r.wert;
+        } else if (n === 'throw') {
           if (a.length !== 1 || typeof a[0] !== 'number' || !Number.isInteger(a[0]) || a[0] < 1 || a[0] > 9) throw klage(`${n}() braucht ein Feld von 1 bis 9, zum Beispiel ${n}(5).` + (a.length === 1 && typeof a[0] === 'number' ? ` Hier kam ${a[0]} heraus.` : ''));
           wert = a[0];
         } else if (n === 'say') {
@@ -102,7 +109,7 @@
       if (W.ende) throw stopp();
       st.zeile = d.$lineno;
       if (o.zeile) o.zeile(st.zeile);
-      if (++st.leer > MAX_ZEILEN) { st.fehler = 'Der Geist denkt und denkt, aber er tut nichts. In der Schleife fehlt ein Zug.'; throw stopp(); }
+      if (++st.leer > MAX_ZEILEN) { st.fehler = W.kind ? 'Das Kind denkt und denkt, aber es tut nichts. In der Schleife fehlt ein Befehl, zum Beispiel wait().' : 'Der Geist denkt und denkt, aber er tut nichts. In der Schleife fehlt ein Zug.'; throw stopp(); }
       return null;
     }};
     try {
@@ -119,8 +126,8 @@
     return {fehler: null, zeile: null};
   }
 
-  async function schnell(code, art, erlaubt) {
-    const W = new NachtWelt({art});
+  async function schnell(code, welt, erlaubt) {
+    const W = typeof welt === 'function' ? welt() : new NachtWelt({art: welt});
     let erg = null;
     const l = lauf(code, W, {erlaubt}).then(r => { erg = r; if (r.fehler) W.abbrechen(); });
     let n = 0;

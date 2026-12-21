@@ -5,13 +5,16 @@
     {id, nr, titel, thema, fertig: false}                        gesperrte Taste im Aufzug
     {id, nr, titel, thema, raum, masche, auftrag, befehle: [...], boni: [...], ziel, zeilen: [a, b], start, fest, tipps}
       masche   Verhalten des Azubis (welt.js); sein Programm (NachtWelt.SKRIPT) kann man im zweiten Reiter lesen
+      karte    statt raum und masche: Kinder-Stockwerk (kind.js, kindbild.js). Man programmiert das Kind, der Azubi folgt
+               KindWelt.SKRIPT[karte]. anders: {befehl: {zeig, setz, text}} ändert die Befehlsknöpfe für dieses Stockwerk.
       boni     Kennungen aus NachtWelt.BONI, die es hier zu sammeln gibt
       ziel     so viele Punkte braucht eine Schicht, damit sie zählt (dann gilt das Stockwerk als geschafft)
       zeilen   Sterne für kurze Programme: höchstens a Zeilen ★★★, höchstens b ★★☆, sonst ★☆☆ (leere und Kommentarzeilen zählen nicht)
                Highscore (Punkte) und beste Sterne werden getrennt gespeichert.
       fest     so viele Zeilen am Anfang sind gesperrt (der graue Rahmen)
-    jammer: {treffer, schreck, spruch, sturz, heult, feierabend, puff, stein: [Texte]}   Was der Azubi sagt, reihum
-  Gespeichert werden je Stockwerk Code, Name des Geistes, Highscore und gesammelte Boni (Schlüssel pynacht-…).
+    jammer: {treffer, schreck, spruch, sturz, heult, feierabend, stein, gesehen, panik, unmoeglich, lachen, kopf, weg, kauert,
+             quietsch, erwischt: [Texte]}   Was der Azubi sagt, reihum
+  Gespeichert werden je Stockwerk Code, Name des Geistes (bzw. des Kindes), Highscore und gesammelte Boni (Schlüssel pynacht-…).
   Versteckter Testmodus: Mit #duell an der Adresse steuert man den Azubi selbst (Pfeiltasten, Leertaste saugt). Zählt nicht.
   window.NACHT: Zugriff für Tests.
 */
@@ -63,6 +66,8 @@
   function start({stockwerke, befehle, jammer}) {
     const ns = $('#ns'); ns.innerHTML = GERUEST; ns.classList.add('ohne-akte');
     const B = NachtBild.erzeugen($('#buehne')), BONI = NachtWelt.BONI;
+    const neueWelt = (s, beiEreignis) => s.karte ? new KindWelt({karte: s.karte, beiEreignis}) : new NachtWelt({art: s.masche, beiEreignis});
+    const nameKey = () => L && L.karte ? 'name-kind' : 'name';
     let L = null, W = new NachtWelt(), schicht = null, tempo = 1, markiert = [], rechnung = null, blaseBis = 0, blaseABis = 0, geladen = false;
 
     /* ---------- Einstellungen ---------- */
@@ -93,7 +98,7 @@
     }
     function einfuegen(n) {                                  // Klick auf einen Befehl
       if (schicht) return;
-      const b = befehle[n], text = b.setz || n + '()';
+      const b = zug(n), text = b.setz || n + '()';
       if (ed.getCursor().line < (L.fest || 0)) ed.setCursor({line: ed.lineCount() - 1});
       const cur = ed.getCursor(), zeile = ed.getLine(cur.line);
       if (b.wert) ed.replaceSelection(text);
@@ -101,6 +106,7 @@
       else ed.replaceSelection((zeile ? '' : einzug(cur.line)) + text);
       ed.focus();
     }
+    const zug = n => Object.assign({}, befehle[n], L && L.anders && L.anders[n]);
     function einzug(nr) { for (let i = nr - 1; i >= 0; i--) { const z = ed.getLine(i); if (z.trim()) return /^\s*/.exec(z)[0] + (/:\s*$/.test(z) ? '    ' : ''); } return ''; }
 
     /* ---------- Was der Geist gerade denkt: die Bedingung rechnet sich sichtbar aus ---------- */
@@ -111,7 +117,7 @@
       denk.nr = nr; denk.text = m && /\w+\(\)/.test(m[1]) ? m[1] : ''; denk.werte = [];
     }
     function zeigeRechnung(ja) {
-      let i = 0; const aus = denk.text.replace(/\b(player_\w+|my_life)\(\)/g, () => i < denk.werte.length ? denk.werte[i++] : '…');
+      let i = 0; const aus = denk.text.replace(/\b(player_\w+|porter_\w+|my_\w+)\(\)/g, () => i < denk.werte.length ? denk.werte[i++] : '…');
       if (!i) return;
       rechnungWeg();
       const s = document.createElement('span'); s.className = 'rechnet' + (ja ? '' : ' nein'); s.textContent = aus + (ja ? ' ✓' : ' ✗');
@@ -124,25 +130,35 @@
     function jammere(art, ms = 2100) { const l = jammer[art]; if (!l) return; dran[art] = (dran[art] === undefined ? 0 : dran[art] + 1) % l.length; $('#blaseA').textContent = l[dran[art]]; $('#blaseA').hidden = false; blaseABis = performance.now() + ms; }
 
     /* ---------- Schicht ---------- */
-    const geistName = () => ($('#name').value.trim() || 'Namenlos');
+    const geistName = () => ($('#name').value.trim() || (L && L.karte ? 'Das Kind' : 'Namenlos'));
     function ereignis(typ, d) {
       B.ereignis(typ, d);
+      if (W.kind) kindEreignis(typ, d);
       if (typ === 'schlag') NachtTon.spiele({stomp: 'wumms', sweep: 'wusch', throw: 'klonk', boo: 'boo'}[d.typ]);
       if (typ === 'treffer' || typ === 'schlaf' || typ === 'sturz') NachtTon.spiele(typ);
       if (typ === 'heult') NachtTon.spiele('heul');
       if (typ === 'ende' && d.wer === 'eingesaugt') NachtTon.spiele('schluerf');
       if (typ === 'sagt') blase(d.wert, 2400);
-      if (typ === 'ansage' && d.typ === 'child') NachtTon.spiele('klingel');
-      if (typ === 'puff') NachtTon.spiele('puff');
       if (typ === 'steine') NachtTon.spiele('klacker');
-      if (typ === 'auftauchen') jammere('puff', 2400);
       if (typ === 'treffer' && d.herzen) jammere(d.typ === 'brick' ? 'stein' : 'treffer');
-      if (typ === 'schreck' && W.art !== 'kinder') jammere('schreck');
+      if (typ === 'schreck' && !W.kind) jammere('schreck');
       if (typ === 'gekraenkt') jammere('spruch');
       if (typ === 'sturz') jammere('sturz');
       if (typ === 'heult') jammere('heult', 3200);
       if (typ === 'ende' && d.gut) jammere('feierabend', 4200);
       if (typ === 'bonus') { const e = document.createElement('div'); e.innerHTML = `<b>${esc(d.name)}</b> +${d.punkte}`; $('#pops').appendChild(e); setTimeout(() => e.remove(), 2600); NachtTon.spiele('fast'); boni(); }
+    }
+    function kindEreignis(typ, d) {                         // Kinder-Stockwerke: Geräusche und was der Azubi sagt
+      const ton = {teleport: 'puff', quietsch: 'quietsch', lachen: 'lachen', kopf: 'knack', unmoeglich: 'stich', erwischt: 'erwischt'}[typ];
+      if (ton) NachtTon.spiele(ton);
+      if (typ === 'gesehen') jammere(d.flieht ? 'panik' : 'gesehen');
+      if (typ === 'unmoeglich') jammere('unmoeglich', 3000);
+      if (typ === 'verschwindet') jammere('weg');
+      if (typ === 'lachen') jammere('lachen');
+      if (typ === 'kopf' && d.treffer) jammere('kopf');
+      if (typ === 'kauert') jammere('kauert', 3000);
+      if (typ === 'erwischt') jammere('erwischt', 4000);
+      if (typ === 'quietsch' && d.folgt && $('#blaseA').hidden) jammere('quietsch', 1500);
     }
     async function banner(text, unter, ms) { const b = $('#banner'); b.hidden = true; void b.offsetWidth; b.innerHTML = `<b>${esc(text)}</b>${unter ? `<span>${esc(unter)}</span>` : ''}`; b.hidden = false; await warte(ms); b.hidden = true; }
     function knoepfe() { ['#bTest', '#bReset', '#bAufzug', '#name'].forEach(s => { $(s).disabled = !!schicht; }); ed.setOption('readOnly', !!schicht); $('#ecke').hidden = !schicht; }
@@ -168,14 +184,14 @@
       meldung(''); markiere(); buch(null); $('#ergebnis').hidden = $('#blase').hidden = $('#blaseA').hidden = true; $('#pops').innerHTML = '';
       const k = schicht = {laeuft: false}, st = L; tempo = 1; tempoKnopf();
       const code = ed.getValue();
-      W = new NachtWelt({art: mensch ? 'mensch' : L.masche, beiEreignis: ereignis}); B.neuerKampf(); boni(); tasten.clear();
+      W = mensch ? new NachtWelt({art: 'mensch', beiEreignis: ereignis}) : neueWelt(L, ereignis); B.neuerKampf(); boni(); tasten.clear();
       if (mensch) { ns.classList.add('ohne-akte'); $('#hilfe').hidden = false; ed.getInputField().blur(); ns.focus({preventScroll: true}); }
       $('#hGeist').textContent = geistName(); $('#hud').hidden = false; knoepfe(); ns.scrollIntoView({block: 'end'}); $('#akte').scrollTop = 0;
-      NachtTon.spiele('gong'); await banner('22:00 Uhr', geistName() + ' gegen den Azubi', B.ruhig ? 700 : 1000);
+      NachtTon.spiele(W.kind ? 'spieluhr' : 'gong'); await banner('22:00 Uhr', geistName() + ' gegen den Azubi', B.ruhig ? 700 : 1000);
       let erg = {fehler: null};
       if (!W.ende) {
         k.laeuft = true; denk.text = '';
-        erg = await NachtGehirn.lauf(code, W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w)});
+        erg = await NachtGehirn.lauf(code, W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w === true ? 'True' : w === false ? 'False' : w)});
         if (erg.fehler) W.abbrechen();
         markiere(); rechnungWeg(); NachtTon.sauger(0);
         if (W.ende.wer !== 'abbruch') await warte(W.ende.wer === 'tot' ? 2400 : 1500);
@@ -197,6 +213,7 @@
       boni();
       const zust = e.herzen === 5 && e.nerven > 80 ? 'Dem Azubi geht es prima. Leider.' : `Der Azubi geht mit ${e.herzen === 1 ? '1 Herz' : e.herzen + ' Herzen'} und ${e.nerven} Nerven heim.`;
       const [titel, text] = e.wer === 'tot' ? ['Zu viel.', `Der Azubi spukt jetzt selbst.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''}`]
+        : e.wer === 'erwischt' ? ['Erwischt!', `${geistName()} muss ins Bett.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''} Ist er nur noch einen Schritt entfernt, hilft nur teleport(). Und nie auf sein Feld springen.`]
         : e.wer === 'eingesaugt' ? ['Eingesaugt!', `${geistName()} steckt im Staubsaugerbeutel.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''} Pause nur, wenn er am Boden liegt oder Angst hat.`]
         : zaehlt ? [`${zahl(e.punkte)} Punkte ${sterne(st3)}`, `${neu && alt ? 'Neuer Highscore! ' : ''}${zust} ${n} Zeilen${st3 < 3 ? `, für ${sterne(st3 + 1)} höchstens ${st.zeilen[3 - st3 - 1]}` : ''}.`]
         : [`${zahl(e.punkte)} Punkte`, `${zust} Für Sterne braucht die Schicht ${zahl(st.ziel)} Punkte.${neu && alt ? ' Trotzdem: neuer Highscore!' : ''}`];
@@ -214,12 +231,12 @@
     /* ---------- Reiter: das Programm des Azubis lesen ---------- */
     let skriptZeilen = [], skriptAn = -1;
     function zeigeSkript() {
-      const t = NachtWelt.SKRIPT[L.masche] || '', el = $('#skript'); el.innerHTML = '';
+      const t = (L.karte ? KindWelt.SKRIPT[L.karte] : NachtWelt.SKRIPT[L.masche]) || '', el = $('#skript'); el.innerHTML = '';
       skriptZeilen = t.replace(/\n$/, '').split('\n').map((z, i) => { const d = document.createElement('div'); d.className = 'cm-s-default'; d.dataset.nr = i + 1; CodeMirror.runMode(z || ' ', {name: 'python', version: 3}, d); el.appendChild(d); return z; });
       skriptAn = -1;
     }
     function markiereSkript(regel) {
-      const such = NachtWelt.REGEL[regel]; let i = -1;
+      const such = (L.karte ? KindWelt.REGEL : NachtWelt.REGEL)[regel]; let i = -1;
       if (such) for (let j = skriptZeilen.length - 1; j >= 0; j--) if (skriptZeilen[j].includes(such)) { i = j; break; }
       if (i === skriptAn) return;
       const k = $('#skript').children; if (k[skriptAn]) k[skriptAn].classList.remove('an'); if (k[i]) { k[i].classList.add('an'); const el = $('#skript'), z = k[i]; if (z.offsetTop < el.scrollTop || z.offsetTop + z.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = z.offsetTop - el.clientHeight / 2; } skriptAn = i;
@@ -232,11 +249,13 @@
 
     /* ---------- Stockwerke ---------- */
     function lade(s) {
-      L = s; ls.set('akt', s.id); B.raum(s.raum); B.neuerKampf(); W = new NachtWelt({art: s.masche});
+      L = s; ls.set('akt', s.id); if (s.raum) B.raum(s.raum); B.neuerKampf(); W = neueWelt(s);
+      $('#hLeben').hidden = !!s.karte; $('#rGehirn').textContent = s.karte ? 'Dein Kind' : 'Dein Geist'; $('#name').placeholder = s.karte ? 'Wie heißt das Kind?' : 'Wie heißt dein Geist?';
+      $('#bDuell').hidden = !!s.karte || !/duell/.test(location.hash + location.search);
       ['#titel', '#aufzug', '#ergebnis', '#hud', '#blase', '#blaseA'].forEach(x => { $(x).hidden = true; });
       $('#auftrag').innerHTML = s.auftrag; meldung(''); buch(null); $('#tipps').innerHTML = ''; $('#bTipp').hidden = !(s.tipps || []).length;
-      $('#name').value = ls.get('name') || '';
-      $('#zuege').innerHTML = s.befehle.map(n => `<button type="button" class="zug" data-n="${n}"><code>${esc(befehle[n].zeig || n + '()')}</code><span>${esc(befehle[n].text)}</span></button>`).join('');
+      $('#name').value = ls.get(nameKey()) || '';
+      $('#zuege').innerHTML = s.befehle.map(n => { const b = zug(n); return `<button type="button" class="zug" data-n="${n}"><code>${esc(b.zeig || n + '()')}</code><span>${esc(b.text)}</span></button>`; }).join('');
       const kopf = c => c.split('\n').slice(0, s.fest || 0).join('\n'), alt = ls.get('code-' + s.id);
       setzeCode(alt !== null && kopf(alt) === kopf(s.start) ? alt : s.start); boni(); knoepfe(); zeigeZeilen(); zeigeSkript(); reiter(false);
       ns.classList.remove('ohne-akte'); $('#akte').scrollTop = 0; setTimeout(() => { ed.refresh(); ed.focus(); ed.setCursor(ed.lineCount(), 0); }, 0);
@@ -251,7 +270,7 @@
     $('#bTitel').onclick = () => { $('#aufzug').hidden = true; $('#titel').hidden = false; };
     $('#bAufzug').onclick = aufzug; $('#bTest').onclick = () => testen(false); $('#bDuell').onclick = () => testen(true);
     $('#bDuell').hidden = !/duell/.test(location.hash + location.search);
-    $('#name').oninput = e => ls.set('name', e.target.value);
+    $('#name').oninput = e => ls.set(nameKey(), e.target.value);
     $('#zuege').onclick = e => { const b = e.target.closest('button[data-n]'); if (b) einfuegen(b.dataset.n); };
     $('#bTipp').onclick = () => { const n = $('#tipps').children.length; if (n < L.tipps.length) $('#tipps').insertAdjacentHTML('beforeend', `<div class="tipp">${L.tipps[n]}</div>`); $('#bTipp').hidden = n + 1 >= L.tipps.length; };
     $('#bReset').onclick = () => { if (confirm('Code auf den Anfang zurücksetzen?')) { setzeCode(L.start); ls.set('code-' + L.id, L.start); markiere(); meldung(''); } };
@@ -295,12 +314,12 @@
         $('#hLeben i').style.width = W.g.leben + '%'; $('#hLeben').classList.toggle('knapp', W.g.leben <= NachtWelt.SCHWACH); $('#hNerven i').style.width = W.p.nerven + '%';
       }
       if (schicht && !$('#skript').hidden) markiereSkript(W.p.regel);
-      haenge($('#blase'), blaseBis, jetzt, W.g.x, W.g.y - 88);
+      haenge($('#blase'), blaseBis, jetzt, W.g.x, W.g.y - (W.kind ? 64 : 88));
       const nahe = NachtWelt.abstand(W.p, W.g) < NachtWelt.NAH; haenge($('#blaseA'), blaseABis, jetzt, W.p.x, W.p.y - 48, nahe ? (W.p.x >= W.g.x ? 120 : -120) : 0);
       requestAnimationFrame(bild);
     }
     requestAnimationFrame(bild);
-    window.NACHT = {reiter, zeilenZahl, stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.masche, s.befehle); }};
+    window.NACHT = {reiter, zeilenZahl, stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.karte ? () => neueWelt(s) : s.masche, s.befehle); }};
   }
   window.NachtSpiel = {start};
 })();
