@@ -6,9 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nachtschicht – vibe learning</title>
 <!--
-  Nachtschicht (Spiel, Demo mit 2 Stockwerken): Man programmiert mit Python den Hausgeist eines Hotels, der dem Azubi eine möglichst
+  Nachtschicht (Spiel, Demo mit 4 Stockwerken): Man programmiert mit Python den Hausgeist eines Hotels, der dem Azubi eine möglichst
   schlimme Nacht bereitet. Er muss überleben, der Geist darf nicht eingesaugt werden. Gesammelt werden Punkte und Boni (Highscore).
-  Technik in nachtschicht/: welt.js (Regeln und Punkte), gehirn.js (Python), bild.js (Räume, Licht, Filter, Texturen), ton.js, spiel.js (Ablauf).
+  Im 2. und 3. Stock programmiert man stattdessen das Kind auf dem Dreirad (isometrische Flure, Variablen); erwischt der Azubi es, ist die Schicht verloren.
+  Technik in nachtschicht/: welt.js (Regeln und Punkte), kind.js (Regeln der Kinder-Stockwerke), gehirn.js (Python),
+  bild.js (Räume, Licht, Filter, Texturen), kindbild.js (Hotel von schräg oben), ton.js, spiel.js (Ablauf).
   Die Stockwerke stehen unten als Daten, Felder siehe Kopf von spiel.js.
 -->
 <script>/* ../../katalog.js */
@@ -84,7 +86,7 @@ window.KATALOG = {
             {id: 'pyvar', stufen: 3, datei: 'variablen.html', titel: 'Ausgabe, Variablen, Eingabe', text: 'print, Variablen und input: 10 Aufgaben bis zum Tauschen zweier Variablen, mit Erklärung und automatischer Prüfung.'},
             {id: 'pyif', stufen: 3, datei: 'bedingungen.html', titel: 'Bedingte Anweisung', text: 'if, elif und else: 10 Aufgaben mit Erklärung und automatischer Prüfung.'},
             {id: 'pyrobo', stufen: ['Reihenfolge', 'Sequenz', 'if', 'Endlosschleife (vorgegeben)', 'while True', 'while mit Bedingung', 'Funktionen', 'for'], datei: 'roboter.html', titel: 'Roboter-Garten (Prototyp)', text: 'Einen Gartenroboter mit Python steuern: Rätsel von der Sequenz über if und Schleifen bis zu Funktionen.'},
-            {id: 'pynacht', stufen: ['Reihenfolge', 'if und else', 'Variablen'], datei: 'nachtschicht.html', titel: 'Nachtschicht (Spiel)', text: 'Du programmierst den Hausgeist eines Hotels und bereitest dem Azubi eine schlimme Nacht. Punkte, Boni, Highscore. Demo mit drei Stockwerken.'},
+            {id: 'pynacht', stufen: ['Reihenfolge', 'if und else', 'Variablen', 'Variablen tauschen'], datei: 'nachtschicht.html', titel: 'Nachtschicht (Spiel)', text: 'Du programmierst den Hausgeist eines Hotels oder das unheimliche Kind auf dem Dreirad und bereitest dem Azubi eine schlimme Nacht. Punkte, Boni, Highscore. Demo mit vier Stockwerken.'},
             {id: 'pyfehler', datei: 'fehlersuche.html', titel: 'Fehlersuche', text: 'Syntax-, Laufzeit- und Logikfehler finden und verbessern: In einer Zeile steckt ein Fehler – endlos neue Aufgaben.'}
           ]
         },
@@ -2638,9 +2640,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
             boo direkt nach rest wirkt doppelt. Dazu die BONI, jeder einmal je Schicht.
   Maschen   azubi  geht nah ran; nach stomp hält er Abstand, nach sweep kommt er wieder nah
             runde  dreht seine Runde: nah, links hinten, nah, rechts hinten (alle RUNDE s); nach stomp flieht er kurz
-            kinder steht auf seinem Feld (place). Erwischt ihn das Kind auf dem Dreirad (child), kostet das 30 Nerven (nie halbiert),
-                   er verschwindet und taucht gegenüber wieder auf: place = 10 - place. Bausteine (brick) bleiben liegen;
-                   wer hineintritt, verliert ein Herz und liegt. Er saugt von jedem Feld aus.
             mensch wird mit Tasten gesteuert (versteckter Testmodus), W.tick({x, y, saugen})
   SKRIPT[masche] ist dasselbe Verhalten als lesbares Python für die Schüler. Wer wunsch(), schlag() oder tick() ändert, pflegt es mit.
   W.p.regel sagt, welcher Zweig von „Wohin er geht“ gerade gilt (boden, ausholen, angst, pause, platz), für die Markierung im Skript.
@@ -2653,7 +2652,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
     W.fuehler.<name>()         Werte für das Programm (player_distance …)
     W.ende                     null oder {wer: 'weg' | 'morgen' | 'tot' | 'eingesaugt' | 'abbruch', gut, punkte, roh, boni: [id], …}
     W.buch                     Schichtbuch: [{uhr, zeile, befehl, text, punkte}]
-  Ereignisse: ansage, schlag, treffer, puff, auftauchen, steine, schreck, sagt, punkte, bonus, sturz, heult, schlaf, ende
+  Die Kinder-Stockwerke (dort programmiert man das Kind) stehen in kind.js.
+  Ereignisse: ansage, schlag, treffer, schreck, sagt, punkte, bonus, sturz, heult, schlaf, ende
 
   Längen in Bildpunkten der Bühne; SCHRITTWEITE Punkte = 1 „Schritt“. Die Höhe ist perspektivisch gestaucht (SCHRAEG).
 */
@@ -2667,7 +2667,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
   // Dauer in s: ansage (er ahnt etwas), danach nachklang; kraft = Kosten
   const ZUG = {
     stomp: {ansage: 0.9, nach: 0.5, kraft: 14}, sweep: {ansage: 0.9, nach: 0.5, kraft: 14}, throw: {ansage: 1.0, nach: 0.4, kraft: 10},
-    boo: {ansage: 0.5, nach: 0.7, kraft: 10}, child: {ansage: 0.9, nach: 0.5, kraft: 12}, brick: {ansage: 0, nach: 0.5, kraft: 6}, say: {ansage: 0, nach: 0.8, kraft: 3}, rest: {ansage: 0, nach: 2.2, kraft: 0}
+    boo: {ansage: 0.5, nach: 0.7, kraft: 10}, say: {ansage: 0, nach: 0.8, kraft: 3}, rest: {ansage: 0, nach: 2.2, kraft: 0}
   };
   const BONI = {
     fast: {name: 'Fast umgebracht', text: 'Feierabend mit genau 1 Herz', punkte: 500},
@@ -2678,12 +2678,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
     loch: {name: 'Auf dem letzten Loch', text: `Geist entkommt mit höchstens ${SCHWACH} Kraft`, punkte: 250},
     ueber: {name: 'Überstunden', text: 'bis 6 Uhr durchspuken', punkte: 300},
     stolper: {name: 'Stolperfalle', text: 'Er fällt über einen Koffer, der daneben ging', punkte: 250},
-    alles: {name: 'Das volle Programm', text: 'stomp(), sweep() und throw() treffen', punkte: 300},
-    kette: {name: 'Kettenreaktion', text: 'Er taucht auf und steht gleich in Bausteinen', punkte: 300},
-    wo: {name: 'Wo bin ich?', text: '8-mal verschwunden', punkte: 250}
+    alles: {name: 'Das volle Programm', text: 'stomp(), sweep() und throw() treffen', punkte: 300}
   };
 
-  const FELDZUG = ['throw', 'child', 'brick'];          // Züge mit einem Feld 1–9
+  const FELDZUG = ['throw'];             // Züge mit einem Feld 1–9
   const abstand = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / SCHRAEG);
   const klemme = (v, a, b) => Math.max(a, Math.min(b, v));
   function feldNr(p) {
@@ -2703,12 +2701,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
       this.melde = o.beiEreignis || (() => {});
       this.t = 0; this.ende = null; this.endeT = 0; this.punkte = 0; this.boni = [];
       this.aktion = null; this.schlaeft = false; this.buch = []; this.koffer = [];
-      this.vorher = null; this.kette = {typ: null, n: 0}; this.gesagt = new Set(); this.getroffen = {stomp: 0, sweep: 0, throw: 0, child: 0, brick: 0};
-      this.steine = []; this.verschwunden = 0; this.aufgetaucht = -9;
+      this.vorher = null; this.kette = {typ: null, n: 0}; this.gesagt = new Set(); this.getroffen = {stomp: 0, sweep: 0, throw: 0};
       this.g = {x: MITTE.x, y: MITTE.y, leben: LEBEN, gesaugt: false};
       // unten: null oder {art: 'liegt' | 'heult' | 'starr', t: Restzeit}
       this.p = {x: TUER.x, y: TUER.y, vx: 0, vy: 0, herzen: HERZEN, nerven: NERVEN, unten: null, saugt: false, blick: -Math.PI / 2, weg: 0, lust: 'nah', flieht: 0};
-      if (this.art === 'kinder') { this.p.platz = 3; Object.assign(this.p, mitte(3)); this.p.blick = Math.PI / 2; }
       const W = this;
       this.fuehler = {
         player_distance: () => W.schritte(),
@@ -2747,7 +2743,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
         }
         this.g.leben -= kraft; this.aktion = a;
         if (typ === 'say') { this.melde('sagt', a); this.spruch(a); }
-        else if (typ === 'brick') this.baue(a);
         else this.melde('ansage', a);
       });
     }
@@ -2766,25 +2761,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
       this.gesagt.add(a.wert);
       const pkt = this.zaehle(20 * this.abnutzung('say')); this.nerv(5); this.notiz('Das sitzt.', pkt); this.melde('gekraenkt');
     }
-    baue(a) {                                         // Bausteine fallen auf ein Feld und bleiben dort liegen
-      const q = Object.assign(mitte(a.wert), {feld: a.wert, t: this.t}); q.scharf = this.p.unten && this.p.unten.art === 'weg' || abstand(this.p, q) >= 40;
-      this.steine = this.steine.filter(x => x.feld !== a.wert).concat(q);
-      this.melde('steine', q);
-      this.notiz(q.scharf ? `Bausteine liegen auf Feld ${a.wert}.` : `Bausteine auf Feld ${a.wert}. Er sieht sie fallen und bleibt stehen. Liegen bleiben sie trotzdem.`);
-    }
-    autsch(typ, text) {                               // gemeinsamer Teil eines Treffers; → true, wenn er tot ist
-      const p = this.p; p.herzen--; this.getroffen[typ]++;
-      const pkt = this.zaehle(100 * this.abnutzung(typ));
-      this.notiz(`${text} Noch ${p.herzen} ${p.herzen === 1 ? 'Herz' : 'Herzen'}.`, pkt);
-      this.melde('treffer', {typ, herzen: p.herzen, x: p.x, y: p.y});
-      if (p.herzen <= 0) { this.beende('tot'); return true; }
-      if (this.vorher === 'say' && typ !== 'brick') this.bonus('ansage');
-      const g = this.getroffen;
-      if (g.stomp + g.sweep + g.throw + g.child + g.brick === 3) this.bonus('koerper');
-      if (g.stomp && g.sweep && g.throw) this.bonus('alles');
-      this.nerv(8);
-      return false;
-    }
     trifft(a) {
       const d = abstand(this.p, this.g);
       if (a.typ === 'stomp') return d < NAH;
@@ -2802,19 +2778,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
         if (!p.unten && n >= 20) p.unten = {art: 'starr', t: still ? 1.6 : 0.8, dauer: 1.6};
         this.melde('schreck', {stark: still, x: p.x, y: p.y});
         if (still) this.bonus('emo');
-        return;
-      }
-      if (a.typ === 'child') {                        // trifft auch, wenn er liegt oder weint, nur nicht, wenn er weg ist
-        const drin = !(p.unten && p.unten.art === 'weg') && feldNr(p) === a.wert;
-        this.melde('schlag', {typ: 'child', wert: a.wert, treffer: drin});
-        if (!drin) return this.notiz(p.unten ? 'Daneben. Er ist gerade nicht da.' : `Daneben, er steht auf Feld ${feldNr(p)}.`);
-        const n = this.nerv(30), pkt = this.zaehle(n * 2);
-        if (p.nerven <= 0) p.nerven = 50;                // weint nur kurz, dann PUFF
-        p.unten = {art: 'weg', t: 0.9, dauer: 0.9}; p.vx = p.vy = 0; p.flieht = ANGST; this.verschwunden++;
-        this.notiz(`Das Kind erwischt ihn! ${Math.round(n)} Nerven, dann PUFF.`, pkt);
-        this.melde('schreck', {stark: true, x: p.x, y: p.y}); this.melde('puff', {x: p.x, y: p.y});
-        if (this.vorher === 'say') this.bonus('ansage');
-        if (this.verschwunden === 8) this.bonus('wo');
         return;
       }
       const drin = this.trifft(a) && !this.amBoden;
@@ -2855,12 +2818,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
       const p = this.p, g = this.g;
       p.regel = p.unten ? (p.unten.art === 'starr' ? 'ausholen' : 'boden') : this.holtAus ? 'ausholen' : p.flieht ? 'angst' : this.offen ? 'pause' : 'platz';
       if (p.unten || this.holtAus) return {x: 0, y: 0, saugen: false};
-      if (this.art === 'kinder') {                     // bleibt auf seinem Feld; der Schlauch reicht überallhin
-        if (p.flieht) return {x: 0, y: 0, saugen: false};
-        if (this.offen) return {x: 0, y: 0, saugen: true};
-        const z = mitte(p.platz), zx = z.x - p.x, zy = z.y - p.y, l = Math.hypot(zx, zy);
-        return {x: l > 3 ? zx / l : 0, y: l > 3 ? zy / l : 0, saugen: false};
-      }
       let nah = p.lust === 'nah', seite = p.x >= g.x ? 1 : -1;
       if (this.art === 'runde') { const ph = Math.floor(this.t / RUNDE) % 4; nah = ph % 2 === 0; if (!p.flieht) seite = ph === 1 ? -1 : 1; }
       if (this.offen) nah = true;
@@ -2886,7 +2843,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
       p.flieht = Math.max(0, p.flieht - dt);
       if (p.unten && (p.unten.t -= dt) <= 0) {
         if (p.unten.art === 'heult') p.nerven = 50;
-        if (p.unten.art === 'weg') { p.platz = 10 - p.platz; Object.assign(p, mitte(p.platz)); this.aufgetaucht = this.t; this.melde('auftauchen', {x: p.x, y: p.y}); }
         p.unten = null;
       }
       const e = this.art === 'mensch' ? this.steuer(eingabe) : this.wunsch(), l = Math.hypot(e.x, e.y); if (l > 1) { e.x /= l; e.y /= l; }
@@ -2897,19 +2853,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
       if (d < 34) { const w = Math.atan2((p.y - g.y) / SCHRAEG, p.x - g.x || 0.01); p.x = g.x + Math.cos(w) * 34; p.y = g.y + Math.sin(w) * 34 * SCHRAEG; }
       p.weg += Math.hypot(p.vx, p.vy) * dt; p.saugt = e.saugen;
       if (p.saugt) p.blick = Math.atan2(g.y - 14 - p.y, g.x - p.x); else if (Math.hypot(e.x, e.y) > 0.1) p.blick = Math.atan2(e.y, e.x);
-      // in Bausteine treten: nur in solche, die schon lagen, als er kam
-      this.steine.forEach(q => { if (!q.scharf && abstand(p, q) >= 40) q.scharf = true; });
-      if (!p.unten) {
-        const q = this.steine.find(x => x.scharf && abstand(p, x) < 30);
-        if (q) {
-          this.steine = this.steine.filter(x => x !== q); p.unten = {art: 'liegt', t: 1.5, dauer: 1.5}; p.vx = p.vy = 0;
-          const frisch = this.t - this.aufgetaucht < 0.2, a = this.aktion; this.aktion = null;
-          const tot = this.autsch('brick', `Er tritt in die Bausteine auf Feld ${q.feld}!`);
-          if (tot) { this.aktion = a; this.freigeben(); return; }
-          this.aktion = a;
-          if (frisch) this.bonus('kette');
-        }
-      }
       // über einen liegenden Koffer fallen
       if (!p.unten) {
         const k = this.koffer.find(q => abstand(p, q) < 26);
@@ -2919,7 +2862,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--glut);outline-o
           this.bonus('stolper'); this.nerv(8);
         }
       }
-      g.gesaugt = p.saugt && (d < SAUGWEITE || this.art === 'kinder');
+      g.gesaugt = p.saugt && d < SAUGWEITE;
       if (g.gesaugt) { g.leben = Math.max(0, g.leben - SAUGKRAFT * dt); if (g.leben <= 0) { if (this.aktion) this.notiz('Eingesaugt! In der Pause war er weder am Boden noch verängstigt.'); return this.beende('eingesaugt'); } }
       // Zug des Geistes
       const a = this.aktion;
@@ -3002,45 +2945,493 @@ ${HEULEN}
     else:
         walk_to(${m === 'azubi' ? 'place' : 'next_place_of_round()'})
 `; });
-  SKRIPT.kinder = `${KOPFZEILEN}
-place = 3                     # sein Feld
-
-while True:
-    # ---------- Das Kind auf dem Dreirad ----------
-    if child_on_my_field():       # egal ob er steht, liegt oder weint
-        nerves = nerves - 30      # das Kind wird ihm nie langweilig
-        if nerves <= 0:
-            nerves = 50           # kein Weinen, keine Zeit
-        scared(3.2)
-        vanish(0.9)               # PUFF! 0,9 s ist er weg
-        place = 10 - place        # ... und taucht gegenüber auf
-        appear_on(place)
-
-    # ---------- Bausteine ----------
-    if steps_on_bricks():         # nur in Bausteine, die schon lagen, als er kam
-        hearts = hearts - 1
-        nerves = nerves - 8
-        lie_down(1.5)
-
-${SCHRECK}
-${HEULEN}
-
-    # ---------- Wohin er geht ----------
-    if on_floor() or vanished():  # liegt, weint oder ist weg
-        stand_still()
-    elif ghost_winds_up() or frozen():   # Geist holt aus
-        stand_still()             # vor Schreck wie angewurzelt
-    elif is_scared():
-        stand_still()             # zittert und traut sich nichts
-    elif ghost_rests():
-        vacuum()                  # langer Schlauch: reicht von jedem Feld
-    else:
-        walk_to(place)            # in die Mitte seines Feldes
-`;
   // Zeile im Skript je Zweig von „Wohin er geht“
   const REGEL = {boden: 'if on_floor()', ausholen: 'elif ghost_winds_up()', angst: 'elif is_scared():', pause: 'elif ghost_rests():', platz: 'else:'};   // jeweils das letzte Vorkommen
   Object.assign(NachtWelt, {SKRIPT, REGEL});
   window.NachtWelt = NachtWelt;
+})();
+
+</script>
+<script>/* nachtschicht/kind.js */
+/*
+  kind.js – Nachtschicht, Kinder-Stockwerke: Man programmiert nicht den Geist, sondern das Kind auf dem Dreirad.
+  Hotel von schräg oben (isometrisch): Rezeption in der Mitte, Flure gehen davon weg (im Ringflur auch im Kreis).
+
+  Alles läuft in TAKTEN (TAKT s): Jeder Befehl des Kindes dauert einen Takt, in jedem Takt macht der Azubi genau eins:
+  einen Schritt (ein Feld) oder eine Drehung. Nichts ist zufällig: Dasselbe Programm gibt immer dieselbe Nacht.
+
+  Kind      steht immer vor einer Tür (Zimmernummer). teleport(nr) springt zu einer anderen Tür. Holt der Azubi es ein
+            (tritt er auf sein Feld), ist es „erwischt“ und muss ins Bett: alle Punkte futsch.
+            squeak() lockt ihn her, laugh() erschreckt ihn und er dreht sich zum Lachen um, spin_head() wirkt nur,
+            wenn er das Kind sieht (er erstarrt), brick() legt Bausteine vor die Tür, say(text), wait().
+  Azubi     sieht nur geradeaus (Kegel von 90°, SICHT Felder weit), Wände verdecken, über den Tresen sieht er hinweg.
+            Sieht er das Kind, läuft er hin. Sieht er es verschwinden, geht er zur Stelle und schaut sich um (links, rechts, zurück).
+            UNMÖGLICH: Er hatte das Kind fast (zuletzt gesehen 1 Schritt entfernt) und sieht es höchstens FENSTER Takte
+            später wieder, aber woanders und in eine andere Richtung schauend. In Panik (auf der Flucht) zählt das nicht noch einmal. Dann erstarrt er und flieht zur Rezeption, nie am Kind vorbei
+            (geht das nicht, kauert er in der Ecke). Bausteine: Wer hineintritt, verliert ein Herz und liegt.
+  Punkte    2 je Nerv, aber nur bis er zum ersten Mal weint; unmöglich +150, Bausteine +100, Spruch 20 (nur 3 verschiedene).
+            Dasselbe hintereinander bringt jedes Mal die Hälfte (Lachen, Kopf, Verschwinden, Bausteine, Sprüche).
+  Karten    KARTEN[name]: Zeilen ('#' Wand, '.' Boden, 'T' Tresen, 'S' sein Stuhl), tueren {nr: [x, y]}, kind (Starttür),
+            runde (Eckpunkte seines Rundgangs, optional), sitzen (so viele Takte sitzt er vor dem Rundgang)
+  SKRIPT[karte] ist dasselbe Verhalten als lesbares Python. Wer entscheide() oder taktEnde() ändert, pflegt es mit.
+
+  const W = new KindWelt({karte, beiEreignis(typ, daten)})   gleiche Schnittstelle wie NachtWelt (welt.js):
+    tick(), wartet, befehl(typ, wert, zeile) → Promise, programmEnde(), abbrechen(), fuehler.<name>(), ende, buch, punkte, boni
+    argument(typ, werte) → {wert} oder {fehler}: prüft, was in den Klammern steht
+    W.kind = true, W.K = Karte, W.iso(x, y) → Bühnenpunkt, W.p (Azubi), W.g (Kind), W.steine, W.sicht (Felder, die er sieht)
+  Ereignisse: teleport, quietsch, lachen, kopf, steine, sagt, gesehen, verschwindet, unmoeglich, kauert, treffer, schreck,
+              heult, punkte, bonus, ende
+*/
+(function () {
+  'use strict';
+  const TAKT = 0.5, NACHT_TAKTE = 100, SICHT = 10, FENSTER = 8, HERZEN = 5, NERVEN = 100;
+  const TW = 52, TH = 26, WANDHOCH = 50;                   // Kachel auf der Bühne (Breite, Höhe), Wandhöhe
+  const RICHTUNG = [{x: 0, y: -1}, {x: 1, y: 0}, {x: 0, y: 1}, {x: -1, y: 0}];   // 0 Nord, 1 Ost, 2 Süd, 3 West (im Raster)
+  const KARTEN = {
+    altbau: {
+      zeilen: [
+        '######.######',
+        '######.######',
+        '######.######',
+        '######.######',
+        '####.....####',
+        '####.....####',
+        '.............',
+        '####.....####',
+        '####.TTT.####',
+        '####..S..####'],
+      tueren: {201: [2, 6], 202: [0, 6], 203: [6, 2], 204: [6, 0], 205: [10, 6], 206: [12, 6]},   // je Flur: Mitte ungerade, Ende = Mitte + 1
+      kind: 206
+    },
+    ring: {
+      zeilen: [
+        '.............',
+        '.#####.#####.',
+        '.#####.#####.',
+        '.#####.#####.',
+        '.###.....###.',
+        '.###.....###.',
+        '.............',
+        '.###.....###.',
+        '.###.TTT.###.',
+        '.###..S..###.',
+        '.#####.#####.',
+        '.#####.#####.',
+        '.............'],
+      tueren: {301: [2, 0], 302: [10, 0], 303: [12, 4], 304: [12, 10], 305: [10, 12], 306: [3, 12], 307: [0, 10], 308: [0, 2]},
+      kind: 306, runde: [[6, 0], [12, 0], [12, 12], [0, 12], [0, 0], [6, 0]], sitzen: 3   // Rundgang im Uhrzeigersinn, jede zweite Runde rückwärts
+    }
+  };
+  const BONI = {
+    dreimal: {name: 'Das gibt’s doch nicht', text: '3-mal unmöglich gesehen', punkte: 400},
+    hinten: {name: 'Direkt hinter dir', text: 'laugh() ganz nah, ohne dass er das Kind sieht', punkte: 250},
+    eule: {name: 'Eulenblick', text: 'spin_head(), während er erstarrt ist', punkte: 300},
+    panik: {name: 'Panik', text: 'Auf der Flucht in Bausteine', punkte: 300},
+    knapp: {name: 'Knapp entwischt', text: 'teleport(), als er nur noch 1 Schritt entfernt war', punkte: 200},
+    falle: {name: 'In der Falle', text: 'Er kauert in der Ecke und traut sich nicht vorbei', punkte: 250}
+  };
+  const klemme = (v, a, b) => Math.max(a, Math.min(b, v));
+  const gleich = (a, b) => !!a && !!b && a.x === b.x && a.y === b.y;
+
+  // Karte vorbereiten: Felder, Türen und wo sie auf der Bühne liegt (Mitte der Bühne 380, 236)
+  function bereite(name) {
+    const K = KARTEN[name];
+    if (K.b) return K;
+    K.name = name; K.h = K.zeilen.length; K.b = K.zeilen[0].length;
+    K.feld = (x, y) => x < 0 || y < 0 || x >= K.b || y >= K.h ? '#' : K.zeilen[y][x];
+    K.begehbar = (x, y) => '.S'.includes(K.feld(x, y));
+    K.durchsichtig = (x, y) => K.feld(x, y) !== '#';
+    K.sitz = null; K.tresen = [];
+    K.zeilen.forEach((z, y) => [...z].forEach((f, x) => { if (f === 'S') K.sitz = {x, y}; if (f === 'T') K.tresen.push({x, y}); }));
+    K.nummern = Object.keys(K.tueren).map(Number).sort((a, b) => a - b);
+    K.tuer = {}; K.nummern.forEach(n => { const [x, y] = K.tueren[n]; K.tuer[n] = {x, y, nr: n}; });
+    K.ox = 380 - (K.b - K.h) * TW / 4; K.oy = 236 - (K.b + K.h) * TH / 4 + WANDHOCH / 2;
+    K.iso = (gx, gy) => ({x: K.ox + (gx - gy) * TW / 2, y: K.oy + (gx + gy) * TH / 2});   // Rasterpunkt (Ecken ganzzahlig) → Bühne
+    K.mitte = (x, y) => K.iso(x + .5, y + .5);
+    const ecken = [];                                  // Ausschnitt: alles, was gemalt wird (Boden und Wände daneben)
+    for (let y = -1; y <= K.h; y++) for (let x = -1; x <= K.b; x++) { let nah = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (K.feld(x + dx, y + dy) !== '#') nah = true; if (nah) ecken.push(K.iso(x, y), K.iso(x + 1, y + 1), K.iso(x + 1, y), K.iso(x, y + 1)); }
+    K.rahmen = {x: Math.min(...ecken.map(e => e.x)) - 10, y: Math.min(...ecken.map(e => e.y)) - WANDHOCH - 12};
+    K.rahmen.w = Math.max(...ecken.map(e => e.x)) + 10 - K.rahmen.x; K.rahmen.h = Math.max(...ecken.map(e => e.y)) + 14 - K.rahmen.y;
+    return K;
+  }
+  // kürzester Weg (vier Richtungen, feste Reihenfolge N O S W): → Liste der Felder ohne Start, oder null
+  function weg(K, von, nach, gesperrt) {
+    if (gleich(von, nach)) return [];
+    const key = (x, y) => y * K.b + x, vor = new Map([[key(von.x, von.y), null]]), q = [von];
+    for (let i = 0; i < q.length; i++) {
+      const f = q[i];
+      for (const r of RICHTUNG) {
+        const n = {x: f.x + r.x, y: f.y + r.y}, k = key(n.x, n.y);
+        if (vor.has(k) || !K.begehbar(n.x, n.y) || gesperrt && gleich(n, gesperrt) && !gleich(n, nach)) continue;
+        vor.set(k, f); if (gleich(n, nach)) { const w = [n]; let z = f; while (!gleich(z, von)) { w.unshift(z); z = vor.get(key(z.x, z.y)); } return w; }
+        q.push(n);
+      }
+    }
+    return null;
+  }
+  // Sieht jemand auf (x, y) mit Blickrichtung r das Feld z? Kegel von 90°, Wände verdecken
+  function sieht(K, von, r, z) {
+    const d = RICHTUNG[r], dx = z.x - von.x, dy = z.y - von.y, f = dx * d.x + dy * d.y, l = dx * -d.y + dy * d.x;
+    if (f < 1 || f > SICHT || Math.abs(l) > f) return false;
+    const n = Math.ceil(Math.hypot(dx, dy) * 4);
+    for (let i = 1; i < n; i++) { const x = Math.floor(von.x + .5 + dx * i / n), y = Math.floor(von.y + .5 + dy * i / n); if (!K.durchsichtig(x, y)) return false; }
+    return true;
+  }
+
+  class KindWelt {
+    constructor(o = {}) {
+      const K = this.K = bereite(o.karte || 'altbau');
+      this.kind = true; this.art = 'kind'; this.melde = o.beiEreignis || (() => {});
+      this.t = 0; this.takt = 0; this.ende = null; this.endeT = 0; this.punkte = 0; this.boni = []; this.buch = []; this.aktion = null;
+      this.kette = {typ: null, n: 0}; this.gesagt = new Set(); this.steine = []; this.unmoeglich = 0; this.sicht = []; this.geweint = false;
+      this.iso = K.iso;
+      const s = K.sitz, t = K.tuer[K.kind];
+      // Azubi: Feld, Blick, Ziel; unten: null | {art: 'liegt' | 'heult' | 'starr' | 'kauert', n: Takte}
+      this.p = {fx: s.x, fy: s.y, von: {x: s.x, y: s.y}, dir: 0, dirVon: 0, herzen: HERZEN, nerven: NERVEN, unten: null, ziel: null, flieht: false,
+        umschau: [], sitzt: 0, runde: -1, runden: 0, regel: 'sitzt', zuletzt: 0, vx: 0, vy: 0, weg: 0, saugt: false, blick: 0};
+      this.g = {fx: t.x, fy: t.y, raum: K.kind, leben: 100, gesaugt: false, puff: 0, dreh: 0, lacht: 0, quietscht: 0, von: null};
+      this.gesehen = {takt: -99, raum: 0, dir: -1, eben: false, nah: 99};
+      this.lage(0);
+      this.sicht = this.blickfeld();
+      const W = this;
+      this.fuehler = {
+        porter_distance: () => { const w = weg(K, W.feldP(), W.feldK()); return w ? w.length : 99; },
+        porter_sees_me: () => W.siehtKind(),
+        porter_room: () => W.p.zuletzt,
+        my_room: () => W.g.raum,
+        porter_hearts: () => W.p.herzen
+      };
+    }
+    feldP() { return {x: this.p.fx, y: this.p.fy}; }
+    feldK() { return {x: this.g.fx, y: this.g.fy}; }
+    siehtKind() { const p = this.p; return (!p.unten || p.unten.art === 'starr' || p.unten.art === 'kauert') && sieht(this.K, this.feldP(), p.dir, this.feldK()); }
+    blickfeld() { const K = this.K, p = this.p, l = []; if (p.unten && p.unten.art !== 'starr' && p.unten.art !== 'kauert') return l; for (let y = 0; y < K.h; y++) for (let x = 0; x < K.b; x++) if (K.durchsichtig(x, y) && sieht(K, this.feldP(), p.dir, {x, y})) l.push({x, y}); return l; }
+    get wartet() { return !this.aktion && !this.ende; }
+    uhr() {
+      const m = 22 * 60 + klemme((this.takt - 1 + (this.aktion ? Math.min(1, this.aktion.t / TAKT) : 1)) / NACHT_TAKTE, 0, 1) * 480;
+      return `${Math.floor(m / 60) % 24}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+    }
+    notiz(text, punkte = 0) {
+      const a = this.aktion || {}, z = this.buch[this.buch.length - 1];
+      if (z && !punkte && !z.punkte && z.basis === text && z.befehl === (a.befehl || '')) { z.n++; z.text = `${text} (${z.n}-mal)`; return; }
+      this.buch.push({uhr: this.uhr(), zeile: a.zeile || null, befehl: a.befehl || '', text, basis: text, n: 1, punkte}); }
+    zaehle(n, wo) { n = Math.round(n); this.punkte += n; if (n) this.melde('punkte', Object.assign({n}, wo || {x: this.p.x, y: this.p.y})); return n; }
+    bonus(id) { if (this.boni.includes(id)) return; this.boni.push(id); this.punkte += NachtWelt.BONI[id].punkte; this.melde('bonus', Object.assign({id}, NachtWelt.BONI[id])); }
+    abnutzung(typ) { if (this.kette.typ === typ) this.kette.n++; else this.kette = {typ, n: 0}; return Math.pow(0.5, this.kette.n); }
+    nerv(n) {                                         // → wie viele Nerven es wirklich gekostet hat
+      const p = this.p;
+      if (p.unten && p.unten.art === 'heult') return 0;
+      n = Math.min(n, p.nerven); p.nerven -= n;
+      if (p.nerven <= 0.01) {                         // weint, danach Angst wie vorher; Nerven bringen ab jetzt keine Punkte mehr
+        const angst = p.flieht || !!(p.unten && p.unten.danach === 'flieht');
+        p.nerven = 0; p.unten = {art: 'heult', n: 5, danach: angst ? 'flieht' : null}; p.flieht = false; p.umschau = []; this.melde('heult', {x: p.x, y: p.y}); this.bonus('trauma');
+        const war = this.geweint; this.geweint = true; return war ? 0 : n;
+      }
+      return this.geweint ? 0 : n;
+    }
+    // Position auf der Bühne: Azubi gleitet im Lauf des Taktes vom alten aufs neue Feld
+    lage(k) {
+      const p = this.p, g = this.g, K = this.K, e = k * k * (3 - 2 * k);
+      const a = K.mitte(p.von.x, p.von.y), b = K.mitte(p.fx, p.fy), x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e;
+      const geht = !gleich(p.von, this.feldP()) && k < 1;
+      p.vx = geht ? (b.x - a.x) / TAKT : 0; p.vy = geht ? (b.y - a.y) / TAKT : 0; if (geht) p.weg += Math.hypot(p.x - x, p.y - y);
+      p.x = x; p.y = y;
+      // Blick: Drehung über den kürzeren Weg, Rasterrichtung → Winkel auf der Bühne (nach hinten etwas steiler, dann sieht man den Rücken)
+      const w = r => { const d = RICHTUNG[r], sx = (d.x - d.y) * TW / 2, sy = (d.x + d.y) * TH / 2; return Math.atan2(sy * (sy < 0 ? 2.2 : 1.2), sx); };
+      let w0 = w(p.dirVon), w1 = w(p.dir); while (w1 - w0 > Math.PI) w1 -= 2 * Math.PI; while (w0 - w1 > Math.PI) w1 += 2 * Math.PI;
+      p.blick = w0 + (w1 - w0) * Math.min(1, k * 2.5);
+      const m = K.mitte(g.fx, g.fy); g.x = m.x; g.y = m.y;
+    }
+    argument(typ, a) {
+      const K = this.K;
+      if (typ === 'teleport') {
+        const liste = K.nummern.join(', ');
+        if (a.length !== 1 || typeof a[0] !== 'number' || !Number.isInteger(a[0])) return {fehler: `teleport() braucht eine Zimmernummer, zum Beispiel teleport(${K.nummern[0]}). Hier gibt es ${liste}.`};
+        if (!K.tuer[a[0]]) return {fehler: `Zimmer ${a[0]} gibt es auf diesem Stockwerk nicht. Es gibt ${liste}.`};
+        return {wert: a[0]};
+      }
+      if (typ === 'say') {
+        if (a.length !== 1) return {fehler: 'say() braucht genau einen Text, zum Beispiel say("Spielst du mit mir?").'};
+        return {wert: String(a[0]).slice(0, 80)};
+      }
+      if (a.length) return {fehler: `${typ}() braucht nichts in den Klammern.`};
+      return {wert: null};
+    }
+    befehl(typ, wert, zeile) {
+      if (this.ende) return Promise.resolve();
+      return new Promise(fertig => {
+        this.aktion = {typ, wert, zeile, befehl: typ + '(' + (typ === 'teleport' ? wert : typ === 'say' ? JSON.stringify(wert) : '') + ')', t: 0, fertig};
+        this.taktStart(this.aktion);
+      });
+    }
+    programmEnde() { if (!this.ende) this.beende('weg'); }
+    freigeben() { const a = this.aktion; this.aktion = null; if (a) a.fertig(); }
+    abbrechen() { this.ende = this.ende || {wer: 'abbruch', gut: false, punkte: 0, roh: 0, boni: []}; this.freigeben(); }
+    beende(wer) {
+      if (this.ende) return;
+      const p = this.p, gut = wer === 'weg' || wer === 'morgen';
+      if (gut) { if (p.herzen === 1) this.bonus('fast'); if (wer === 'morgen') this.bonus('ueber'); }
+      this.ende = {wer, gut, punkte: gut ? this.punkte : 0, roh: this.punkte, boni: this.boni.slice(), herzen: p.herzen, nerven: Math.ceil(p.nerven), leben: 100, t: this.t};
+      this.melde('ende', this.ende);
+    }
+
+    /* ---------- Ein Takt: erst das Kind, dann entscheidet der Azubi; am Ende schaut er ---------- */
+    taktStart(a) {
+      const p = this.p, g = this.g, K = this.K, sah = this.gesehen.eben;
+      this.takt++; p.von = this.feldP(); p.dirVon = p.dir; this.geraeusch = null; this.weg = null;
+      const hier = {x: g.x, y: g.y};
+      if (a.typ === 'teleport') {
+        const t = K.tuer[a.wert], alt = this.feldK(), war = weg(K, this.feldP(), alt);
+        if (gleich(t, alt)) { this.notiz(`Das Kind steht schon vor ${a.wert}.`); }
+        else {
+          g.fx = t.x; g.fy = t.y; g.raum = a.wert; g.puff = 1; g.von = hier; this.lage(0);
+          this.melde('teleport', {von: hier, nach: {x: g.x, y: g.y}});
+          if (sah) {                                  // er sieht es verschwinden
+            this.weg = alt;
+            const n = this.nerv(10 * this.abnutzung('puff')), pkt = this.zaehle(n * 2);
+            this.notiz(`Vor seinen Augen weg! ${Math.round(n)} Nerven.`, pkt); this.melde('verschwindet', {x: p.x, y: p.y}); this.melde('schreck', {stark: false, x: p.x, y: p.y});
+            if (war && war.length === 1 && !p.flieht) this.bonus('knapp');
+          } else this.notiz(`Das Kind steht jetzt vor ${a.wert}.`);
+          if (gleich(t, this.feldP())) { this.notiz('Direkt in seine Arme.'); this.erwischt = true; }
+        }
+      } else if (a.typ === 'squeak') {
+        this.geraeusch = 'quietsch'; g.quietscht = 1;
+      } else if (a.typ === 'laugh') {
+        g.lacht = 1; this.geraeusch = 'lachen';
+        const w = weg(K, this.feldP(), this.feldK()), nah = !this.siehtKind() && w && w.length <= 3;
+        const n = this.nerv(12 * (nah ? 2 : 1) * this.abnutzung('laugh')), pkt = this.zaehle(n * 2);
+        this.notiz(`${nah ? 'Direkt hinter ihm! ' : ''}Kinderlachen. ${Math.round(n)} Nerven.`, pkt);
+        this.melde('lachen', Object.assign({nah}, hier)); this.melde('schreck', {stark: nah, x: p.x, y: p.y});
+        if (nah) this.bonus('hinten');
+      } else if (a.typ === 'spin_head') {
+        g.dreh = 1;
+        if (this.siehtKind()) {
+          const eule = p.unten && p.unten.art === 'starr', n = this.nerv(30 * this.abnutzung('kopf')), pkt = this.zaehle(n * 2);
+          if (!p.unten || p.unten.art === 'kauert') p.unten = {art: 'starr', n: 4, danach: p.flieht || p.unten ? 'flieht' : null};   // 3 Takte starr; wer schon starr ist, bleibt es nicht länger
+          this.notiz(`Der Kopf dreht sich einmal ganz herum. Er sieht alles. ${Math.round(n)} Nerven.`, pkt);
+          this.melde('kopf', Object.assign({treffer: true}, hier)); this.melde('schreck', {stark: true, x: p.x, y: p.y});
+          if (eule) this.bonus('eule');
+        } else { this.melde('kopf', Object.assign({treffer: false}, hier)); this.notiz('Der Kopf dreht sich. Leider schaut niemand hin.'); }
+      } else if (a.typ === 'brick') {
+        const f = this.feldK(), q = {x: f.x, y: f.y, raum: g.raum, t: this.t, scharf: !gleich(f, this.feldP())};
+        this.steine = this.steine.filter(s => !gleich(s, f)).concat(q);
+        this.melde('steine', hier); this.notiz(`Bausteine vor ${g.raum}.`);
+      } else if (a.typ === 'say') {
+        this.melde('sagt', a);
+        if (this.gesagt.has(a.wert)) this.notiz('Den Spruch kennt er schon.');
+        else if (this.gesagt.size >= 3) this.notiz('Mehr als drei Sprüche hört er sich nicht an.');
+        else { this.gesagt.add(a.wert); const pkt = this.zaehle(20 * this.abnutzung('say')); this.nerv(5); this.notiz('Das sitzt.', pkt); this.melde('gekraenkt'); }
+      }
+      if (!this.ende) this.entscheide();
+      if (a.typ === 'squeak' && !this.ende) {           // erst jetzt weiß man, ob er nachschauen geht
+        const folgt = p.regel === 'quietsch';
+        this.melde('quietsch', Object.assign({folgt}, hier)); this.notiz(folgt ? 'Quiiietsch. Er kommt nachschauen.' : 'Quiiietsch. Er hat gerade anderes zu tun.');
+      }
+    }
+    entscheide() {                                    // Was der Azubi in diesem Takt tut: einen Schritt oder eine Drehung
+      const p = this.p, K = this.K, hier = this.feldP(), kind = this.feldK();
+      if (this.erwischt) { p.regel = 'jagt'; return; }
+      if (p.unten && p.unten.art !== 'kauert') { p.regel = 'boden'; return; }
+      if (this.geraeusch === 'lachen') {              // dreht sich zum Lachen um
+        const w = weg(K, hier, kind); if (w && w.length) p.dir = this.richtung(hier, w[0]);
+        p.regel = 'lachen'; p.umschau = []; if (p.unten) p.unten.n = Math.max(p.unten.n, 1); return;
+      }
+      if (p.unten) p.unten = null;                    // kauert: versucht es noch einmal
+      if (p.flieht) {
+        const w = weg(K, hier, K.sitz, kind);
+        if (!w) { p.unten = {art: 'kauert', n: 1}; p.regel = 'kauert'; const n = this.nerv(3); this.zaehle(n * 2); if (!this.kauerte) { this.kauerte = true; this.melde('kauert', {x: p.x, y: p.y}); this.notiz('Er traut sich nicht am Kind vorbei.'); this.bonus('falle'); } return; }
+        this.kauerte = false; p.regel = 'flieht';
+        if (!w.length) { p.flieht = false; p.dir = 0; p.ziel = null; p.runde = -1; return; }
+        return this.schritt(w[0]);
+      }
+      this.kauerte = false;
+      const siehtEs = this.gesehen.eben && !this.weg;
+      if (siehtEs) { p.ziel = kind; p.umschau = []; p.runde = -1; p.regel = 'jagt'; }
+      else if (this.weg) { p.ziel = this.weg; p.umschau = []; p.runde = -1; p.regel = 'sucht'; }
+      else if (this.geraeusch === 'quietsch') { p.ziel = kind; p.umschau = []; p.runde = -1; p.regel = 'quietsch'; }
+      if (p.umschau.length) { p.dir = (p.dir + p.umschau.shift()) % 4; p.regel = 'umschauen'; if (!p.umschau.length) p.ziel = null; return; }
+      if (p.ziel && gleich(p.ziel, hier) && !siehtEs) { p.umschau = [2, 1]; p.dir = (p.dir + 3) % 4; p.regel = 'umschauen'; return; }   // links, dann rechts (2 weiter), dann zurück (1 weiter)
+      if (!p.ziel && K.runde && p.runde >= 0) {      // Rundgang: Eckpunkt für Eckpunkt
+        const R = p.runden % 2 ? K.runde : K.runde.slice().reverse(), e = R[p.runde]; if (gleich(hier, {x: e[0], y: e[1]})) p.runde++;
+        if (p.runde < R.length) { const z = R[p.runde]; p.regel = 'runde'; return this.schritt(weg(K, hier, {x: z[0], y: z[1]})[0]); }
+        p.runde = -1;
+      }
+      if (!p.ziel) {
+        if (gleich(hier, K.sitz)) {
+          p.dir = 0; p.regel = 'sitzt'; p.sitzt++;
+          if (K.runde && p.sitzt > K.sitzen) { p.sitzt = 0; p.runde = 0; p.runden++; p.regel = 'runde'; }
+          return;
+        }
+        p.regel = 'zurueck'; return this.schritt(weg(K, hier, K.sitz)[0]);
+      }
+      p.sitzt = 0; if (!['jagt', 'sucht', 'quietsch'].includes(p.regel) || !siehtEs && p.regel === 'jagt') p.regel = 'geht';
+      const w = weg(K, hier, p.ziel); if (!w || !w.length) { p.ziel = null; return; }
+      return this.schritt(w[0]);
+    }
+    richtung(a, b) { return RICHTUNG.findIndex(r => r.x === b.x - a.x && r.y === b.y - a.y); }
+    schritt(f) {
+      const p = this.p; if (!f) return;
+      p.dir = this.richtung(this.feldP(), f); p.fx = f.x; p.fy = f.y;
+      if (gleich(f, this.feldK()) && !p.flieht) this.erwischt = true;
+    }
+    taktEnde() {
+      const p = this.p, g = this.g, K = this.K, hier = this.feldP();
+      if (this.erwischt) { this.notiz('Erwischt! Das Kind muss ins Bett.'); this.melde('erwischt', {x: g.x, y: g.y}); return this.beende('erwischt'); }
+      { const t = K.nummern.find(n => gleich(K.tuer[n], hier)); if (t) p.zuletzt = t; }
+      // Bausteine: nur solche, die schon lagen, bevor er aufs Feld kam
+      const q = this.steine.find(s => gleich(s, hier) && s.scharf);
+      if (q && (!p.unten || p.unten.art === 'kauert')) {
+        this.steine = this.steine.filter(s => s !== q); p.herzen--;
+        const pkt = this.zaehle(100 * this.abnutzung('brick'));
+        this.notiz(`Er tritt in die Bausteine vor ${q.raum}! Noch ${p.herzen} ${p.herzen === 1 ? 'Herz' : 'Herzen'}.`, pkt);
+        this.melde('treffer', {typ: 'brick', herzen: p.herzen, x: p.x, y: p.y});
+        if (p.herzen <= 0) return this.beende('tot');
+        if (p.flieht) this.bonus('panik');
+        this.nerv(8); if (!p.unten || p.unten.art !== 'heult') p.unten = {art: 'liegt', n: 4};
+        p.umschau = [];
+      }
+      this.steine.forEach(s => { if (!gleich(s, hier)) s.scharf = true; });
+      // Er schaut: geradeaus, Wände verdecken
+      const sah = this.gesehen.eben, siehtEs = this.siehtKind(), G = this.gesehen;
+      if (siehtEs) {
+        if (!sah || g.raum !== G.raum) {
+          if (this.takt - G.takt <= FENSTER && G.nah <= 1 && p.dir !== G.dir && g.raum !== G.raum && !p.flieht && !(p.unten && p.unten.danach === 'flieht')) this.schockiert();
+          else if (!sah) { const n = this.nerv(5), pkt = this.zaehle(n * 2); this.notiz(p.flieht ? 'Er sieht das Kind. AAAH!' : 'Er sieht das Kind.', pkt); this.melde('gesehen', {x: p.x, y: p.y, flieht: p.flieht}); }
+        }
+        const w = weg(K, hier, this.feldK()); G.takt = this.takt; G.raum = g.raum; G.dir = p.dir; G.nah = w ? w.length : 99;
+      }
+      G.eben = siehtEs;
+      // Zeiten am Boden laufen ab
+      if (p.unten && p.unten.art !== 'kauert' && --p.unten.n <= 0) {
+        if (p.unten.art === 'heult') p.nerven = 50;
+        if (p.unten.danach === 'flieht') { p.flieht = true; p.ziel = null; p.umschau = []; }
+        p.unten = null;
+      }
+      if (this.ende) return;
+      this.sicht = this.blickfeld();
+      if (this.takt >= NACHT_TAKTE) this.beende('morgen');
+    }
+    schockiert() {                                    // Das kann nicht sein!
+      const p = this.p, n = this.nerv(35), pkt = this.zaehle(150 + n * 2);
+      this.unmoeglich++;
+      this.notiz(`Eben war es doch noch woanders! ${Math.round(n)} Nerven.`, pkt);
+      this.melde('unmoeglich', {x: p.x, y: p.y}); this.melde('schreck', {stark: true, x: p.x, y: p.y});
+      if (this.unmoeglich === 3) this.bonus('dreimal');
+      if (!p.unten || p.unten.art !== 'heult') p.unten = {art: 'starr', n: 3, danach: 'flieht'};   // läuft am Ende dieses Taktes schon einmal ab: 2 Takte starr
+      p.umschau = []; p.ziel = null; p.runde = -1;
+    }
+    tick() {
+      const dt = NachtWelt.SCHRITT, a = this.aktion, g = this.g;
+      ['puff', 'dreh', 'lacht', 'quietscht'].forEach(k => { g[k] = Math.max(0, g[k] - dt * (k === 'dreh' ? .9 : 1.6)); });
+      if (this.ende) { this.endeT += dt; return; }
+      if (!a) return;
+      this.t += dt; a.t += dt;
+      this.lage(Math.min(1, a.t / TAKT));
+      if (a.t >= TAKT) { this.taktEnde(); this.lage(1); this.freigeben(); }
+    }
+  }
+
+  // Das Verhalten des Azubis zum Lesen. Muss zu entscheide(), taktEnde() und schockiert() passen.
+  const SKRIPT = {};
+  const RUNDE = {
+    ring: {
+      kopf: `
+sitting = 0                  # so lange sitzt er schon
+clockwise = False            # Richtung seines Rundgangs`,
+      sitzen: `    elif at(desk):
+        sit()                    # Blick in den Nordflur
+        sitting = sitting + 1
+        if sitting > 3:          # Zeit für den Rundgang
+            sitting = 0
+            clockwise = not clockwise    # jedes Mal andersherum
+            do_round(clockwise)  # Nordflur hoch, einmal um den Ring, zurück`
+    }
+  };
+  ['altbau', 'ring'].forEach(k => {
+    const r = RUNDE[k];
+    SKRIPT[k] = `# So denkt der Azubi. Er ändert nie etwas daran.
+# Jeder Befehl des Kindes dauert einen Takt. In jedem Takt macht
+# der Azubi genau eins: einen Schritt (ein Feld) oder eine Drehung.
+# Dasselbe Erschrecken mehrmals hintereinander kostet ihn jedes Mal
+# nur noch halb so viele Nerven.
+hearts = 5
+nerves = 100
+seen_takt = -99              # wann er das Kind zuletzt gesehen hat
+seen_room = 0                # vor welcher Tür es da stand
+seen_look = ""               # wohin er da geschaut hat
+seen_steps = 99              # wie viele Schritte es da weg war
+afraid = False
+goal = desk${r ? r.kopf : ''}
+
+while True:
+    takt = takt + 1
+    # ---------- 1. Was das Kind gerade tut ----------
+    if child_vanished_in_front_of_me():
+        nerves = nerves - 10     # halb so viel, wenn es eben schon so war
+        goal = seen_room         # "Wo ist es hin?"
+    if heard("squeak") and not afraid and not on_floor() and not frozen():
+        goal = child_room()      # nachschauen (bricht auch den Rundgang ab)
+    if heard("laugh"):
+        nerves = nerves - 12     # doppelt: höchstens 3 Schritte weg und
+                                 # er sieht das Kind nicht
+    if child_spins_head() and sees_child():
+        nerves = nerves - 30
+        if not frozen():
+            freeze(3)            # 3 Takte starr vor Schreck
+
+    # ---------- 2. Was er tut ----------
+    if on_floor() or frozen():   # liegt, weint oder ist starr
+        stand_still()
+    elif heard("laugh"):
+        turn_to_child()          # Wer lacht da?
+    elif afraid:
+        walk_to(desk)            # weg hier, aber nie am Kind vorbei:
+        if at(desk):             # geht das nicht, kauert er in der Ecke
+            afraid = False
+    elif sees_child():
+        walk_to(child_room())    # Hab ich dich! Ab ins Bett!
+    elif at(goal) and goal != desk:
+        look("left")             # einen Takt links, einen Takt rechts,
+        look("right")            # einen Takt zurück schauen
+        look("back")
+        goal = desk
+${r ? r.sitzen : `    elif at(desk):
+        sit()                    # Blick in den Nordflur`}
+    else:
+        walk_to(goal)            # kürzester Weg, ein Feld pro Takt
+
+    if steps_on_bricks():        # nur Bausteine, die schon vorher lagen
+        hearts = hearts - 1
+        nerves = nerves - 8
+        lie_down(3)
+
+    # ---------- 3. Was er sieht ----------
+    # Nur geradeaus (das helle Licht), Wände verdecken die Sicht.
+    if sees_child() and (not saw_it_last_takt() or child_room() != seen_room):
+        if (takt - seen_takt <= 8 and seen_steps <= 1 and not afraid
+                and looking() != seen_look and child_room() != seen_room):
+            # Eben hatte ich es fast, und jetzt ist es da drüben?!
+            nerves = nerves - 35
+            freeze(2)
+            afraid = True
+        elif not saw_it_last_takt():
+            nerves = nerves - 5  # Hallo? Kleine?
+    if sees_child():
+        seen_takt = takt
+        seen_room = child_room()
+        seen_look = looking()
+        seen_steps = steps_to_child()
+    if nerves <= 0:
+        cry(4)                   # 4 Takte am Boden, danach:
+        nerves = 50              # (wer Angst hatte, hat sie danach noch)
+`;
+  });
+  // Zeile im Skript je Zweig (jeweils das letzte Vorkommen)
+  const REGEL = {boden: 'if on_floor() or frozen()', lachen: 'turn_to_child()', flieht: 'walk_to(desk)', kauert: 'walk_to(desk)', jagt: 'walk_to(child_room())',
+    umschauen: 'elif at(goal) and goal != desk', sitzt: 'sit()', runde: 'do_round(', sucht: 'walk_to(goal)', quietsch: 'walk_to(goal)', geht: 'walk_to(goal)', zurueck: 'walk_to(goal)'};
+  Object.assign(KindWelt, {TAKT, NACHT_TAKTE, SICHT, FENSTER, TW, TH, WANDHOCH, RICHTUNG, KARTEN, SKRIPT, REGEL, bereite, weg, sieht});
+  if (window.NachtWelt) Object.assign(NachtWelt.BONI, BONI);
+  window.KindWelt = KindWelt;
 })();
 
 </script>
@@ -3052,12 +3443,15 @@ ${HEULEN}
   NachtGehirn.lauf(code, W, {erlaubt: [namen], zeile(nr), fuehler(name, wert)})
       steuert die Welt W (welt.js) → Promise {fehler, zeile}. Am Programmende ist die Schicht vorbei.
       Es darf immer nur ein Programm laufen (Skulpt hat einen gemeinsamen Zustand).
-  NachtGehirn.schnell(code, art, erlaubt) → Promise {ende, buch, fehler, zeile}: ganzer Kampf ohne Bild in Millisekunden
+  NachtGehirn.schnell(code, welt, erlaubt) → Promise {ende, buch, fehler, zeile}: ganze Schicht ohne Bild in Millisekunden.
+      welt: Masche für NachtWelt ('azubi', 'runde') oder eine Funktion, die eine neue Welt liefert (z. B. () => new KindWelt({karte}))
+  Hat die Welt argument(typ, werte), prüft sie selbst, was in den Klammern steht (Kinder-Stockwerke).
 */
 (function () {
   'use strict';
   const MAX_ZEILEN = 4000;                            // Zeilen ohne einen einzigen Zug
-  const ZUEGE = ['stomp', 'sweep', 'throw', 'child', 'brick', 'boo', 'rest', 'say'], FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life'];
+  const ZUEGE = ['stomp', 'sweep', 'throw', 'brick', 'boo', 'rest', 'say', 'teleport', 'squeak', 'laugh', 'spin_head', 'wait'];
+  const FUEHLER = ['player_distance', 'player_hearts', 'player_field', 'my_life', 'porter_distance', 'porter_sees_me', 'porter_room', 'my_room', 'porter_hearts'];
   const ALLE = ZUEGE.concat(FUEHLER);
 
   const intern = n => n === 'throw' ? 'throw_$rw$' : n;   // in JavaScript reserviert, Skulpt hängt das intern an
@@ -3125,10 +3519,14 @@ ${HEULEN}
           if (a.length) throw klage(`${n}() braucht nichts in den Klammern.`);
           const wert = W.fuehler[n]();
           if (o.fuehler) o.fuehler(n, wert);
-          return new Sk.builtin.int_(wert);
+          return typeof wert === 'boolean' ? (wert ? Sk.builtin.bool.true$ : Sk.builtin.bool.false$) : new Sk.builtin.int_(wert);
         }
         let wert = null;
-        if (n === 'throw' || n === 'child' || n === 'brick') {
+        if (W.argument) {
+          const r = W.argument(n, a.map((x, i) => typeof x === 'object' && x !== null ? new Sk.builtin.str(arguments[i]).v : x));
+          if (r.fehler) throw klage(r.fehler);
+          wert = r.wert;
+        } else if (n === 'throw') {
           if (a.length !== 1 || typeof a[0] !== 'number' || !Number.isInteger(a[0]) || a[0] < 1 || a[0] > 9) throw klage(`${n}() braucht ein Feld von 1 bis 9, zum Beispiel ${n}(5).` + (a.length === 1 && typeof a[0] === 'number' ? ` Hier kam ${a[0]} heraus.` : ''));
           wert = a[0];
         } else if (n === 'say') {
@@ -3149,7 +3547,7 @@ ${HEULEN}
       if (W.ende) throw stopp();
       st.zeile = d.$lineno;
       if (o.zeile) o.zeile(st.zeile);
-      if (++st.leer > MAX_ZEILEN) { st.fehler = 'Der Geist denkt und denkt, aber er tut nichts. In der Schleife fehlt ein Zug.'; throw stopp(); }
+      if (++st.leer > MAX_ZEILEN) { st.fehler = W.kind ? 'Das Kind denkt und denkt, aber es tut nichts. In der Schleife fehlt ein Befehl, zum Beispiel wait().' : 'Der Geist denkt und denkt, aber er tut nichts. In der Schleife fehlt ein Zug.'; throw stopp(); }
       return null;
     }};
     try {
@@ -3166,8 +3564,8 @@ ${HEULEN}
     return {fehler: null, zeile: null};
   }
 
-  async function schnell(code, art, erlaubt) {
-    const W = new NachtWelt({art});
+  async function schnell(code, welt, erlaubt) {
+    const W = typeof welt === 'function' ? welt() : new NachtWelt({art: welt});
     let erg = null;
     const l = lauf(code, W, {erlaubt}).then(r => { erg = r; if (r.fehler) W.abbrechen(); });
     let n = 0;
@@ -3190,7 +3588,8 @@ ${HEULEN}
     B.blut = false              ohne Blut (Pflaster und Verband bleiben)
     B.frei = {x, y, w, h}       sichtbarer Bereich des Canvas in CSS-Punkten (neben dem Editor); Kamera fährt dorthin
     B.raum('lobby' | 'flur')    Raum wählen
-    B.zeige(W, dt)              ein Bild der Welt W (welt.js) zeichnen
+    B.zeige(W, dt)              ein Bild der Welt W (welt.js) zeichnen; Kinder-Stockwerke (W.kind, kind.js) zeichnet kindbild.js
+                                isometrisch, Licht, Teilchen, Wörter und Filter sind gemeinsam
     B.ereignis(typ, daten)      Ereignisse der Welt: Druckwellen, Staub, Geräuschwörter
     B.wort(text, x, y, farbe, gross)   Geräuschwort in die Bühne
     B.ort(x, y)                 Bühnenpunkt → CSS-Punkt im Canvas (für Sprechblasen)
@@ -3335,10 +3734,6 @@ ${HEULEN}
       fenster: [[463, 148]], augen: [[274, 78]], nummern: [[165, '234'], [243, '235'], [371, '236'], [537, '238']]
     }
   };
-  RAEUME.kinderflur = Object.assign({}, RAEUME.flur, {
-    dinge: [['automat', 588, 88, 1], ['heizung', 440, 128], ['bausteinkiste', 126, 150, 1]],
-    vorne: [['servierwagen', 130, 338, 1], ['palme', 594, 318, 1]]
-  });
   const raeume = {};
   function male(name) {
     if (raeume[name]) return raeume[name];
@@ -3373,20 +3768,27 @@ ${HEULEN}
   /* ---------- Figuren ---------- */
   const GLUT = '120,240,215';
   // h: Herzen (5 heil … 1 fast hinüber), n: Nerven, pose: steht | liegt | heult | starr, blut: Nasenbluten zeigen
-  function maleAzubi(c, p, t, h, n, pose, blut) {
+  // o.lampe: Taschenlampe statt Staubsauger (Kinder-Stockwerke), o.mitte: x, ab dem er nach rechts umfällt
+  function maleAzubi(c, p, t, h, n, pose, blut, o = {}) {
     const boden = pose === 'liegt' || pose === 'heult', laeuft = !boden && Math.hypot(p.vx, p.vy) > 14, takt = laeuft ? p.weg * .16 : 0, s = Math.sin(takt);
     const humpelt = h <= 2 && laeuft, hoch = laeuft ? Math.abs(s) * 1.6 + (humpelt && s > 0 ? 2.5 : 0) : Math.sin(t * 2.2) * .5, zittern = pose === 'starr' ? Math.sin(t * 70) * 1.1 : n < 40 && !boden ? Math.sin(t * 55) * .6 : 0;
     const blick = boden || pose === 'starr' ? Math.PI / 2 : p.blick, bx = Math.cos(blick), by = Math.sin(blick), hinten = by < -.6, r = bx >= 0 ? 1 : -1;
     const haut = n < 40 ? '#d9b9a2' : '#e2b08c', jacke = h > 2 ? '#a8242d' : '#e8e3d6', hose = h > 1 ? '#2b2431' : '#f2ede2', gold = h > 2 ? '#e0b04c' : '#d8d2c4';
     c.save(); c.translate(p.x + zittern, p.y - (boden ? 0 : hoch));
-    if (pose === 'liegt') { c.translate(0, -5); c.rotate((p.x >= 380 ? 1 : -1) * 1.45); c.translate(0, 16); }
+    const kippt = p.x >= (o.mitte || 380) ? 1 : -1;
+    if (pose === 'liegt') { c.translate(0, -5); c.rotate(kippt * 1.45); c.translate(0, 16); }
     if (pose === 'heult') { c.translate(Math.sin(t * 5) * .8, 9); c.rotate(Math.sin(t * 5) * .05); }
     // Beine
     if (pose === 'heult') { c.fillStyle = hose; c.beginPath(); c.roundRect(-10, -19, 20, 9, 4); c.fill(); re(c, '#14100f', -10, -12, 7, 3); re(c, '#14100f', 3, -12, 7, 3); }
     else for (const k of [-1, 1]) { const f = k * s * 3.5; re(c, hose, k * 4 - 2.5, -11 + Math.max(0, f), 5, 9 - Math.max(0, f)); if (h <= 1) { re(c, haut, k * 4 - 2, -7, 4, 6); ell(c, '#c94f6a', k * 4, -10, 1, 1); } re(c, '#14100f', k * 4 - 3, -3 + Math.min(0, -f * .4), 6, 3); }
-    const rucksack = () => { c.fillStyle = '#51606b'; c.beginPath(); c.roundRect(-9, -33, 18, 20, 4); c.fill(); re(c, '#8fa3ad', -7, -31, 4, 15); re(c, '#e0a33c', -9, -21, 18, 2); ell(c, p.saugt ? '#7dffc9' : '#b3312c', 5, -28, 1.8, 1.8); };
+    const rucksack = () => { if (o.lampe) return; c.fillStyle = '#51606b'; c.beginPath(); c.roundRect(-9, -33, 18, 20, 4); c.fill(); re(c, '#8fa3ad', -7, -31, 4, 15); re(c, '#e0a33c', -9, -21, 18, 2); ell(c, p.saugt ? '#7dffc9' : '#b3312c', 5, -28, 1.8, 1.8); };
     const duese = () => {
       if (boden) return;
+      if (o.lampe) {                                        // Arm mit Taschenlampe in Blickrichtung
+        const hx = bx * 10, hy = -19 + by * 6, lx = bx * 17, ly = -19 + by * 10, zit = pose === 'starr' ? Math.sin(t * 60) * 1.2 : 0;
+        linie(c, jacke, 3.6, [[-r * 6, -24], [hx, hy + zit]]); ell(c, haut, hx, hy + zit, 2.6, 2.6);
+        linie(c, '#2b2b30', 4, [[hx, hy + zit], [lx, ly + zit]]); ell(c, '#fff4c8', lx, ly + zit, 2.4, 2.4); return;
+      }
       const hx = bx * 13, hy = -18 + by * 8, dx = bx * 25, dy = -18 + by * 17, w = p.saugt ? Math.sin(t * 60) * .8 : 0;
       linie(c, '#1d2226', 3.5, [[-r * 8, -18], [r * 2, -11], [hx, hy + w]]); linie(c, '#aab6bd', 3, [[hx, hy + w], [dx, dy + w]]);
       linie(c, '#e0a33c', 4.5, [[dx - by * 5, dy + bx * 4 + w], [dx + by * 5, dy - bx * 4 + w]]); ell(c, haut, hx, hy, 2.8, 2.8);
@@ -3420,23 +3822,8 @@ ${HEULEN}
     if (hinten) rucksack(); else duese();
     if (pose === 'heult') for (const k of [-1, 1]) linie(c, jacke, 4, [[k * 8, -24], [k * 9, -16], [k * 2, -15]]);                    // umarmt seine Knie
     c.restore();
-    if (pose === 'liegt') for (let i = 0; i < 3; i++) { const w = t * 5 + i * 2.1; c.fillStyle = '#ffd75e'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('★', p.x + (p.x >= 380 ? 20 : -20) + Math.cos(w) * 11, p.y - 18 + Math.sin(w) * 4); }
+    if (pose === 'liegt') for (let i = 0; i < 3; i++) { const w = t * 5 + i * 2.1; c.fillStyle = '#ffd75e'; c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillText('★', p.x + kippt * 20 + Math.cos(w) * 11, p.y - 18 + Math.sin(w) * 4); }
     return {x: p.x + bx * 27, y: p.y - 18 + by * 18 - hoch};     // Spitze der Düse
-  }
-  // Kind auf dem Dreirad (Platzhalter): blaues Kleid, Pony, klingelt. r: 1 fährt nach rechts, -1 nach links
-  function maleKind(c, x, y, t, r, alpha, faehrt) {
-    c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(r * 1.4, 1.4);
-    const tritt = faehrt ? t * 18 : 0, w = Math.sin(tritt) * 2;
-    ell(c, 'rgba(0,0,0,.35)', 0, 1, 16, 4);
-    ell(c, '#16110f', 10, -8, 8, 8); ell(c, '#9a9a9a', 10, -8, 2, 2); linie(c, '#6d6d6d', 1, [[10 + Math.cos(tritt) * 7, -8 + Math.sin(tritt) * 7], [10 - Math.cos(tritt) * 7, -8 - Math.sin(tritt) * 7]]);
-    ell(c, '#16110f', -10, -4, 4.5, 4.5); linie(c, '#b3312c', 3.5, [[-11, -6], [8, -10]]); linie(c, '#b3312c', 3, [[9, -9], [7, -22]]); linie(c, '#d9d9d9', 2.4, [[3, -23], [10, -23]]);
-    re(c, '#2b1d16', -6, -14, 9, 3);                                                     // Sattel
-    linie(c, '#f4f0e8', 2.6, [[-1, -17], [6 + w, -11], [10 + Math.cos(tritt) * 3, -8 + Math.sin(tritt) * 3]]);   // Beine, weiße Strümpfe
-    form(c, '#8fb3e0', [[-6, -15], [5, -15], [3, -31], [-4, -31]]); re(c, '#f4f0e8', -3, -31, 6, 2.4);              // Kleid mit Kragen
-    linie(c, '#e8c9b0', 2.2, [[1, -28], [7, -24], [8, -23]]);                              // Arm zum Lenker
-    ell(c, '#efd6c0', 0, -37, 6, 6.4); form(c, '#7a4b25', [[-6.5, -36], [-6, -42], [0, -44.5], [6, -42], [6.5, -36], [5, -39], [-5, -39]]);   // Pony
-    re(c, '#7a4b25', -6.5, -38, 2, 7); ell(c, '#2a1a14', 2.4, -36.5, .8, 1); ell(c, '#2a1a14', 4.8, -36.5, .8, 1); linie(c, '#9a4a48', .8, [[2.6, -33.4], [4.6, -33.4]]);
-    c.restore();
   }
   const STEINE = [[-12, -3, '#d8342c'], [4, -6, '#f2c230'], [-3, 4, '#2e6fd8'], [12, 3, '#3aa05a'], [-15, 6, '#f2c230'], [7, 9, '#d8342c'], [17, -4, '#e9e2d0']];
   function maleSteine(c, q, z) {
@@ -3555,12 +3942,12 @@ void main(){
     try { post = filter(canvas, buehne, klein); } catch (e) { console.warn('Nachtschicht ohne Filter:', e.message); }
     const c2 = post ? null : canvas.getContext('2d');
     const B = {ruhig: false, blut: true, frei: null, mitFilter: !!post};
-    let fahrten = [], flecken = [], raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, guete = 1, langsam = 0, gutAus = false;
+    let flecken = [], iso = false, raum = 'lobby', zeit = 0, teile = [], worte = [], wellen = [], wackel = 0, ruck = 0, treffer = 0, schlagT = 0, blitz = 0, naechsterBlitz = 9, bart = 0, guete = 1, langsam = 0, gutAus = false;
     const kam = {x: 380, y: 222, s: 0, fx: 0, fy: 0};
     const staub = Array.from({length: 46}, () => ({x: R.x + Math.random() * R.w, y: R.y + 30 + Math.random() * 270, p: Math.random() * 9, v: .4 + Math.random()}));
 
     B.raum = n => { raum = n; };
-    B.neuerKampf = () => { teile = []; flecken = []; fahrten = []; worte = []; wellen = []; bart = 0; treffer = wackel = ruck = schlagT = 0; };
+    B.neuerKampf = () => { teile = []; flecken = []; worte = []; wellen = []; bart = 0; treffer = wackel = ruck = schlagT = 0; };
     B.ort = (x, y) => { const f = canvas.clientWidth / canvas.width; return {x: ((x - kam.x) * kam.s + kam.fx) * f, y: ((y - kam.y) * kam.s + kam.fy) * f}; };
     B.wort = (text, x, y, farbe = '#ffe3a0', gross = 1) => worte.push({text, x, y, farbe, gross, t: 0, dreh: (Math.random() - .5) * .25});
     const wirf = (n, f) => { for (let i = 0; i < n; i++) teile.push(Object.assign({t: 0, leben: .5 + Math.random() * .6, z: 0, vz: 0, g: 0, r: 1.5}, f(i, n))); };
@@ -3573,7 +3960,6 @@ void main(){
         if (d.typ === 'stomp') { wellen.push({x: M.x, y: M.y, r: 6, v: 330, bis: NachtWelt.NAH + 22, k: 9}); wackel = 5; ruck = 1; B.wort('WUMMS', M.x, M.y - 92, '#ffc46b', 1.5); wirf(40, i => { const w = i / 40 * TAU, r = NachtWelt.NAH * (.8 + Math.random() * .25); return {x: M.x + Math.cos(w) * r, y: M.y + Math.sin(w) * r * .75, vx: Math.cos(w) * 40, vy: Math.sin(w) * 28, vz: 40 + Math.random() * 50, g: 190, r: 2.6, farbe: '190,150,120'}; }); }
         if (d.typ === 'sweep') { wellen.push({x: M.x, y: M.y, r: 280, v: -520, bis: NachtWelt.NAH, k: 8}); wackel = 2.5; B.wort('WUUUSCH', M.x, M.y - 98, '#9ff5e2', 1.3); wirf(70, () => { const w = Math.random() * TAU, r = 100 + Math.random() * 130; return {x: M.x + Math.cos(w) * r, y: klemme(M.y + Math.sin(w) * r * .75, BODEN, UNTEN), vx: -Math.sin(w) * 230, vy: Math.cos(w) * 120, vz: 25, g: 40, r: 1.8, farbe: '170,235,220'}; }); }
         if (d.typ === 'throw') { const f = NachtWelt.feldRechteck(d.wert), x = f.x + f.w / 2, y = f.y + f.h / 2; wellen.push({x, y, r: 3, v: 260, bis: 70, k: 7}); wackel = 4; ruck = .7; if (d.treffer) B.wort('KLONK', x, y - 34, '#ffc46b', 1.3); wirf(22, () => ({x, y, vx: (Math.random() - .5) * 190, vy: (Math.random() - .5) * 110, vz: 70 + Math.random() * 70, g: 260, r: 3, farbe: ['232,227,214', '168,36,45', '91,134,160'][Math.floor(Math.random() * 3)], leben: 1.1})); if (!d.treffer) B.wort('RUMMS', x, y - 34, '#d8c9a8', .9); }
-        if (d.typ === 'child') { fahrten.push({feld: d.wert, t: 0}); const f = NachtWelt.feldRechteck(d.wert); B.wort(d.treffer ? 'KLINGKLING!' : 'HIHI', f.x + f.w / 2, f.y + f.h + 34, '#bcd6ff', d.treffer ? 1 : .9); if (d.treffer) wackel = 3; }
         if (d.typ === 'boo') { wellen.push({x: M.x, y: M.y - 30, r: 10, v: 620, bis: 320, k: 6}); wackel = 3; ruck = 1.8; B.wort('BUUUH!', M.x, M.y - 96, '#d9b8ff', 1.7); }
       }
       if (typ === 'treffer') {
@@ -3583,8 +3969,16 @@ void main(){
       if (typ === 'schreck') wirf(d.stark ? 10 : 4, () => ({x: d.x, y: d.y - 36, vx: (Math.random() - .5) * 90, vy: (Math.random() - .5) * 30, vz: 50 + Math.random() * 50, g: 170, r: 1.6, farbe: '170,220,255'}));
       if (typ === 'sturz') { wackel = 3; B.wort('HOPPLA', d.x, d.y - 46, '#ffe3a0', 1.1); blute(d.x, d.y, 4); wirf(10, () => ({x: d.x, y: d.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 60, vz: 60, g: 220, r: 2.4, farbe: '200,170,130'})); }
       const rauch = (x, y, n) => wirf(n, () => ({x: x + (Math.random() - .5) * 26, y: y - Math.random() * 40, vx: (Math.random() - .5) * 60, vy: -10, vz: 30 + Math.random() * 30, g: 0, r: 4 + Math.random() * 4, farbe: '200,195,210', leben: .6 + Math.random() * .4}));
-      if (typ === 'puff') { rauch(d.x, d.y, 22); B.wort('PUFF', d.x, d.y - 58, '#e8e4f0', 1.3); }
-      if (typ === 'auftauchen') { rauch(d.x, d.y, 14); B.wort('?', d.x + 14, d.y - 54, '#ffe3a0', 1.4); }
+      // Kinder-Stockwerke (kind.js)
+      if (typ === 'teleport') { rauch(d.von.x, d.von.y, 16); rauch(d.nach.x, d.nach.y, 12); }
+      if (typ === 'quietsch') B.wort('QUIIIETSCH', d.x, d.y - 52, '#e9e2d0', .85);
+      if (typ === 'lachen') { B.wort(d.nah ? 'HIHIHIHI!' : 'hihihi', d.x, d.y - 56, '#bcd6ff', d.nah ? 1.2 : .85); if (d.nah) wackel = 2; }
+      if (typ === 'kopf') { B.wort(d.treffer ? 'KNACK KNACK' : 'knack', d.x, d.y - 60, '#e8e4f0', d.treffer ? 1.1 : .7); if (d.treffer) { wackel = 3; ruck = 1; } }
+      if (typ === 'gesehen') B.wort(d.flieht ? 'AAAH!' : '!', d.x + 12, d.y - 62, '#ffe3a0', 1.3);
+      if (typ === 'verschwindet') B.wort('?!', d.x + 12, d.y - 62, '#ffe3a0', 1.4);
+      if (typ === 'unmoeglich') { wellen.push({x: d.x, y: d.y - 24, r: 8, v: 520, bis: 260, k: 7}); wackel = 7; ruck = 2.2; treffer = .5; B.wort('UNMÖGLICH!', d.x, d.y - 72, '#d9b8ff', 1.6); }
+      if (typ === 'kauert') B.wort('BIBBER', d.x, d.y - 50, '#bcd6ff', .9);
+      if (typ === 'erwischt') { wackel = 4; B.wort('HAB DICH!', d.x, d.y - 64, '#ffc46b', 1.6); }
       if (typ === 'steine') B.wort('KLACKER', d.x, d.y - 40, '#f2c230', .8);
       if (typ === 'treffer' && d.typ === 'brick') B.wort('AUTSCH!', d.x, d.y - 76, '#f2c230', 1.2);
       if (typ === 'punkte') B.wort('+' + d.n, d.x + 34, d.y - 40, '#ffd75e', .75);
@@ -3592,11 +3986,12 @@ void main(){
       if (typ === 'ende' && d.wer === 'eingesaugt') { B.wort('SCHLÜRF', M.x, M.y - 92, '#9ff5e2', 1.7); }
     };
 
-    function groesse(dt) {
+    function groesse(dt, rahmen) {                          // rahmen: sichtbarer Ausschnitt der Bühne {x, y, w, h}
       const r = guete * Math.min(1.5, window.devicePixelRatio || 1), w = Math.max(2, Math.round(canvas.clientWidth * r)), h = Math.max(2, Math.round(canvas.clientHeight * r));
       if (canvas.width !== w || canvas.height !== h) { kam.s *= w / canvas.width; kam.fx *= w / canvas.width; kam.fy *= h / canvas.height; canvas.width = w; canvas.height = h; }
       const f = B.frei || {x: 0, y: 0, w: canvas.clientWidth, h: canvas.clientHeight}, q = w / canvas.clientWidth;
-      const s = Math.max(.2, Math.min(f.w * q / (R.w + 22), f.h * q / (R.h + 16))), fx = (f.x + f.w / 2) * q, fy = (f.y + f.h / 2) * q;
+      if (rahmen) { kam.x = rahmen.x + rahmen.w / 2; kam.y = rahmen.y + rahmen.h / 2; } else { kam.x = 380; kam.y = 222; }
+      const s = Math.max(.2, Math.min(f.w * q / (rahmen ? rahmen.w : R.w + 22), f.h * q / (rahmen ? rahmen.h : R.h + 16))), fx = (f.x + f.w / 2) * q, fy = (f.y + f.h / 2) * q;
       const k = kam.s && kam.fx ? 1 - Math.exp(-dt * 7) : 1;
       kam.s += (s - kam.s) * k; kam.fx += (fx - kam.fx) * k; kam.fy += (fy - kam.fy) * k;
       return {halb: [f.w * q / 2, f.h * q / 2]};
@@ -3633,8 +4028,48 @@ void main(){
       c.restore();
     }
 
+    // gemeinsam für beide Ansichten: Teilchen, Geräuschwörter, Filter
+    function teilchen(dt, duese) {
+      teile = teile.filter(q => (q.t += dt) < q.leben);
+      teile.forEach(q => {
+        if (q.zu && duese) { const k = q.t / q.leben; q.x += (duese.x - q.x) * k * .35; q.y += (duese.y - q.y) * k * .35; }
+        else { q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; q.vz -= q.g * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0 && q.vz < 0) { if (q.fleck && flecken.length < 60) { flecken.push([q.x, iso ? q.y : klemme(q.y, BODEN + 4, UNTEN - 2), 1 + Math.random() * 1.6]); q.leben = 0; } q.vz *= -.35; q.vx *= .6; q.vy *= .6; } }
+        if (q.ding) ding(q); else ell(c, `rgba(${q.farbe},${klemme((1 - q.t / q.leben) * 1.3, 0, .9)})`, q.x, q.y - q.z, q.r, q.r);
+      });
+    }
+    function woerter(dt) {
+      worte = worte.filter(w => (w.t += dt) < 1.1);
+      worte.forEach(w => { const k = Math.min(1, w.t * 9), gr = 20 * w.gross * (1.5 - .5 * k); c.save(); c.translate(iso ? klemme(w.x, 70, 690) : klemme(w.x, 180, 580), Math.max(iso ? 40 : 84, w.y) - w.t * 14); c.rotate(w.dreh); c.globalAlpha = klemme((1.1 - w.t) * 3, 0, 1); c.font = `900 ${gr}px Rockwell,"Roboto Slab","Arial Black",Georgia,serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = Math.min(6, gr * .24); c.strokeStyle = '#150b12'; c.strokeText(w.text, 0, 0); c.fillStyle = w.farbe; c.fillText(w.text, 0, 0); c.restore(); });
+
+    }
+    function nachher(dt, halb, geist, morgen) {
+      wellen = wellen.filter(w => { w.r += w.v * dt; w.t = (w.t || 0) + dt; return w.v > 0 ? w.r < w.bis + 40 : w.r > w.bis; });
+      const vek = w => w ? [w.x, w.y, w.r, w.k * Math.min(1, w.t * 8 + .2) * (w.v > 0 ? klemme((w.bis + 40 - w.r) / 60, 0, 1) : 1) * (B.ruhig ? .5 : 1)] : [0, 0, 0, 0];
+      const wx = B.ruhig ? 0 : Math.sin(zeit * 71) * wackel * .5, wy = B.ruhig ? 0 : Math.cos(zeit * 83) * wackel * .5, s = kam.s * (1 + (B.ruhig ? 0 : ruck * .022));
+      if (post && !gutAus) K.drawImage(buehne, 0, 0, 95, 55);
+      if (post) post({mitte: [kam.x + wx, kam.y + wy], fokus: [kam.fx, kam.fy], halb, skala: s, zeit: zeit % 200, ruhig: B.ruhig ? 1 : 0, treffer: B.ruhig ? treffer * .4 : treffer, morgen, gut: gutAus ? 0 : 1, w0: vek(wellen[wellen.length - 1]), w1: vek(wellen[wellen.length - 2]), geist});
+      else { c2.fillStyle = '#07060b'; c2.fillRect(0, 0, canvas.width, canvas.height); c2.imageSmoothingEnabled = false; c2.drawImage(buehne, kam.fx - (kam.x + wx) * s, kam.fy - (kam.y + wy) * s, BW * s, BH * s); }
+    }
+    // Kinder-Stockwerk: kindbild.js malt Raum, Figuren und Licht, der Rest ist wie oben
+    function zeigeKind(W, dt) {
+      dt = Math.min(dt, .1); zeit += dt; iso = true;
+      const {halb} = groesse(dt, W.K.rahmen), g = W.g, ende = W.ende;
+      langsam = dt > .026 ? langsam + 1 : Math.max(0, langsam - 1); if (langsam > 50 && document.hasFocus()) { langsam = 0; if (!gutAus) gutAus = true; else if (guete > .5) guete -= .25; }
+      wackel *= Math.exp(-dt * 8); ruck *= Math.exp(-dt * 7); treffer *= Math.exp(-dt * 4.5);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      const S = {c, L, W, zeit, dt, ruhig: B.ruhig, blut: B.blut, flecken, wirf};
+      NachtKindBild.szene(S);
+      teilchen(dt, null);
+      c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(dunkel, 0, 0, BW, BH);
+      c.globalCompositeOperation = 'lighter'; NachtKindBild.leuchten(S); c.globalCompositeOperation = 'source-over';
+      woerter(dt);
+      const fort = ende && ende.gut ? klemme(W.endeT / 2.2, 0, 1) : 0;
+      nachher(dt, halb, [g.x, g.y - 30, (B.ruhig ? .15 : .6) * Math.max(g.dreh, g.puff)], klemme((W.takt / KindWelt.NACHT_TAKTE - .85) * 2, 0, .3) + (ende && ende.wer === 'morgen' ? fort * .5 : 0));
+    }
+
     B.zeige = (W, dt, o = {}) => {
-      dt = Math.min(dt, .1); zeit += dt;
+      if (W.kind) return zeigeKind(W, dt);
+      dt = Math.min(dt, .1); zeit += dt; iso = false;
       const {halb} = groesse(dt), {hinten, vorne, schein, D} = male(raum), p = W.p, g = W.g, ende = W.ende, eT = W.endeT;
       // langsame Rechner: erst den Schimmer weg, dann weniger Punkte
       langsam = dt > .026 ? langsam + 1 : Math.max(0, langsam - 1); if (langsam > 50 && document.hasFocus()) { langsam = 0; if (!gutAus) gutAus = true; else if (guete > .5) guete -= .25; }
@@ -3675,20 +4110,12 @@ void main(){
       if (P.y < g.y) { portier(); geist(); } else { geist(); portier(); }
       if (ende && ende.wer === 'tot' && eT > .5) { const k = klemme((eT - .5) / 1.6, 0, 1); c.save(); c.translate(p.x + Math.sin(zeit * 2) * 4, p.y - 8 - k * 46); c.scale(.42, .42); maleGeist(c, {x: 0, y: 0, blickX: 0, blickY: 0}, zeit, 'ruhig', null, 0, k * .9, false); c.fillStyle = '#a8242d'; c.beginPath(); c.roundRect(-13, -98, 26, 17, 4); c.fill(); re(c, '#e0b04c', -13, -85, 26, 4); c.restore(); }
       // Kind: erst schemenhaft am Feldrand, dann fährt es quer durchs Feld und ist wieder weg
-      if (a && a.typ === 'child' && !a.geschlagen) { const f = NachtWelt.feldRechteck(a.wert), r = f.x + f.w / 2 < 380 ? 1 : -1; maleKind(c, r > 0 ? f.x + 8 : f.x + f.w - 8, f.y + f.h / 2 + 8, zeit, r, .2 + a.ansage * .75 * (.85 + .15 * Math.sin(zeit * 9)), false); }
-      fahrten = fahrten.filter(q => (q.t += dt) < .75);
-      fahrten.forEach(q => { const f = NachtWelt.feldRechteck(q.feld), r = f.x + f.w / 2 < 380 ? 1 : -1, k = q.t / .75, x0 = r > 0 ? f.x + 8 : f.x + f.w - 8; maleKind(c, x0 + r * (f.w + 30) * k, f.y + f.h / 2 + 8, zeit, r, klemme((1 - k) * 3, 0, .9), true); });
       if (koffer) { c.save(); c.translate(koffer.x, koffer.y - koffer.z); c.rotate(koffer.k * 9); c.drawImage(T('koffer'), -15, -12, 30, 24); c.restore(); }
       // Teilchen
       if (g.gesaugt && duese) { wirf(2, () => ({x: g.x + (Math.random() - .5) * 40, y: g.y - 14 - Math.random() * 44, zu: 1, leben: .35, r: 2, farbe: GLUT})); }
       else if (p.saugt && duese && Math.random() < .3) wirf(1, () => ({x: duese.x + Math.cos(p.blick) * 24 + (Math.random() - .5) * 14, y: duese.y + Math.sin(p.blick) * 20, zu: 1, leben: .3, r: 1.2, farbe: '190,180,160'}));
       if (W.schlaeft && !ende && Math.random() < dt * 1.2) B.wort('Z', g.x + 24 + Math.random() * 12, g.y - 62, '#c9b8f0', .7);
-      teile = teile.filter(q => (q.t += dt) < q.leben);
-      teile.forEach(q => {
-        if (q.zu && duese) { const k = q.t / q.leben; q.x += (duese.x - q.x) * k * .35; q.y += (duese.y - q.y) * k * .35; }
-        else { q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; q.vz -= q.g * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0 && q.vz < 0) { if (q.fleck && flecken.length < 60) { flecken.push([q.x, klemme(q.y, BODEN + 4, UNTEN - 2), 1 + Math.random() * 1.6]); q.leben = 0; } q.vz *= -.35; q.vx *= .6; q.vy *= .6; } }
-        if (q.ding) ding(q); else ell(c, `rgba(${q.farbe},${klemme((1 - q.t / q.leben) * 1.3, 0, .9)})`, q.x, q.y - q.z, q.r, q.r);
-      });
+      teilchen(dt, duese);
       c.drawImage(vorne, 0, 0);
 
       // Licht: dunkle Fläche, in die Lampen hineinleuchten, dann multiplizieren
@@ -3711,20 +4138,254 @@ void main(){
       staub.forEach(s => { if (!B.ruhig) { s.x += Math.sin(zeit * .3 + s.p) * .12 * s.v; s.y -= .05 * s.v; if (s.y < R.y + 20) s.y = UNTEN - 10; } ell(c, `rgba(255,225,170,${.12 + .12 * Math.sin(zeit * s.v + s.p)})`, s.x, s.y, 1, 1); });
       c.globalCompositeOperation = 'source-over';
 
-      // Geräuschwörter
-      worte = worte.filter(w => (w.t += dt) < 1.1);
-      worte.forEach(w => { const k = Math.min(1, w.t * 9), gr = 20 * w.gross * (1.5 - .5 * k); c.save(); c.translate(klemme(w.x, 180, 580), Math.max(84, w.y) - w.t * 14); c.rotate(w.dreh); c.globalAlpha = klemme((1.1 - w.t) * 3, 0, 1); c.font = `900 ${gr}px Rockwell,"Roboto Slab","Arial Black",Georgia,serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = Math.min(6, gr * .24); c.strokeStyle = '#150b12'; c.strokeText(w.text, 0, 0); c.fillStyle = w.farbe; c.fillText(w.text, 0, 0); c.restore(); });
+      woerter(dt);
 
-      wellen = wellen.filter(w => { w.r += w.v * dt; w.t = (w.t || 0) + dt; return w.v > 0 ? w.r < w.bis + 40 : w.r > w.bis; });
-      const vek = w => w ? [w.x, w.y, w.r, w.k * Math.min(1, w.t * 8 + .2) * (w.v > 0 ? klemme((w.bis + 40 - w.r) / 60, 0, 1) : 1) * (B.ruhig ? .5 : 1)] : [0, 0, 0, 0];
-      const wx = B.ruhig ? 0 : Math.sin(zeit * 71) * wackel * .5, wy = B.ruhig ? 0 : Math.cos(zeit * 83) * wackel * .5, s = kam.s * (1 + (B.ruhig ? 0 : ruck * .022));
-      if (post && !gutAus) K.drawImage(buehne, 0, 0, 95, 55);
-      if (post) post({mitte: [kam.x + wx, kam.y + wy], fokus: [kam.fx, kam.fy], halb, skala: s, zeit: zeit % 200, ruhig: B.ruhig ? 1 : 0, treffer: B.ruhig ? treffer * .4 : treffer, morgen: klemme((W.t / NachtWelt.NACHT - .85) * 2, 0, .3) + (ende && ende.wer === 'morgen' ? fort * .5 : 0), gut: gutAus ? 0 : 1, w0: vek(wellen[wellen.length - 1]), w1: vek(wellen[wellen.length - 2]), geist: [g.x, g.y - 40, (B.ruhig ? .3 : .9) * (1 - drin) * (1 - fort)]});
-      else { c2.fillStyle = '#07060b'; c2.fillRect(0, 0, canvas.width, canvas.height); c2.imageSmoothingEnabled = false; c2.drawImage(buehne, kam.fx - (kam.x + wx) * s, kam.fy - (kam.y + wy) * s, BW * s, BH * s); }
+      nachher(dt, halb, [g.x, g.y - 40, (B.ruhig ? .3 : .9) * (1 - drin) * (1 - fort)], klemme((W.t / NachtWelt.NACHT - .85) * 2, 0, .3) + (ende && ende.wer === 'morgen' ? fort * .5 : 0));
     };
     return B;
   }
-  window.NachtBild = {erzeugen, TEXTUREN, RAEUME};
+  window.NachtBild = {erzeugen, TEXTUREN, RAEUME, hilfe: {BW, BH, TAU, leinwand, klemme, wuerfel, re, ell, form, linie, kasten, glanz, T, setz, flaeche, maleAzubi, maleSteine}};
+})();
+
+</script>
+<script>/* nachtschicht/kindbild.js */
+/*
+  kindbild.js – Nachtschicht, Kinder-Stockwerke: das Hotel von schräg oben (isometrisch)
+
+  NachtKindBild.szene(S)     malt Boden, Wände, Türen, Tresen, Bausteine und Figuren auf S.c (Bühne 760 × 440) und füllt das
+                             Licht S.L (Viertelgröße, wird danach multipliziert). S = {c, L, W, zeit, dt, ruhig, blut, flecken, wirf}
+  NachtKindBild.leuchten(S)  danach addiert: Türnummern, Lampen, Augen
+  Aufgerufen von bild.js (zeigeKind), das auch Teilchen, Geräuschwörter und den Filter beisteuert.
+
+  Wände: Liegt vor einer Wand Boden und dahinter keiner, ist sie hoch (Tapete, Türen, Lampen). Alle anderen Wände sind
+  aufgeschnitten (KURZ), damit man in die Flure schaut. Das Hintergrundbild wird je Karte einmal gemalt; Blöcke, die vor
+  einer Figur stehen, werden nach der Figur noch einmal gemalt.
+  Licht: Was der Azubi sieht (W.sicht), ist hell, so sieht man, wohin seine Taschenlampe reicht.
+*/
+(function () {
+  'use strict';
+  const {BW, BH, TAU, leinwand, klemme, wuerfel, re, ell, form, linie, glanz, T, flaeche, maleAzubi, maleSteine} = NachtBild.hilfe;
+  const {TW, TH, WANDHOCH, SICHT} = KindWelt;
+  const KURZ = 12, TRESEN = 19;
+  const WARM = '255,176,92', LICHT = '255,232,186', KALT = '150,185,255';
+  const bilder = {};
+
+  const istBoden = (K, x, y) => K.feld(x, y) !== '#';
+  const flaecheAuf = (c, name, x, y, b, h) => flaeche(c, name, x, y, b, h);
+
+  /* ---------- Karte vorbereiten: Blöcke, Teppich, Lampen ---------- */
+  function bereite(K) {
+    if (bilder[K.name]) return bilder[K.name];
+    const bloecke = [], lampen = [], tuerAn = {};
+    // Tür: auf der sichtbaren Wand hinter dem Feld (oben: Südseite des Blocks darüber, links: Ostseite des Blocks daneben)
+    K.nummern.forEach(n => { const t = K.tuer[n]; if (!istBoden(K, t.x, t.y - 1)) tuerAn[`${t.x},${t.y - 1},s`] = n; else if (!istBoden(K, t.x - 1, t.y)) tuerAn[`${t.x - 1},${t.y},o`] = n; });
+    for (let y = -1; y <= K.h; y++) for (let x = -1; x <= K.b; x++) {
+      if (istBoden(K, x, y)) continue;
+      let nah = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (istBoden(K, x + dx, y + dy)) nah = true;
+      const draussen = x < 0 || y < 0 || x >= K.b || y >= K.h;
+      if (draussen && !nah) continue;
+      const vorn = istBoden(K, x + 1, y) || istBoden(K, x, y + 1) || istBoden(K, x + 1, y + 1);
+      const frei = ![[-1, 0], [0, -1], [-1, -1], [-2, -1], [-1, -2]].some(([dx, dy]) => istBoden(K, x + dx, y + dy));
+      const hoch = vorn && frei && !(x >= K.b || y >= K.h) ? WANDHOCH : nah ? KURZ : KURZ - 4;
+      const b = {x, y, hoch, nah, s: tuerAn[`${x},${y},s`], o: tuerAn[`${x},${y},o`], tiefe: x + y};
+      // Lampen auf hohen Wänden, wo keine Tür ist, nicht zu dicht
+      if (hoch === WANDHOCH && !b.s && !b.o && (x * 7 + y * 3) % 4 === 0) {
+        if (istBoden(K, x, y + 1)) b.lampe = 's'; else if (istBoden(K, x + 1, y)) b.lampe = 'o';
+        if (b.lampe) { const m = b.lampe === 's' ? K.iso(x + .5, y + 1) : K.iso(x + 1, y + .5); lampen.push({x: m.x, y: m.y - WANDHOCH + 16, r: 58}); }
+      }
+      bloecke.push(b);
+    }
+    K.tresen.forEach(t => bloecke.push({x: t.x, y: t.y, hoch: TRESEN, tresen: true, tiefe: t.x + t.y}));
+    bloecke.sort((a, b) => a.tiefe - b.tiefe || a.x - b.x);
+    const halle = (x, y) => [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([dx, dy]) => istBoden(K, x + dx, y + dy) && istBoden(K, x + dx + 1, y + dy) && istBoden(K, x + dx, y + dy + 1) && istBoden(K, x + dx + 1, y + dy + 1));
+    const tresenMitte = K.tresen[Math.floor(K.tresen.length / 2)], tm = K.iso(tresenMitte.x + .5, tresenMitte.y + .5);
+    lampen.push({x: tm.x + 8, y: tm.y - TRESEN - 14, r: 78, tisch: true});
+    const B = {bloecke, lampen, halle, karte: leinwand(BW, BH), index: {}};
+    bloecke.forEach(b => { B.index[`${b.x},${b.y}`] = b; });
+    maleHintergrund(K, B);
+    return bilder[K.name] = B;
+  }
+
+  /* ---------- Boden ---------- */
+  function raute(c, K, x, y, f, rand = 0) {               // Bodenfeld (x, y) als Raute, rand: Abstand nach innen (0 … .5)
+    const a = K.iso(x + rand, y + rand), b = K.iso(x + 1 - rand, y + rand), d = K.iso(x + 1 - rand, y + 1 - rand), e = K.iso(x + rand, y + 1 - rand);
+    form(c, f, [[a.x, a.y], [b.x, b.y], [d.x, d.y], [e.x, e.y]]);
+  }
+  function teppich(c, K, x, y, halle, z) {
+    if (halle) {                                           // Halle: dunkelrot mit Goldrauten
+      raute(c, K, x, y, (x + y) % 2 ? '#5e1b26' : '#661f2a');
+      raute(c, K, x, y, '#8a2c30', .2); raute(c, K, x, y, '#c08a3e', .32); raute(c, K, x, y, '#3c1420', .38);
+      const m = K.iso(x + .5, y + .5); ell(c, '#c08a3e', m.x, m.y, 2.4, 1.3);
+    } else {                                               // Flure: orange-braunes Muster, wie im Flur der anderen Stockwerke
+      raute(c, K, x, y, '#a8431d');
+      for (const [r, f] of [[.06, '#5d1a1c'], [.17, '#d9822b'], [.28, '#5d1a1c'], [.39, '#e7b45a']]) raute(c, K, x, y, f, r);
+      const m = K.iso(x + .5, y + .5); linie(c, 'rgba(40,10,8,.55)', 1, [[m.x - TW / 2 + 2, m.y], [m.x, m.y - TH / 2 + 1], [m.x + TW / 2 - 2, m.y]]);
+    }
+    for (let i = 0; i < 9; i++) { const m = K.iso(x + z(), y + z()); re(c, z() < .5 ? 'rgba(0,0,0,.16)' : 'rgba(255,235,190,.07)', m.x, m.y, 1 + z() * 2, 1); }
+  }
+  function matte(c, K, t) {                                 // Fußmatte mit Zimmernummer vor jeder Tür
+    raute(c, K, t.x, t.y, 'rgba(0,0,0,.35)', .16); raute(c, K, t.x, t.y, '#3f2a1c', .19); raute(c, K, t.x, t.y, '#6b4a2b', .25);
+    const m = K.iso(t.x + .5, t.y + .5); c.fillStyle = '#e0b04c'; c.font = 'bold 9px Georgia,serif'; c.textAlign = 'center'; c.fillText(t.nr, m.x, m.y + 3);
+  }
+
+  /* ---------- Blöcke: Wände und Tresen ---------- */
+  // Fläche einer Wandseite in eigenen Koordinaten: u 0 … TW/2 entlang der Wand, v 0 … hoch nach unten
+  function seite(c, K, b, welche, f) {
+    c.save();
+    if (welche === 's') { const p = K.iso(b.x, b.y + 1); c.transform(1, .5, 0, 1, p.x, p.y - b.hoch); }
+    else { const p = K.iso(b.x + 1, b.y + 1); c.transform(1, -.5, 0, 1, p.x, p.y - b.hoch); }
+    c.beginPath(); c.rect(0, 0, TW / 2, b.hoch); c.clip(); f(); c.restore();
+  }
+  function maleBlock(c, K, b, zeit) {
+    const h = b.hoch, o = [K.iso(b.x, b.y), K.iso(b.x + 1, b.y), K.iso(b.x + 1, b.y + 1), K.iso(b.x, b.y + 1)].map(p => [p.x, p.y - h]);
+    if (b.tresen) {
+      seite(c, K, b, 's', () => { re(c, '#4d2d1c', 0, 0, TW / 2, h); for (let u = 2; u < TW / 2; u += 8) re(c, '#3a2014', u, 6, 6, h - 9); re(c, '#c79f52', 0, 2, TW / 2, 1.4); });
+      seite(c, K, b, 'o', () => { re(c, '#3e2416', 0, 0, TW / 2, h); re(c, '#c79f52', 0, 2, TW / 2, 1.4); });
+      form(c, '#7b4c2e', o); form(c, 'rgba(255,220,160,.12)', [o[0], o[1], [(o[1][0] + o[2][0]) / 2, (o[1][1] + o[2][1]) / 2], [(o[0][0] + o[3][0]) / 2, (o[0][1] + o[3][1]) / 2]]);
+      return;
+    }
+    if (h === WANDHOCH) {
+      const tapete = wand => {
+        flaecheAuf(c, 'tapete_flur', 0, 0, TW / 2, h - 9); re(c, '#2a170f', 0, h - 10, TW / 2, 10); re(c, '#6d4329', 0, h - 10, TW / 2, 1.5);
+        const n = b[wand];
+        if (n) {                                           // Tür mit Nummernschild
+          c.drawImage(T('tuer'), 4, h - 40, 18, 40); re(c, '#e0b04c', 7, h - 46, 12, 5); c.fillStyle = '#2a170f'; c.font = 'bold 5px sans-serif'; c.textAlign = 'center'; c.fillText(n, 13, h - 42);
+        } else if (b.lampe === wand) c.drawImage(T('wandlampe'), 8, 9, 10, 14);
+        else if ((b.x * 5 + b.y * 11) % 7 === 0) c.drawImage(T('gemaelde'), 5, 12, 16, 14);
+      };
+      seite(c, K, b, 's', () => { tapete('s'); re(c, 'rgba(10,4,8,.32)', 0, 0, TW / 2, h); });
+      seite(c, K, b, 'o', () => { tapete('o'); re(c, 'rgba(10,4,8,.12)', 0, 0, TW / 2, h); });
+      form(c, '#2a170f', o); form(c, '#3d2618', [o[0], o[1], o[2], o[3]].map(([x, y], i) => [x + (i === 1 ? -3 : i === 3 ? 3 : 0), y + (i === 0 ? 1.5 : i === 2 ? -1.5 : 0)]));
+      return;
+    }
+    // aufgeschnittene Wand oder Dach eines Zimmers
+    seite(c, K, b, 's', () => { re(c, b.nah ? '#5a4128' : '#2b2018', 0, 0, TW / 2, h); re(c, 'rgba(0,0,0,.3)', 0, 0, TW / 2, h); });
+    seite(c, K, b, 'o', () => { re(c, b.nah ? '#6b4d30' : '#33261c', 0, 0, TW / 2, h); });
+    form(c, b.nah ? '#1c1310' : '#141010', o);
+    if (b.nah) linie(c, 'rgba(224,176,76,.35)', 1, [o[3], o[2], o[1]]);
+  }
+  function maleHintergrund(K, B) {
+    const c = B.karte.getContext('2d'), z = wuerfel(K.b * 31 + K.h);
+    re(c, '#07060b', 0, 0, BW, BH);
+    for (let y = 0; y < K.h; y++) for (let x = 0; x < K.b; x++) if (istBoden(K, x, y)) teppich(c, K, x, y, B.halle(x, y), z);
+    // Schatten der hohen Wände auf dem Boden
+    B.bloecke.forEach(b => { if (b.hoch !== WANDHOCH) return; if (istBoden(K, b.x, b.y + 1)) raute(c, K, b.x, b.y + 1, 'rgba(0,0,0,.28)', 0); if (istBoden(K, b.x + 1, b.y)) raute(c, K, b.x + 1, b.y, 'rgba(0,0,0,.2)', 0); });
+    K.nummern.forEach(n => matte(c, K, K.tuer[n]));
+    const s = K.iso(K.sitz.x + .5, K.sitz.y + .5); ell(c, 'rgba(0,0,0,.3)', s.x, s.y + 2, 12, 5);
+    B.bloecke.forEach(b => maleBlock(c, K, b));
+    // Tresen: Lampe, Klingel, Gästebuch
+    const t = K.tresen, m = K.iso(t[1].x + .5, t[1].y + .5), l = K.iso(t[0].x + .5, t[0].y + .5), r = K.iso(t[2].x + .5, t[2].y + .5), oben = TRESEN;
+    re(c, '#b98a3a', m.x + 7, m.y - oben - 12, 2, 12); ell(c, '#8a6527', m.x + 8, m.y - oben, 5, 2); form(c, '#f2d48c', [[m.x + 3, m.y - oben - 22], [m.x + 13, m.y - oben - 22], [m.x + 17, m.y - oben - 12], [m.x - 1, m.y - oben - 12]]);
+    ell(c, '#d8ad55', l.x + 4, l.y - oben + 1, 5, 2); c.fillStyle = '#e8c877'; c.beginPath(); c.arc(l.x + 4, l.y - oben, 4, Math.PI, 0); c.fill();
+    form(c, '#efe3c2', [[r.x - 8, r.y - oben], [r.x + 2, r.y - oben - 5], [r.x + 10, r.y - oben - 1], [r.x, r.y - oben + 4]]); linie(c, '#b3312c', 1, [[r.x - 3, r.y - oben + 2], [r.x + 6, r.y - oben - 3]]);
+    // Korn
+    for (let i = 0; i < 2600; i++) re(c, z() < .5 ? 'rgba(0,0,0,.1)' : 'rgba(255,235,190,.04)', z() * BW, z() * BH, 1 + z() * 2, 1);
+  }
+
+  /* ---------- Figuren ---------- */
+  // Kind auf dem Dreirad: blaues Kleid, Pony, weiße Strümpfe. r: 1 schaut nach rechts, -1 nach links
+  // o.dreh 1 … 0: Kopf dreht sich einmal ganz herum, o.lacht, o.quietscht: 1 … 0
+  function maleKind(c, x, y, t, r, alpha, o = {}) {
+    c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(r * 1.25, 1.25);
+    const tritt = o.quietscht ? t * 22 : 0, w = Math.sin(tritt) * 2, hops = o.quietscht ? Math.abs(Math.sin(t * 30)) * 1.2 : 0;
+    ell(c, 'rgba(0,0,0,.38)', 0, 1, 16, 4);
+    c.translate(0, -hops);
+    ell(c, '#16110f', 10, -8, 8, 8); ell(c, '#9a9a9a', 10, -8, 2, 2); linie(c, '#6d6d6d', 1, [[10 + Math.cos(tritt) * 7, -8 + Math.sin(tritt) * 7], [10 - Math.cos(tritt) * 7, -8 - Math.sin(tritt) * 7]]);
+    ell(c, '#16110f', -10, -4, 4.5, 4.5); linie(c, '#b3312c', 3.5, [[-11, -6], [8, -10]]); linie(c, '#b3312c', 3, [[9, -9], [7, -22]]); linie(c, '#d9d9d9', 2.4, [[3, -23], [10, -23]]);
+    re(c, '#2b1d16', -6, -14, 9, 3);
+    linie(c, '#f4f0e8', 2.6, [[-1, -17], [6 + w, -11], [10 + Math.cos(tritt) * 3, -8 + Math.sin(tritt) * 3]]);
+    form(c, '#8fb3e0', [[-6, -15], [5, -15], [3, -31], [-4, -31]]); re(c, '#f4f0e8', -3, -31, 6, 2.4);
+    linie(c, '#e8c9b0', 2.2, [[1, -28], [7, -24], [8, -23]]);
+    // Kopf: dreht sich um die senkrechte Achse; von hinten sieht man nur Haare
+    const phase = o.dreh ? (1 - o.dreh) * TAU : 0, k = Math.cos(phase), vorn = k > -.05, sx = Math.max(.12, Math.abs(k)), seit = Math.sin(phase) * 3;
+    c.save(); c.translate(seit, 0);
+    if (vorn) {
+      c.save(); c.scale(sx, 1); ell(c, '#efd6c0', 0, -37, 6, 6.4); c.restore();
+      form(c, '#7a4b25', [[-6.5, -36], [-6, -42], [0, -44.5], [6, -42], [6.5, -36], [5, -39], [-5, -39]].map(([a, b]) => [a * sx, b]));
+      re(c, '#7a4b25', -6.5 * sx, -38, 2 * sx, 7);
+      const gruselig = o.dreh || o.lacht, ax = (q) => q * sx;
+      if (gruselig) { ell(c, '#120a0c', ax(2.2), -36.4, 1.3 * sx + .2, 1.6); ell(c, '#120a0c', ax(5), -36.4, 1.3 * sx + .2, 1.6); ell(c, '#e8f4ff', ax(2.4), -36.6, .4, .4); ell(c, '#e8f4ff', ax(5.2), -36.6, .4, .4); }
+      else { ell(c, '#2a1a14', ax(2.4), -36.5, .8, 1); ell(c, '#2a1a14', ax(4.8), -36.5, .8, 1); }
+      if (o.lacht) ell(c, '#3a0f14', ax(3.6), -33, 1.8 * sx + .3, 1.6 + Math.abs(Math.sin(t * 28)) * .8);
+      else linie(c, '#9a4a48', .8, [[ax(2.6), -33.4], [ax(4.6), -33.4]]);
+    } else {
+      c.save(); c.scale(sx, 1); ell(c, '#7a4b25', 0, -37.5, 6.6, 7); ell(c, '#6a3f1e', 0, -35, 5, 4); c.restore();
+      linie(c, '#5a3418', .8, [[0, -44], [0, -31]]);
+    }
+    c.restore();
+    c.restore();
+  }
+  // Stuhl an der Rezeption (Lehne), von hinten gesehen
+  function stuhl(c, x, y, besetzt) {
+    if (!besetzt) { ell(c, '#1a1210', x, y - 9, 9, 3.6); re(c, '#3c2a22', x - 1, y - 9, 2, 8); }
+    c.fillStyle = '#2b4a45'; c.beginPath(); c.roundRect(x - 9, y - (besetzt ? 20 : 26), 18, besetzt ? 14 : 15, 4); c.fill();
+    re(c, '#3c655e', x - 7, y - (besetzt ? 19 : 25), 14, 2);
+  }
+
+  /* ---------- Bild ---------- */
+  function szene(S) {
+    const {c, L, W, zeit, dt} = S, K = W.K, B = bereite(K), p = W.p, g = W.g, ende = W.ende;
+    c.drawImage(B.karte, 0, 0);
+    S.flecken.forEach(([x, y, r]) => ell(c, 'rgba(120,12,22,.85)', x, y, r * 1.5, r));
+    // was gezeichnet wird, nach Tiefe sortiert: Bausteine, Azubi, Kind
+    const dinge = [];
+    W.steine.forEach(q => { const m = K.iso(q.x + .5, q.y + .5); dinge.push({y: m.y - 1, felder: [q], mal: () => maleSteine(c, m, Math.max(0, .3 - (W.t - q.t)) / .3 * 50)}); });
+    const sitzt = !ende && p.regel === 'sitzt' && p.fx === K.sitz.x && p.fy === K.sitz.y && !p.unten;
+    const pose = ende && ende.wer === 'tot' ? 'liegt' : p.unten ? {liegt: 'liegt', heult: 'heult', starr: 'starr', kauert: 'heult'}[p.unten.art] : 'steht';
+    const sp = K.iso(K.sitz.x + .5, K.sitz.y + .5);
+    if (!(sitzt)) dinge.push({y: sp.y - .5, felder: [K.sitz], mal: () => stuhl(c, sp.x, sp.y, false)});
+    dinge.push({y: p.y, felder: [p.von, {x: p.fx, y: p.fy}], mal: () => {
+      const P = {x: p.x, y: p.y + (sitzt ? 3 : 0), vx: p.vx, vy: p.vy, weg: p.weg, blick: sitzt ? -1.2 : p.blick, saugt: false};
+      c.save(); c.translate(P.x, P.y); c.scale(.92, .92); c.translate(-P.x, -P.y);
+      maleAzubi(c, P, zeit, p.herzen, p.nerven, pose, S.blut, {lampe: true, mitte: K.iso(K.b / 2, K.h / 2).x}); c.restore();
+      if (sitzt) stuhl(c, sp.x, sp.y + 3, true);
+      if (pose === 'heult' && !S.ruhig && Math.random() < dt * 20) { const k = Math.random() < .5 ? -1 : 1; S.wirf(1, () => ({x: p.x + k * 5, y: p.y, z: 20, vx: k * (22 + Math.random() * 20), vy: 6, vz: 40, g: 190, r: 1.3, farbe: '150,210,255', leben: .55})); }
+    }});
+    const erwischt = ende && ende.wer === 'erwischt';
+    if (!(ende && ende.gut && W.endeT > 1.6)) dinge.push({y: g.y + .5, felder: [{x: g.fx, y: g.fy}], mal: () => {
+      const blick = K.iso(K.b / 2, K.h / 2).x < g.x ? -1 : 1, alpha = erwischt ? klemme(1 - W.endeT, .25, 1) : ende && ende.gut ? klemme(1 - (W.endeT - .6), 0, 1) : 1 - g.puff * .85;
+      maleKind(c, g.x, g.y - (g.puff ? (1 - g.puff) * 0 : 0), zeit, blick, alpha, {dreh: g.dreh, lacht: g.lacht, quietscht: g.quietscht});
+    }});
+    dinge.sort((a, b) => a.y - b.y);
+    dinge.forEach(d => {
+      d.mal();
+      // Blöcke, die vor der Figur stehen, noch einmal darüber malen
+      const vor = new Set();
+      d.felder.forEach(f => [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]].forEach(([dx, dy]) => { const b = B.index[`${f.x + dx},${f.y + dy}`]; if (b && K.iso(b.x + .5, b.y + .5).y > d.y + 2) vor.add(b); }));
+      [...vor].sort((a, b) => a.tiefe - b.tiefe).forEach(b => maleBlock(c, K, b));
+    });
+
+    // Licht: dunkle Grundfarbe, Lampen, und hell, was er gerade sieht
+    const morgen = klemme((W.takt / KindWelt.NACHT_TAKTE - .85) * 4, 0, 1) * .5 + (ende && ende.wer === 'morgen' ? klemme(W.endeT / 2, 0, 1) * .4 : 0);
+    L.globalCompositeOperation = 'source-over'; L.setTransform(.25, 0, 0, .25, 0, 0);
+    re(L, `rgb(${[74, 68, 108].map((v, i) => Math.round(Math.min(255, v * (1 + morgen * [2.2, 1.8, 1.2][i])))).join(',')})`, 0, 0, BW, BH);
+    L.globalCompositeOperation = 'lighter';
+    B.lampen.forEach((l, i) => { const fl = S.ruhig ? 1 : 1 - .05 * (1 + Math.sin(zeit * (5 + i) + i * 2) * Math.sin(zeit * 2.3 + i)); glanz(L, l.x, l.y + (l.tisch ? 0 : 18), l.r, WARM, (l.tisch ? .9 : .7) * fl); });
+    const lampe = !(p.unten && p.unten.art !== 'starr' && p.unten.art !== 'kauert') && !(ende && ende.wer === 'tot');
+    if (lampe) {
+      const zit = p.unten ? .75 + .25 * Math.sin(zeit * 37) : 1;
+      W.sicht.forEach(f => {
+        const d = Math.hypot(f.x - p.fx, f.y - p.fy), st = .85 * (1 - d / (SICHT + 3)) * zit;
+        raute(L, K, f.x, f.y, `rgba(${LICHT},${st})`, -.04);
+        const m = K.iso(f.x + .5, f.y + .5); re(L, `rgba(${LICHT},${st * .4})`, m.x - TW / 4, m.y - WANDHOCH, TW / 2, WANDHOCH - 4);
+      });
+    }
+    glanz(L, p.x, p.y - 22, 48, '255,214,160', .5);
+    glanz(L, g.x, g.y - 20, 38 + g.lacht * 30, KALT, .3 + g.lacht * .3 + g.dreh * .3);
+    L.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function leuchten(S) {
+    const {c, W, zeit} = S, K = W.K, B = bereite(K), g = W.g, p = W.p;
+    // Was er sieht, schimmert warm: So erkennt man, wohin er gerade schaut
+    if (!(W.ende && W.ende.wer === 'tot')) W.sicht.forEach(f => { const d = Math.hypot(f.x - p.fx, f.y - p.fy); raute(c, K, f.x, f.y, `rgba(255,214,140,${(.11 * (1 - d / (SICHT + 3))).toFixed(3)})`, .03); });
+    B.lampen.forEach(l => { if (!l.tisch) glanz(c, l.x, l.y, 9, WARM, .55); else glanz(c, l.x, l.y + 6, 12, WARM, .5); });
+    c.font = 'bold 9px Georgia,serif'; c.textAlign = 'center';
+    K.nummern.forEach(n => { const t = K.tuer[n], m = K.iso(t.x + .5, t.y + .5), hier = g.fx === t.x && g.fy === t.y; c.fillStyle = `rgba(255,220,140,${hier ? .2 : .42})`; c.fillText(n, m.x, m.y + 3); });
+    if (g.lacht || g.dreh) { const st = Math.max(g.lacht, g.dreh); glanz(c, g.x + 4, g.y - 46, 7, '190,220,255', st * .6); }
+    if (!S.ruhig) glanz(c, g.x, g.y - 30, 16, KALT, .06 + .04 * Math.sin(zeit * 3));
+  }
+
+  window.NachtKindBild = {szene, leuchten, maleKind};
 })();
 
 </script>
@@ -3733,6 +4394,8 @@ void main(){
   ton.js – Nachtschicht: Geräusche aus Web Audio, ohne Dateien. Standard aus, die Geräuschwörter im Bild tragen alles allein.
   NachtTon.an(true|false)      ein/aus (Einschalten braucht einen Klick)
   NachtTon.spiele(name)        wumms, wusch, klonk, treffer, fast, gong, schlaf, schluerf, ping, boo, heul, sturz, klingel, puff, klacker
+                               Kinder-Stockwerke: quietsch (Dreirad), lachen (Kinderlachen mit Echo), knack (Kopf dreht sich),
+                               stich (unmöglich gesehen), erwischt, spieluhr (Schichtbeginn)
   NachtTon.sauger(staerke)     Dauergeräusch: 0 aus, 0.5 läuft leer, 1 zieht
 */
 (function () {
@@ -3748,13 +4411,31 @@ void main(){
     for (const [fr, l] of [[55, .035], [58.3, .025]]) { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = fr; g.gain.value = l; o.connect(g).connect(raus); o.start(); }   // Brummen im Haus
   }
   function ton(form, von, bis, dauer, laut, warte = 0) { const t = A.currentTime + warte, o = A.createOscillator(), g = A.createGain(); o.type = form; o.frequency.setValueAtTime(von, t); o.frequency.exponentialRampToValueAtTime(bis, t + dauer); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(laut, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dauer); o.connect(g).connect(raus); o.start(t); o.stop(t + dauer + .05); }
-  function luft(von, bis, dauer, laut) { const t = A.currentTime, q = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); q.buffer = rausch; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(von, t); f.frequency.exponentialRampToValueAtTime(bis, t + dauer); g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(.0001, t + dauer); q.connect(f).connect(g).connect(raus); q.start(t); q.stop(t + dauer); }
+  function luft(von, bis, dauer, laut, warte = 0) { const t = A.currentTime + warte, q = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); q.buffer = rausch; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(von, t); f.frequency.exponentialRampToValueAtTime(bis, t + dauer); g.gain.setValueAtTime(laut, t); g.gain.exponentialRampToValueAtTime(.0001, t + dauer); q.connect(f).connect(g).connect(raus); q.start(t); q.stop(t + dauer); }
+  // Kinderlachen: kurze Silben mit Zittern, dazu ein leiseres Echo, das nachkommt
+  function kichern(laut, warte) {
+    for (let i = 0; i < 5; i++) {
+      const w = warte + i * .12 + (i % 2) * .015, t = A.currentTime + w, o = A.createOscillator(), v = A.createOscillator(), vg = A.createGain(), g = A.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(1180 - i * 45, t); o.frequency.exponentialRampToValueAtTime(900 - i * 50, t + .09);
+      v.frequency.value = 23; vg.gain.value = 28; v.connect(vg).connect(o.frequency);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(laut, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .1);
+      o.connect(g).connect(raus); o.start(t); v.start(t); o.stop(t + .12); v.stop(t + .12);
+      ton('sine', 2350 - i * 90, 2000 - i * 90, .08, laut * .3, w);
+      luft(3200, 2400, .05, laut * .5, w);
+    }
+  }
   const GERAEUSCH = {
     wumms() { ton('sine', 130, 34, .5, .5); luft(300, 80, .3, .3); }, wusch() { luft(300, 2600, .45, .35); }, klonk() { ton('square', 320, 90, .12, .18); ton('sine', 160, 50, .25, .35); luft(1800, 400, .2, .2); },
     klingel() { [0, .16].forEach(w => { ton('sine', 2350, 2300, .25, .09, w); ton('sine', 3100, 3050, .2, .05, w); }); }, puff() { luft(1200, 300, .35, .3); }, klacker() { [0, .05, .11, .16].forEach(w => ton('square', 900 + w * 900, 700, .04, .06, w)); },
     boo() { ton('sawtooth', 90, 340, .7, .16); ton('sawtooth', 95, 355, .7, .12); luft(500, 1400, .6, .2); }, heul() { [0, .35, .7].forEach(w => ton('triangle', 620, 380, .3, .12, w)); }, sturz() { ton('square', 200, 60, .15, .15); luft(900, 200, .2, .25); },
     treffer() { ton('sawtooth', 520, 130, .35, .14); }, fast() { [392, 494, 587, 784].forEach((f, i) => ton('triangle', f, f * 1.005, .5, .16, i * .09)); }, gong() { ton('sine', 220, 218, 1.6, .2); ton('sine', 331, 329, 1.2, .08); },
-    schlaf() { ton('sine', 300, 120, .9, .12); }, schluerf() { luft(250, 3200, .8, .4); ton('sine', 160, 900, .75, .1); ton('sine', 120, 60, .25, .3, .95); }, ping() { ton('sine', 1320, 1300, .5, .12); }
+    schlaf() { ton('sine', 300, 120, .9, .12); },
+    quietsch() { ton('sine', 1850, 2650, .09, .07); ton('sine', 2600, 1750, .13, .06, .11); ton('sawtooth', 820, 1240, .16, .025, .04); ton('sine', 1900, 2500, .07, .04, .3); },
+    lachen() { kichern(.1, 0); kichern(.035, .42); kichern(.015, .84); },
+    knack() { [0, .09, .2, .27, .4, .52].forEach((w, i) => { luft(3400 - i * 200, 2200, .035, .32, w); ton('square', 260 - i * 20, 120, .03, .05, w); }); ton('sawtooth', 70, 55, .75, .05); ton('sine', 140, 95, .7, .05); },
+    stich() { [[220, .06], [233, .05], [311, .05], [466, .04], [698, .025]].forEach(([f, l]) => { const t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .985, t + 1.4); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(l, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + 1.5); o.connect(g).connect(raus); o.start(t); o.stop(t + 1.6); }); ton('sine', 1760, 1580, 1.1, .05); luft(5000, 900, .5, .12); },
+    erwischt() { ton('square', 660, 655, .12, .06); ton('square', 440, 436, .3, .07, .15); },
+    spieluhr() { [[0, 988], [.28, 1175], [.56, 932], [.84, 988], [1.12, 784], [1.54, 740]].forEach(([w, f]) => { ton('sine', f, f * .997, .7, .09, w); ton('sine', f * 2.01, f * 2, .35, .025, w); ton('triangle', f * 3.02, f * 3, .12, .012, w); }); }, schluerf() { luft(250, 3200, .8, .4); ton('sine', 160, 900, .75, .1); ton('sine', 120, 60, .25, .3, .95); }, ping() { ton('sine', 1320, 1300, .5, .12); }
   };
   window.NachtTon = {
     an(x) { aktiv = x; if (x && !A) los(); if (A) { if (x) A.resume(); raus.gain.setTargetAtTime(x ? .8 : 0, A.currentTime, .1); } },
@@ -3772,13 +4453,16 @@ void main(){
     {id, nr, titel, thema, fertig: false}                        gesperrte Taste im Aufzug
     {id, nr, titel, thema, raum, masche, auftrag, befehle: [...], boni: [...], ziel, zeilen: [a, b], start, fest, tipps}
       masche   Verhalten des Azubis (welt.js); sein Programm (NachtWelt.SKRIPT) kann man im zweiten Reiter lesen
+      karte    statt raum und masche: Kinder-Stockwerk (kind.js, kindbild.js). Man programmiert das Kind, der Azubi folgt
+               KindWelt.SKRIPT[karte]. anders: {befehl: {zeig, setz, text}} ändert die Befehlsknöpfe für dieses Stockwerk.
       boni     Kennungen aus NachtWelt.BONI, die es hier zu sammeln gibt
       ziel     so viele Punkte braucht eine Schicht, damit sie zählt (dann gilt das Stockwerk als geschafft)
       zeilen   Sterne für kurze Programme: höchstens a Zeilen ★★★, höchstens b ★★☆, sonst ★☆☆ (leere und Kommentarzeilen zählen nicht)
                Highscore (Punkte) und beste Sterne werden getrennt gespeichert.
       fest     so viele Zeilen am Anfang sind gesperrt (der graue Rahmen)
-    jammer: {treffer, schreck, spruch, sturz, heult, feierabend, puff, stein: [Texte]}   Was der Azubi sagt, reihum
-  Gespeichert werden je Stockwerk Code, Name des Geistes, Highscore und gesammelte Boni (Schlüssel pynacht-…).
+    jammer: {treffer, schreck, spruch, sturz, heult, feierabend, stein, gesehen, panik, unmoeglich, lachen, kopf, weg, kauert,
+             quietsch, erwischt: [Texte]}   Was der Azubi sagt, reihum
+  Gespeichert werden je Stockwerk Code, Name des Geistes (bzw. des Kindes), Highscore und gesammelte Boni (Schlüssel pynacht-…).
   Versteckter Testmodus: Mit #duell an der Adresse steuert man den Azubi selbst (Pfeiltasten, Leertaste saugt). Zählt nicht.
   window.NACHT: Zugriff für Tests.
 */
@@ -3830,6 +4514,8 @@ void main(){
   function start({stockwerke, befehle, jammer}) {
     const ns = $('#ns'); ns.innerHTML = GERUEST; ns.classList.add('ohne-akte');
     const B = NachtBild.erzeugen($('#buehne')), BONI = NachtWelt.BONI;
+    const neueWelt = (s, beiEreignis) => s.karte ? new KindWelt({karte: s.karte, beiEreignis}) : new NachtWelt({art: s.masche, beiEreignis});
+    const nameKey = () => L && L.karte ? 'name-kind' : 'name';
     let L = null, W = new NachtWelt(), schicht = null, tempo = 1, markiert = [], rechnung = null, blaseBis = 0, blaseABis = 0, geladen = false;
 
     /* ---------- Einstellungen ---------- */
@@ -3860,7 +4546,7 @@ void main(){
     }
     function einfuegen(n) {                                  // Klick auf einen Befehl
       if (schicht) return;
-      const b = befehle[n], text = b.setz || n + '()';
+      const b = zug(n), text = b.setz || n + '()';
       if (ed.getCursor().line < (L.fest || 0)) ed.setCursor({line: ed.lineCount() - 1});
       const cur = ed.getCursor(), zeile = ed.getLine(cur.line);
       if (b.wert) ed.replaceSelection(text);
@@ -3868,6 +4554,7 @@ void main(){
       else ed.replaceSelection((zeile ? '' : einzug(cur.line)) + text);
       ed.focus();
     }
+    const zug = n => Object.assign({}, befehle[n], L && L.anders && L.anders[n]);
     function einzug(nr) { for (let i = nr - 1; i >= 0; i--) { const z = ed.getLine(i); if (z.trim()) return /^\s*/.exec(z)[0] + (/:\s*$/.test(z) ? '    ' : ''); } return ''; }
 
     /* ---------- Was der Geist gerade denkt: die Bedingung rechnet sich sichtbar aus ---------- */
@@ -3878,7 +4565,7 @@ void main(){
       denk.nr = nr; denk.text = m && /\w+\(\)/.test(m[1]) ? m[1] : ''; denk.werte = [];
     }
     function zeigeRechnung(ja) {
-      let i = 0; const aus = denk.text.replace(/\b(player_\w+|my_life)\(\)/g, () => i < denk.werte.length ? denk.werte[i++] : '…');
+      let i = 0; const aus = denk.text.replace(/\b(player_\w+|porter_\w+|my_\w+)\(\)/g, () => i < denk.werte.length ? denk.werte[i++] : '…');
       if (!i) return;
       rechnungWeg();
       const s = document.createElement('span'); s.className = 'rechnet' + (ja ? '' : ' nein'); s.textContent = aus + (ja ? ' ✓' : ' ✗');
@@ -3891,25 +4578,35 @@ void main(){
     function jammere(art, ms = 2100) { const l = jammer[art]; if (!l) return; dran[art] = (dran[art] === undefined ? 0 : dran[art] + 1) % l.length; $('#blaseA').textContent = l[dran[art]]; $('#blaseA').hidden = false; blaseABis = performance.now() + ms; }
 
     /* ---------- Schicht ---------- */
-    const geistName = () => ($('#name').value.trim() || 'Namenlos');
+    const geistName = () => ($('#name').value.trim() || (L && L.karte ? 'Das Kind' : 'Namenlos'));
     function ereignis(typ, d) {
       B.ereignis(typ, d);
+      if (W.kind) kindEreignis(typ, d);
       if (typ === 'schlag') NachtTon.spiele({stomp: 'wumms', sweep: 'wusch', throw: 'klonk', boo: 'boo'}[d.typ]);
       if (typ === 'treffer' || typ === 'schlaf' || typ === 'sturz') NachtTon.spiele(typ);
       if (typ === 'heult') NachtTon.spiele('heul');
       if (typ === 'ende' && d.wer === 'eingesaugt') NachtTon.spiele('schluerf');
       if (typ === 'sagt') blase(d.wert, 2400);
-      if (typ === 'ansage' && d.typ === 'child') NachtTon.spiele('klingel');
-      if (typ === 'puff') NachtTon.spiele('puff');
       if (typ === 'steine') NachtTon.spiele('klacker');
-      if (typ === 'auftauchen') jammere('puff', 2400);
       if (typ === 'treffer' && d.herzen) jammere(d.typ === 'brick' ? 'stein' : 'treffer');
-      if (typ === 'schreck' && W.art !== 'kinder') jammere('schreck');
+      if (typ === 'schreck' && !W.kind) jammere('schreck');
       if (typ === 'gekraenkt') jammere('spruch');
       if (typ === 'sturz') jammere('sturz');
       if (typ === 'heult') jammere('heult', 3200);
       if (typ === 'ende' && d.gut) jammere('feierabend', 4200);
       if (typ === 'bonus') { const e = document.createElement('div'); e.innerHTML = `<b>${esc(d.name)}</b> +${d.punkte}`; $('#pops').appendChild(e); setTimeout(() => e.remove(), 2600); NachtTon.spiele('fast'); boni(); }
+    }
+    function kindEreignis(typ, d) {                         // Kinder-Stockwerke: Geräusche und was der Azubi sagt
+      const ton = {teleport: 'puff', quietsch: 'quietsch', lachen: 'lachen', kopf: 'knack', unmoeglich: 'stich', erwischt: 'erwischt'}[typ];
+      if (ton) NachtTon.spiele(ton);
+      if (typ === 'gesehen') jammere(d.flieht ? 'panik' : 'gesehen');
+      if (typ === 'unmoeglich') jammere('unmoeglich', 3000);
+      if (typ === 'verschwindet') jammere('weg');
+      if (typ === 'lachen') jammere('lachen');
+      if (typ === 'kopf' && d.treffer) jammere('kopf');
+      if (typ === 'kauert') jammere('kauert', 3000);
+      if (typ === 'erwischt') jammere('erwischt', 4000);
+      if (typ === 'quietsch' && d.folgt && $('#blaseA').hidden) jammere('quietsch', 1500);
     }
     async function banner(text, unter, ms) { const b = $('#banner'); b.hidden = true; void b.offsetWidth; b.innerHTML = `<b>${esc(text)}</b>${unter ? `<span>${esc(unter)}</span>` : ''}`; b.hidden = false; await warte(ms); b.hidden = true; }
     function knoepfe() { ['#bTest', '#bReset', '#bAufzug', '#name'].forEach(s => { $(s).disabled = !!schicht; }); ed.setOption('readOnly', !!schicht); $('#ecke').hidden = !schicht; }
@@ -3935,14 +4632,14 @@ void main(){
       meldung(''); markiere(); buch(null); $('#ergebnis').hidden = $('#blase').hidden = $('#blaseA').hidden = true; $('#pops').innerHTML = '';
       const k = schicht = {laeuft: false}, st = L; tempo = 1; tempoKnopf();
       const code = ed.getValue();
-      W = new NachtWelt({art: mensch ? 'mensch' : L.masche, beiEreignis: ereignis}); B.neuerKampf(); boni(); tasten.clear();
+      W = mensch ? new NachtWelt({art: 'mensch', beiEreignis: ereignis}) : neueWelt(L, ereignis); B.neuerKampf(); boni(); tasten.clear();
       if (mensch) { ns.classList.add('ohne-akte'); $('#hilfe').hidden = false; ed.getInputField().blur(); ns.focus({preventScroll: true}); }
       $('#hGeist').textContent = geistName(); $('#hud').hidden = false; knoepfe(); ns.scrollIntoView({block: 'end'}); $('#akte').scrollTop = 0;
-      NachtTon.spiele('gong'); await banner('22:00 Uhr', geistName() + ' gegen den Azubi', B.ruhig ? 700 : 1000);
+      NachtTon.spiele(W.kind ? 'spieluhr' : 'gong'); await banner('22:00 Uhr', geistName() + ' gegen den Azubi', B.ruhig ? 700 : 1000);
       let erg = {fehler: null};
       if (!W.ende) {
         k.laeuft = true; denk.text = '';
-        erg = await NachtGehirn.lauf(code, W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w)});
+        erg = await NachtGehirn.lauf(code, W, {erlaubt: L.befehle, zeile: nr => { denkeZeile(nr); markiere(nr, 'z-aktiv'); }, fuehler: (n, w) => denk.werte.push(w === true ? 'True' : w === false ? 'False' : w)});
         if (erg.fehler) W.abbrechen();
         markiere(); rechnungWeg(); NachtTon.sauger(0);
         if (W.ende.wer !== 'abbruch') await warte(W.ende.wer === 'tot' ? 2400 : 1500);
@@ -3964,6 +4661,7 @@ void main(){
       boni();
       const zust = e.herzen === 5 && e.nerven > 80 ? 'Dem Azubi geht es prima. Leider.' : `Der Azubi geht mit ${e.herzen === 1 ? '1 Herz' : e.herzen + ' Herzen'} und ${e.nerven} Nerven heim.`;
       const [titel, text] = e.wer === 'tot' ? ['Zu viel.', `Der Azubi spukt jetzt selbst.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''}`]
+        : e.wer === 'erwischt' ? ['Erwischt!', `${geistName()} muss ins Bett.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''} Ist er nur noch einen Schritt entfernt, hilft nur teleport(). Und nie auf sein Feld springen.`]
         : e.wer === 'eingesaugt' ? ['Eingesaugt!', `${geistName()} steckt im Staubsaugerbeutel.${e.roh ? ` ${zahl(e.roh)} Punkte futsch.` : ''} Pause nur, wenn er am Boden liegt oder Angst hat.`]
         : zaehlt ? [`${zahl(e.punkte)} Punkte ${sterne(st3)}`, `${neu && alt ? 'Neuer Highscore! ' : ''}${zust} ${n} Zeilen${st3 < 3 ? `, für ${sterne(st3 + 1)} höchstens ${st.zeilen[3 - st3 - 1]}` : ''}.`]
         : [`${zahl(e.punkte)} Punkte`, `${zust} Für Sterne braucht die Schicht ${zahl(st.ziel)} Punkte.${neu && alt ? ' Trotzdem: neuer Highscore!' : ''}`];
@@ -3981,12 +4679,12 @@ void main(){
     /* ---------- Reiter: das Programm des Azubis lesen ---------- */
     let skriptZeilen = [], skriptAn = -1;
     function zeigeSkript() {
-      const t = NachtWelt.SKRIPT[L.masche] || '', el = $('#skript'); el.innerHTML = '';
+      const t = (L.karte ? KindWelt.SKRIPT[L.karte] : NachtWelt.SKRIPT[L.masche]) || '', el = $('#skript'); el.innerHTML = '';
       skriptZeilen = t.replace(/\n$/, '').split('\n').map((z, i) => { const d = document.createElement('div'); d.className = 'cm-s-default'; d.dataset.nr = i + 1; CodeMirror.runMode(z || ' ', {name: 'python', version: 3}, d); el.appendChild(d); return z; });
       skriptAn = -1;
     }
     function markiereSkript(regel) {
-      const such = NachtWelt.REGEL[regel]; let i = -1;
+      const such = (L.karte ? KindWelt.REGEL : NachtWelt.REGEL)[regel]; let i = -1;
       if (such) for (let j = skriptZeilen.length - 1; j >= 0; j--) if (skriptZeilen[j].includes(such)) { i = j; break; }
       if (i === skriptAn) return;
       const k = $('#skript').children; if (k[skriptAn]) k[skriptAn].classList.remove('an'); if (k[i]) { k[i].classList.add('an'); const el = $('#skript'), z = k[i]; if (z.offsetTop < el.scrollTop || z.offsetTop + z.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = z.offsetTop - el.clientHeight / 2; } skriptAn = i;
@@ -3999,11 +4697,13 @@ void main(){
 
     /* ---------- Stockwerke ---------- */
     function lade(s) {
-      L = s; ls.set('akt', s.id); B.raum(s.raum); B.neuerKampf(); W = new NachtWelt({art: s.masche});
+      L = s; ls.set('akt', s.id); if (s.raum) B.raum(s.raum); B.neuerKampf(); W = neueWelt(s);
+      $('#hLeben').hidden = !!s.karte; $('#rGehirn').textContent = s.karte ? 'Dein Kind' : 'Dein Geist'; $('#name').placeholder = s.karte ? 'Wie heißt das Kind?' : 'Wie heißt dein Geist?';
+      $('#bDuell').hidden = !!s.karte || !/duell/.test(location.hash + location.search);
       ['#titel', '#aufzug', '#ergebnis', '#hud', '#blase', '#blaseA'].forEach(x => { $(x).hidden = true; });
       $('#auftrag').innerHTML = s.auftrag; meldung(''); buch(null); $('#tipps').innerHTML = ''; $('#bTipp').hidden = !(s.tipps || []).length;
-      $('#name').value = ls.get('name') || '';
-      $('#zuege').innerHTML = s.befehle.map(n => `<button type="button" class="zug" data-n="${n}"><code>${esc(befehle[n].zeig || n + '()')}</code><span>${esc(befehle[n].text)}</span></button>`).join('');
+      $('#name').value = ls.get(nameKey()) || '';
+      $('#zuege').innerHTML = s.befehle.map(n => { const b = zug(n); return `<button type="button" class="zug" data-n="${n}"><code>${esc(b.zeig || n + '()')}</code><span>${esc(b.text)}</span></button>`; }).join('');
       const kopf = c => c.split('\n').slice(0, s.fest || 0).join('\n'), alt = ls.get('code-' + s.id);
       setzeCode(alt !== null && kopf(alt) === kopf(s.start) ? alt : s.start); boni(); knoepfe(); zeigeZeilen(); zeigeSkript(); reiter(false);
       ns.classList.remove('ohne-akte'); $('#akte').scrollTop = 0; setTimeout(() => { ed.refresh(); ed.focus(); ed.setCursor(ed.lineCount(), 0); }, 0);
@@ -4018,7 +4718,7 @@ void main(){
     $('#bTitel').onclick = () => { $('#aufzug').hidden = true; $('#titel').hidden = false; };
     $('#bAufzug').onclick = aufzug; $('#bTest').onclick = () => testen(false); $('#bDuell').onclick = () => testen(true);
     $('#bDuell').hidden = !/duell/.test(location.hash + location.search);
-    $('#name').oninput = e => ls.set('name', e.target.value);
+    $('#name').oninput = e => ls.set(nameKey(), e.target.value);
     $('#zuege').onclick = e => { const b = e.target.closest('button[data-n]'); if (b) einfuegen(b.dataset.n); };
     $('#bTipp').onclick = () => { const n = $('#tipps').children.length; if (n < L.tipps.length) $('#tipps').insertAdjacentHTML('beforeend', `<div class="tipp">${L.tipps[n]}</div>`); $('#bTipp').hidden = n + 1 >= L.tipps.length; };
     $('#bReset').onclick = () => { if (confirm('Code auf den Anfang zurücksetzen?')) { setzeCode(L.start); ls.set('code-' + L.id, L.start); markiere(); meldung(''); } };
@@ -4062,12 +4762,12 @@ void main(){
         $('#hLeben i').style.width = W.g.leben + '%'; $('#hLeben').classList.toggle('knapp', W.g.leben <= NachtWelt.SCHWACH); $('#hNerven i').style.width = W.p.nerven + '%';
       }
       if (schicht && !$('#skript').hidden) markiereSkript(W.p.regel);
-      haenge($('#blase'), blaseBis, jetzt, W.g.x, W.g.y - 88);
+      haenge($('#blase'), blaseBis, jetzt, W.g.x, W.g.y - (W.kind ? 64 : 88));
       const nahe = NachtWelt.abstand(W.p, W.g) < NachtWelt.NAH; haenge($('#blaseA'), blaseABis, jetzt, W.p.x, W.p.y - 48, nahe ? (W.p.x >= W.g.x ? 120 : -120) : 0);
       requestAnimationFrame(bild);
     }
     requestAnimationFrame(bild);
-    window.NACHT = {reiter, zeilenZahl, stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.masche, s.befehle); }};
+    window.NACHT = {reiter, zeilenZahl, stockwerke, befehle, lade, ed, B, get W() { return W; }, get schicht() { return schicht; }, schnell: (code, id) => { const s = stockwerke.find(x => x.id === id); return NachtGehirn.schnell(code, s.karte ? () => neueWelt(s) : s.masche, s.befehle); }};
   }
   window.NachtSpiel = {start};
 })();
@@ -4084,13 +4784,21 @@ NachtSpiel.start({
     stomp: {text: 'trifft ihn, wenn er nah ist. Danach flieht er.'},
     sweep: {text: 'trifft ihn, wenn er weit weg ist'},
     throw: {text: 'Koffer auf Feld 1 bis 9. Daneben? Er bleibt liegen.', zeig: 'throw(6)', setz: 'throw(6)'},
-    child: {text: 'Kind auf dem Dreirad, Feld 1 bis 9. Steht er dort: PUFF!', zeig: 'child(3)', setz: 'child(3)'},
-    brick: {text: 'Bausteine auf ein Feld. Sie liegen, bis er hineintritt.', zeig: 'brick(7)', setz: 'brick(7)'},
     boo: {text: 'kostet Nerven, nach einer Pause doppelt'},
     rest: {text: 'lädt Kraft. Nur sicher, wenn er Angst hat!'},
     say: {text: 'ein Spruch, jeder wirkt nur einmal', zeig: 'say("Buh")', setz: 'say("Buh")'},
     player_distance: {wert: true, text: 'Abstand in Schritten, unter 4 ist nah'},
-    player_hearts: {wert: true, text: 'Herzen des Azubis, 5 bis 1'}
+    player_hearts: {wert: true, text: 'Herzen des Azubis, 5 bis 1'},
+    // Kinder-Stockwerke: Man programmiert das Kind
+    teleport: {text: 'Das Kind springt vor eine andere Tür. Nie auf sein Feld!', zeig: 'teleport(ende)', setz: 'teleport(ende)'},
+    squeak: {text: 'Quietsch! Er kommt nachschauen (außer er hat Angst).'},
+    laugh: {text: 'Kinderlachen: kostet Nerven, er dreht sich um. Nah und ungesehen doppelt.'},
+    spin_head: {text: 'Kopf einmal ganz herum. Wirkt nur, wenn er hinschaut: Er erstarrt.'},
+    brick: {text: 'Bausteine vor die Tür, an der das Kind steht. Wer hineintritt, liegt.'},
+    wait: {text: 'einen Takt nichts tun'},
+    porter_distance: {wert: true, text: 'Schritte bis zum Azubi. Bei 1 hat er dich gleich.'},
+    porter_sees_me: {wert: true, text: 'True, wenn er das Kind gerade sieht'},
+    porter_hearts: {wert: true, text: 'Herzen des Azubis, 5 bis 1'}
   },
   jammer: {
     treffer: ['Au.', 'Ist das noch Probezeit?', 'Mein Knie. Das gute.', 'Ich glaub, da fehlt was.', 'Geht schon. Geht schon.'],
@@ -4098,8 +4806,16 @@ NachtSpiel.start({
     spruch: ['Das war jetzt unnötig.', 'Okay. Das saß.', 'Kannst du das bitte lassen?'],
     sturz: ['Wer stellt denn da …', 'Natürlich. Ein Koffer.'],
     heult: ['Ich wollte eigentlich Bäcker werden.', 'Mama? Kannst du mich abholen?', 'Ich hab erst am Dienstag angefangen.'],
-    puff: ['Wie kommt das Kind immer von meiner Seite?', 'Ich stand doch eben noch da drüben.', 'Hat jemand gesehen, wie ich hierherkam?', 'Ich hab nicht mal geblinzelt.', 'Das Dreirad hatte vorhin keine Klingel.'],
-    stein: ['AUA! Wer lässt hier Bausteine liegen?', 'Barfuß wär’s schlimmer. Glaub ich.', 'Das war ein Zweier. Ein ZWEIER!'],
+    gesehen: ['Hallo? Kleine? Wo sind denn deine Eltern?', 'Hier wird nicht Dreirad gefahren!', 'Na warte. Ab ins Bett mit dir.', 'Huhu? Ich tu dir nichts.', 'Bleib mal kurz stehen, ja?'],
+    panik: ['AAAH! Nicht du schon wieder!', 'Geh weg, geh weg, geh weg!', 'Nein nein nein nein.'],
+    unmoeglich: ['Du warst doch eben noch DA DRÜBEN.', 'Ich hab nichts gesehen. Ich hab NICHTS gesehen.', 'Wie bist du so schnell …?!', 'Zwei Kinder? Es sind ZWEI Kinder?!', 'Okay. Okay. Ich kündige.'],
+    lachen: ['Wer lacht da?', 'Das ist nicht lustig!', 'Hihi? Wieso hihi?!', 'Das kam von HINTER mir.'],
+    kopf: ['Ihr Kopf … der Kopf …!', 'Das können Menschen nicht!', 'Bitte mach das nie wieder.'],
+    weg: ['Wo … wo ist sie hin?', 'Eben stand sie doch noch da.', 'Ich hab nur geblinzelt!'],
+    kauert: ['Ich bleib einfach hier. Für immer.', 'Bitte lass mich vorbei. Bitte.', 'Ich will zurück an meinen Tresen.'],
+    quietsch: ['Hallo? Ist da wer?', 'Was quietscht denn da?', 'Das ist bestimmt nur die Heizung.', 'Schon wieder dieses Quietschen.'],
+    erwischt: ['Hab dich! Ab ins Bett, Fräulein.', 'So. Und jetzt wird geschlafen.'],
+    stein: ['AUA! Wer lässt hier Bausteine liegen?', 'Barfuß wär’s schlimmer. Glaub ich.', 'Das war ein Zweier. Ein ZWEIER!', 'Die waren vorhin noch nicht da!'],
     feierabend: ['Bis morgen.', 'War doch ganz ruhig heute.', 'Morgen wird bestimmt besser.']
   },
   stockwerke: [
@@ -4113,15 +4829,24 @@ NachtSpiel.start({
       befehle: ['stomp', 'sweep', 'throw', 'boo', 'rest', 'say', 'player_distance', 'player_hearts'], boni: ['ueber', 'fast', 'koerper', 'emo', 'trauma', 'stolper', 'alles', 'ansage', 'loch'], ziel: 1500, zeilen: [6, 8],
       start: 'while True:\n    if player_distance() < 4:\n        stomp()\n    else:\n        sweep()\n    rest()\n',
       tipps: ['Fünf Treffer sind einer zu viel. Frag mit <code>player_hearts()</code>, wie es ihm geht.', 'Bei <code>player_hearts() == 1</code> nur noch erschrecken: <code>boo()</code> tut nicht weh.', 'Python nimmt den <b>ersten</b> Zweig, der passt. Frag also zuerst nach den Herzen und mach aus dem alten <code>if</code> ein <code>elif</code>.', 'Für mehr Sterne: Was passiert laut seinem Programm mit Koffern, die danebengehen?']},
-    {id: 'kinderflur', nr: '2', titel: 'Flur im 2. Stock', thema: 'Variablen', stufe: 3, raum: 'kinderflur', masche: 'kinder',
-      auftrag: '<p>Hier fährt ein Kind auf einem Dreirad. Mit <code>child(feld)</code> taucht es auf einem Feld auf. Steht der Azubi dort, macht es <b>PUFF</b>. Wo er wieder auftaucht, steht in seinem Programm. Merk dir sein Feld in einer <b>Variablen</b>.</p>',
-      befehle: ['child', 'brick', 'boo', 'rest', 'say', 'player_hearts'], boni: ['kette', 'wo', 'trauma', 'koerper', 'fast', 'ueber', 'emo', 'ansage', 'loch'], ziel: 2500, zeilen: [7, 9],
-      start: 'ort = 3\nchild(ort)\nrest()\n',
-      tipps: ['Lies im Reiter <b>So denkt der Azubi</b>, wo er nach dem PUFF wieder auftaucht.', 'Dein Programm darf genauso rechnen wie seins: <code>ort = 10 - ort</code>. Danach steht in <code>ort</code> sein neues Feld.', 'Pack <code>child(ort)</code>, die Rechnung und <code>rest()</code> in ein <code>while True:</code>.', 'Bausteine wirken erst, wenn er hineinläuft. Leg sie dorthin, wo er gleich auftaucht: <code>brick(10 - ort)</code>. Bei 1 Herz ist Schluss damit.']},
-    {id: 'waescherei', nr: '3', titel: 'Wäscherei', thema: 'while mit Bedingung', fertig: false},
-    {id: 'kueche', nr: '4', titel: 'Küche', thema: 'eigene Funktionen', fertig: false},
-    {id: 'ballsaal', nr: '5', titel: 'Ballsaal', thema: 'Listen und for', fertig: false},
-    {id: 'galerie', nr: '6', titel: 'Galerie', thema: 'Geist und Statue', fertig: false}
+    {id: 'altbau', nr: '2', titel: 'Altbau, 2. Stock', thema: 'Variablen', stufe: 3, karte: 'altbau',
+      auftrag: '<p>Neu: Du programmierst <b>nicht den Geist</b>, sondern das <b>Kind auf dem Dreirad</b>. Der Azubi sitzt an der Rezeption und geht Geräuschen nach. Lass dich sehen und gleich darauf <b>woanders</b>, wo du gar nicht sein kannst. Holt er dich ein, musst du ins Bett.</p><p>Jede Tür hat eine Nummer. Die Orte stehen schon in <b>Variablen</b>.</p>',
+      befehle: ['teleport', 'squeak', 'laugh', 'spin_head', 'brick', 'wait', 'say', 'porter_distance', 'porter_hearts'],
+      anders: {say: {setz: 'say("Spielst du mit mir?")'}},
+      boni: ['dreimal', 'hinten', 'knapp', 'panik', 'falle', 'eule', 'trauma', 'fast', 'ueber'], ziel: 2300, zeilen: [13, 17],
+      start: 'mitte = 201          # Westflur, Mitte\nende = 202           # Westflur, ganz hinten\n\nteleport(ende)\nsqueak()\n',
+      tipps: ['Lies im Reiter <b>So denkt der Azubi</b> Teil 3: Er erschrickt „unmöglich“, wenn er das Kind sieht und kurz danach woanders, und dabei in eine <b>andere Richtung</b> schaut.', 'Lass ihn kommen: <code>squeak()</code> in einem <code>while True:</code>. Ist er nur noch einen Schritt weg (<code>porter_distance() == 1</code>), dann schnell <code>teleport(mitte)</code>. Das ist hinter ihm.', 'Hinter ihm: <code>laugh()</code>. Er dreht sich um und sieht das Kind dort, wo es gar nicht sein kann. Danach rennt er weg. Aber Achtung: Beim nächsten Mal steht das Kind schon vor <code>mitte</code>, ein zweites <code>teleport(mitte)</code> bewirkt dann nichts.', 'Also weiter zum nächsten Flur. Dafür musst du nur die Variablen ändern: <code>mitte = mitte + 2</code> und <code>ende = mitte + 1</code>, dann <code>teleport(ende)</code>. Nach dem Ostflur geht es wieder bei 201 los: <code>if mitte > 205:</code>', 'Danach flieht er zur Rezeption, an <code>mitte</code> vorbei. Ein <code>brick()</code> dort tut weh. Bei 1 Herz ist Schluss damit: <code>porter_hearts()</code>.']},
+    {id: 'ringflur', nr: '3', titel: 'Ringflur, 3. Stock', thema: 'Variablen tauschen', stufe: 4, karte: 'ring',
+      auftrag: '<p>Hier sitzt der Azubi kurz und macht dann seinen <b>Rundgang</b> um den Ring, jedes Mal <b>andersherum</b>. Was beim ersten Mal vor ihm lag, liegt beim nächsten Mal hinter ihm. Dann müssen die beiden Variablen ihre Werte <b>tauschen</b>.</p>',
+      befehle: ['teleport', 'squeak', 'laugh', 'spin_head', 'brick', 'wait', 'say', 'porter_distance', 'porter_sees_me', 'porter_hearts'],
+      anders: {teleport: {zeig: 'teleport(vorne)', setz: 'teleport(vorne)'}, say: {setz: 'say("Spielst du mit mir?")'}},
+      boni: ['dreimal', 'knapp', 'eule', 'hinten', 'panik', 'trauma', 'fast', 'ueber'], ziel: 1800, zeilen: [11, 13],
+      start: 'vorne = 302          # Ring oben rechts\nhinten = 301         # Ring oben links\n\nteleport(vorne)\nwhile True:\n    squeak()\n',
+      tipps: ['Lies im Reiter <b>So denkt der Azubi</b>, wie sein Rundgang geht. Die erste Runde geht im Uhrzeigersinn: Er kommt den Nordflur hoch und biegt nach rechts ab.', 'Wie im Altbau: Ist er nur noch einen Schritt weg, <code>teleport(hinten)</code> und <code>laugh()</code>.', 'Beim nächsten Rundgang kommt er von der anderen Seite. Dann ist <code>vorne</code> hinten und <code>hinten</code> vorne. Tausche die Werte mit einer dritten Variablen: <code>tausch = vorne</code>, <code>vorne = hinten</code>, <code>hinten = tausch</code>.', 'Warum geht <code>vorne = hinten</code> und danach <code>hinten = vorne</code> nicht? Probier es aus und schau ins Schichtbuch.', 'Ein paar Punkte mehr: Drei verschiedene Sprüche mit <code>say()</code> bringen je 20 Punkte. Und wer ihn mit <code>porter_sees_me()</code> beobachtet, findet den richtigen Moment für <code>spin_head()</code>.']},
+    {id: 'waescherei', nr: '4', titel: 'Wäscherei', thema: 'while mit Bedingung', fertig: false},
+    {id: 'kueche', nr: '5', titel: 'Küche', thema: 'eigene Funktionen', fertig: false},
+    {id: 'ballsaal', nr: '6', titel: 'Ballsaal', thema: 'Listen und for', fertig: false},
+    {id: 'galerie', nr: '7', titel: 'Galerie', thema: 'Geist und Statue', fertig: false}
   ]
 });
 </script>
