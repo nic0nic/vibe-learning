@@ -7,7 +7,7 @@
 <!--
   Pixel-Editor mit Ebenen, Aufbau wie GIMP: Werkzeugkasten und Werkzeugeinstellungen links, Bild in der Mitte,
   Vorschau, Farbpalette und Ebenen rechts. Alles läuft im Browser; der aktuelle Entwurf wird im Browser gespeichert
-  (localStorage pixel-doc, eigene Farben pixel-farben). Speichern als PNG (vergrößert) oder als Projekt (.pixel.json mit Ebenen).
+  (localStorage pixel-doc, eigene Farben pixel-farben, Größe der Fenster rechts pixel-dock). Speichern als PNG (vergrößert) oder als Projekt (.pixel.json mit Ebenen).
   Rückgängig: lineare Liste von Abbildern des ganzen Dokuments. Unveränderte Ebenen teilen sich darin dasselbe Pixel-Array
   (e.sicherung), kopiert wird nur, was sich seit dem letzten Abbild geändert hat (e.dirty, gesetzt in auffrischen).
   Bild intern: doc.frames sind die Einzelbilder der Animation (doc.frame = gerade bearbeitet, doc.fps). Jeder Frame hat eigene
@@ -47,11 +47,28 @@ body{display:flex;flex-direction:column;height:100vh;overflow:hidden;min-height:
 .mitte{flex:1;min-height:0;display:flex}
 .dock{background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:auto}
 .dock.links{width:196px;border-right:1px solid var(--border);flex:none}
-.dock.rechts{width:250px;border-left:1px solid var(--border);flex:none}
+.dock.rechts{width:250px;max-width:50vw;flex:none}
+.dock.rechts .fenster{flex:none}
 .fenster{border-bottom:1px solid var(--border)}
 .fenster>h2{margin:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 10px;background:var(--panel2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
 .fenster>h2 .rechts{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
 .fenster .inhalt{padding:8px 10px}
+/* Fenster rechts: Titel klappt ein und aus, Griffe ändern Höhe und Breite */
+.fenster>h2.klappt{padding:0}
+.klapp{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer}
+.klapp:hover{color:var(--text)}
+.klapp:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.klapp::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);flex:none}
+.zu>h2>.klapp::before{transform:rotate(-45deg)}
+.fenster.zu>:not(h2){display:none}
+.fenster[data-fenster]{border-bottom:0}
+.fenster.zu>h2{border-bottom:1px solid var(--border)}
+.zieher{flex:none;touch-action:none;user-select:none;background:var(--border);background-clip:content-box}
+.zieher.hoch{height:7px;padding:3px 0;cursor:ns-resize}
+.zieher.breit{width:7px;padding:0 3px;cursor:ew-resize}
+.zieher:hover,.zieher:focus-visible,.zieher.an{background:var(--accent);outline:0}
+.fenster .inhalt.fest{overflow:auto}
+.inhalt.fest #vorschau{max-height:100%}
 .werkzeuge{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px}
 .wz{aspect-ratio:1;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;padding:0}
 .wz svg{width:22px;height:22px}
@@ -99,16 +116,18 @@ input[type=color].versteckt{position:absolute;width:0;height:0;opacity:0;pointer
 .palkopf{display:flex;gap:6px;align-items:center;margin-bottom:7px}
 .palkopf select{flex:1;min-width:0;padding:3px 6px;font-size:13px}
 .palkopf .btn{padding:3px 8px;font-size:13px}
-#palette{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+#palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:3px}
 #palette button{aspect-ratio:1;border:1px solid rgba(0,0,0,.25);border-radius:4px;padding:0;cursor:pointer}
 #palette button:hover{outline:2px solid var(--accent);outline-offset:1px}
 #palette button.fg{outline:2px solid var(--text);outline-offset:1px}
 #palette .leer{grid-column:1/-1;font-size:12px;color:var(--muted)}
 /* Ebenen */
-.fenster.ebenen{flex:1;display:flex;flex-direction:column;min-height:180px;border-bottom:0}
+.dock.rechts .fenster.ebenen:not(.zu){flex:1 0 auto;height:0}
+.fenster.ebenen{display:flex;flex-direction:column;min-height:180px}
+.fenster.ebenen.zu{min-height:0}
 .ebkopf{display:flex;align-items:center;gap:6px;padding:7px 10px 4px;font-size:12.5px}
 .ebkopf input[type=range]{flex:1;accent-color:var(--accent)}
-.ebkopf output{width:36px;text-align:right;font:12px var(--mono)}
+.ebkopf output{width:42px;white-space:nowrap;text-align:right;font:12px var(--mono)}
 #ebenen{list-style:none;margin:0;padding:4px 6px;flex:1;overflow:auto}
 #ebenen li{display:flex;align-items:center;gap:6px;padding:4px;border-radius:7px;border:1px solid transparent;cursor:pointer;user-select:none;position:relative}
 #ebenen li:hover{background:var(--panel2)}
@@ -298,13 +317,15 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
 
     <div class="buehne" id="buehne"><canvas id="ansicht" aria-label="Zeichenfläche"></canvas></div>
 
+    <div class="zieher breit" id="dockBreite" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Breite der Fenster rechts ändern" title="Ziehen: Breite ändern, Doppelklick: zurücksetzen"></div>
     <aside class="dock rechts" aria-label="Vorschau, Farben und Ebenen">
-      <section class="fenster">
-        <h2>Vorschau <span class="rechts" id="vsInfo"></span></h2>
+      <section class="fenster" data-fenster="vorschau">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Vorschau <span class="rechts" id="vsInfo"></span></button></h2>
         <div class="inhalt"><canvas id="vorschau" width="32" height="32" title="Klicken: Bild einpassen"></canvas></div>
+        <div class="zieher hoch" data-hoch="vorschau" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Höhe ändern: Vorschau" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
       </section>
-      <section class="fenster">
-        <h2>Farben</h2>
+      <section class="fenster" data-fenster="farben">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Farben</button></h2>
         <div class="inhalt">
           <div class="palkopf">
             <select class="feld" id="palWahl" aria-label="Palette"></select>
@@ -312,9 +333,10 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
           </div>
           <div id="palette"></div>
         </div>
+        <div class="zieher hoch" data-hoch="farben" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Höhe ändern: Farben" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
       </section>
-      <section class="fenster ebenen">
-        <h2>Ebenen</h2>
+      <section class="fenster ebenen" data-fenster="ebenen">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Ebenen</button></h2>
         <div class="ebkopf">Deckkraft <input type="range" id="deckkraft" min="0" max="100" value="100" aria-label="Deckkraft der Ebene"><output id="deckZahl">100 %</output></div>
         <ul id="ebenen" aria-label="Ebenen, oberste zuerst"></ul>
         <div class="ebfuss">
@@ -459,6 +481,8 @@ let wz = 'stift', fg = [0, 0, 0, 255], bg = [255, 255, 255, 255];
 let opt = {groesse: 1, form: 'eckig', spX: false, spY: false, gefuellt: false, fuellArt: 'zusammen', pipArt: 'bild', zwiebel: false};
 try { Object.assign(opt, JSON.parse(ls.get('pixel-opt') || '{}')); } catch (e) {}
 const view = {zoom: 16, x: 0, y: 0, raster: true, eingepasst: true};
+const dock = {breite: null, hoehe: {}, zu: {}};   // Fenster rechts; ohne Angabe gilt die Standardgröße
+try { const d = JSON.parse(ls.get('pixel-dock') || '{}'); dock.breite = +d.breite || null; Object.assign(dock.hoehe, d.hoehe); Object.assign(dock.zu, d.zu); } catch (e) {}
 let undo = [], redo = [];
 const cv = $('#ansicht'), ctx = cv.getContext('2d'), buehne = $('#buehne');
 
@@ -637,7 +661,9 @@ let dpr = 1, karo = null, plan = false, maus = null, vorschauPunkte = null;
 function groesseAnpassen() {
   const r = buehne.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  if (doc && view.eingepasst) einpassen(); else zeichnen();
+  if (!doc) return;
+  if (view.eingepasst) einpassen();
+  zeichnenJetzt();                       // sofort, sonst flackert die geleerte Fläche beim Ziehen
 }
 function zeichnen() { if (!plan) { plan = true; requestAnimationFrame(zeichnenJetzt); } }
 const karoCache = new Map();
@@ -713,7 +739,7 @@ function zeichnenJetzt() {
   ctx.restore();
   // Vorschau und Ebenen-Miniaturen
   const vs = $('#vorschau');
-  const fakt = Math.max(1, Math.min(Math.floor(228 / doc.w), Math.floor(160 / doc.h))), vw = doc.w * fakt, vh = doc.h * fakt;
+  const fakt = Math.max(1, Math.min(Math.floor(((dock.breite || 250) - 22) / doc.w), Math.floor((dock.hoehe.vorschau ? dock.hoehe.vorschau - 16 : 160) / doc.h))), vw = doc.w * fakt, vh = doc.h * fakt;
   if (vs.width !== vw || vs.height !== vh) { vs.width = vw; vs.height = vh; }
   const vg = vs.getContext('2d'); vg.imageSmoothingEnabled = false;
   vg.drawImage(karoBild(doc.w, doc.h, fakt, 6), 0, 0, vw, vh);
@@ -966,6 +992,47 @@ function segment(id, schluessel) {
 segment('form', 'form'); segment('fuellArt', 'fuellArt'); segment('pipArt', 'pipArt');
 for (const k of ['spX', 'spY', 'gefuellt']) { $('#' + k).checked = !!opt[k]; $('#' + k).onchange = e => { opt[k] = e.target.checked; optSpeichern(); }; }
 setGroesse(opt.groesse);
+
+/* ---------- Fenster rechts: einklappen, Höhe und Breite ---------- */
+const dockEl = $('.dock.rechts'), fenster = n => $(`[data-fenster="${n}"]`);
+function dockZeigen() {
+  dockEl.style.width = dock.breite ? dock.breite + 'px' : '';
+  for (const f of $$('[data-fenster]')) {
+    const n = f.dataset.fenster, inhalt = f.querySelector('.inhalt');
+    f.classList.toggle('zu', !!dock.zu[n]); f.querySelector('.klapp').setAttribute('aria-expanded', !dock.zu[n]);
+    if (inhalt) { inhalt.style.height = dock.hoehe[n] ? dock.hoehe[n] + 'px' : ''; inhalt.classList.toggle('fest', !!dock.hoehe[n]); }
+  }
+  zeichnen();
+}
+function dockSpeichern() { ls.set('pixel-dock', JSON.stringify(dock)); }
+for (const b of $$('.klapp')) {
+  b.onclick = ev => { const n = b.closest('[data-fenster]').dataset.fenster; dock.zu[n] = !dock.zu[n]; dockZeigen(); dockSpeichern();
+    if (ev.detail) b.blur(); };          // nach Mausklick gehört die Leertaste wieder der Ansicht
+  b.onkeydown = ev => { if (ev.key === ' ' || ev.key === 'Enter') ev.stopPropagation(); };
+}
+// messen(): Ausgangswert und Grenzen, setzen(null) = Standardgröße, richtung: Vorzeichen der Mausbewegung
+function zieher(el, achse, richtung, messen, setzen) {
+  let start = null;
+  const auf = (m, d) => { setzen(Math.round(Math.max(m.min, Math.min(Math.max(m.min, m.max), m.wert + d * richtung)))); dockZeigen(); };
+  el.addEventListener('pointerdown', ev => { if (ev.button) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId); start = {pos: ev[achse], m: messen()}; el.classList.add('an'); });
+  el.addEventListener('pointermove', ev => { if (start && ev[achse] !== start.pos || start?.bewegt) { start.bewegt = true; auf(start.m, ev[achse] - start.pos); } });
+  el.addEventListener('lostpointercapture', () => { if (start?.bewegt) dockSpeichern(); start = null; el.classList.remove('an'); });
+  el.addEventListener('dblclick', () => { setzen(null); dockZeigen(); dockSpeichern(); });
+  el.addEventListener('keydown', ev => {
+    const d = (achse === 'clientY' ? {ArrowUp: -10, ArrowDown: 10} : {ArrowLeft: -10, ArrowRight: 10})[ev.key];
+    if (d) { ev.preventDefault(); ev.stopPropagation(); auf(messen(), d); dockSpeichern(); }
+  });
+}
+for (const el of $$('[data-hoch]')) {
+  const n = el.dataset.hoch;
+  zieher(el, 'clientY', 1, () => {       // größer nur, solange unten Platz ist (die Ebenen behalten ihre Mindesthöhe)
+    const wert = fenster(n).querySelector('.inhalt').offsetHeight, eb = fenster('ebenen');
+    const frei = dock.zu.ebenen ? dockEl.getBoundingClientRect().bottom - eb.getBoundingClientRect().bottom : eb.offsetHeight - 180;
+    return {wert, min: 44, max: wert + Math.max(0, frei)};
+  }, v => { dock.hoehe[n] = v; });
+}
+zieher($('#dockBreite'), 'clientX', -1, () => ({wert: dockEl.offsetWidth, min: 180, max: Math.min(600, innerWidth / 2)}), v => { dock.breite = v; });
+dockZeigen();
 
 /* ---------- Ebenen ---------- */
 const miniaturen = new Map();
