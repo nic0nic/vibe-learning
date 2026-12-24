@@ -1,4 +1,4 @@
-Online-Lösungen zum Selbstlernheft BwR 9 II – gebaut aus https://github.com/nic0nic/selbstlernheft (Commit 3eb4f44)
+Online-Lösungen zum Selbstlernheft BwR 9 II – gebaut aus https://github.com/nic0nic/selbstlernheft (Commit d40e1d9)
 Copyright (c) 2026 nic0nic
 Inhalte (Hilfen, Lösungen, Aufgabentitel): CC BY-SA 4.0, siehe LICENSE-CC-BY-SA-4.0.txt
 Code (HTML, CSS, JavaScript): GPL-3.0-or-later, siehe LICENSE-GPL-3.0.txt
