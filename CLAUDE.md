@@ -4,6 +4,8 @@
 
 Ausnahme: **pockettype** (Tipptrainer, eigenes Repo github.com/nic0nic/pockettype, GPL-3.0, basiert auf Monkeytype). Die fertig gebauten Dateien liegen in `pb_public/IT/tippen/` (Seite `pockettype.html`) und werden hier nie von Hand geändert, nur `IT/tippen/index.html` (Bereichsseite) gehört zu vibe learning. Neu bauen im pockettype-Repo mit `scripts/pockettype/nach-vibe-learning.sh ../vibe-learning`. pockettype läuft nur mit Server, es gibt keine Einzeldatei in `standalone/`. Server-Teil: `pb_hooks/tippen.pb.js`.
 
+Ebenfalls nur eingebunden: **Online-Lösungen zum Selbstlernheft BwR 9** in `pb_public/heft/bwr9/` (Repo github.com/nic0nic/selbstlernheft, Inhalte CC BY-SA 4.0, Code GPL-3.0-or-later). Nie von Hand ändern, sondern dort `werkzeuge/nach-vibe-learning.sh ../vibe-learning` ausführen. Die Adresse `/heft/bwr9/#1.5.3` steht gedruckt in den Heften: Ordner nie verschieben. Die Seite ist absichtlich nicht in `katalog.js` und hat kein Menü, keine Anmeldung und keine Einzeldatei (`heft` steht nicht in `FAECHER`).
+
 ## Arbeitsweise
 
 - Antworten knapp und auf Deutsch. Vorschläge der Lehrkraft und eigene Vorschläge kritisch hinterfragen; wenn ein anderer Weg besser ist, das sagen.

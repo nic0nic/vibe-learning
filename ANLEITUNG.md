@@ -35,6 +35,8 @@ vibe-learning/
 │   ├── lib/                   für alle Fächer: aufgaben.js/.css (Aufgabentypen), seite.js (Seiten aus Aufgaben-JSON),
 │   │                          zip.js (ZIP im Browser) und scorm-manifest.xml (gemeinsam mit werkzeuge/bycs-pakete.py)
 │   ├── impressum.html, datenschutz.html   rechtliche Angaben (unten auf jeder Seite verlinkt, über nav.js)
+│   ├── heft/bwr9/             Online-Lösungen zum Selbstlernheft BwR 9 (nur über Link und QR-Code), gebaut im eigenen
+│   │                          Repo (CC BY-SA 4.0/GPL-3.0), siehe QUELLE.txt dort; nie von Hand ändern
 │   ├── IT/                    ein Ordner pro Fach, darin ein Ordner pro Bereich
 │   │   ├── index.html             Übersicht des Fachs
 │   │   ├── excel/                 ein Ordner pro Bereich
@@ -402,6 +404,8 @@ PocketBase ist noch in Version 0.x. Größere Sprünge (z. B. 0.40 → 0.41) kö
 **Umstieg vom alten Ordnernamen `excel-trainer`:** Der Ordner heißt jetzt `vibe-learning`. Bei einer Installation im Benutzerordner PocketBase beenden, `mv ~/excel-trainer ~/vibe-learning`, dann wie oben `pb_hooks`, `pb_migrations` und `pb_public` ersetzen und neu starten; `pb_data` wandert mit und bleibt erhalten. Läuft der Dienst unter `/srv/excel-trainer`, kann alles so bleiben, wie es ist: Name von Ordner, Dienst und Systembenutzer spielt für die Seite keine Rolle. In diesem Fall in den Befehlen dieser Anleitung `vibe-learning` durch `excel-trainer` ersetzen.
 
 **Tipptrainer pockettype aktualisieren:** pockettype ist ein eigenes Projekt (github.com/nic0nic/pockettype, auf Basis von Monkeytype, GPL-3.0). Im pockettype-Ordner `scripts/pockettype/nach-vibe-learning.sh ../vibe-learning` ausführen (braucht Node 24 und pnpm). Das Skript baut pockettype und ersetzt alles in `pb_public/IT/tippen/` außer der Bereichsseite `index.html`. Danach wie unten `pb_public` auf den Server kopieren. Die Ergebnisse der Schüler liegen in den Tabellen `tipp_ergebnisse` und `tipp_stand` und werden mit dem Schüler bzw. der Klasse gelöscht; in der Verwaltung unter „Auswertung“ den Bereich *Tippen* wählen. Dort unter Übung *Aufgabe* gibt die Lehrkraft der Klasse einen Text zum Abschreiben auf und sieht, wer ihn wie oft, wie schnell und wie genau abgeschrieben hat.
+
+**Online-Lösungen zum Selbstlernheft aktualisieren:** Die Hefte sind ein eigenes Projekt (github.com/nic0nic/selbstlernheft). Im Ordner selbstlernheft `werkzeuge/nach-vibe-learning.sh ../vibe-learning` ausführen (braucht Python 3, Node und den Skill `html-arbeitsblatt`). Das Skript ersetzt alles in `pb_public/heft/bwr9/`. Danach committen und `pb_public` wie unten auf den Server kopieren. Die Adresse `https://vl.nimals.de/heft/bwr9/#1.5.3` steht mit QR-Code in den gedruckten Heften, deshalb den Ordner nie umbenennen oder verschieben. Die Seite speichert nichts und erscheint nicht im Menü.
 
 **Webseiten aktualisieren** (z. B. neue Version eines Trainers): einfach die Datei in `/srv/vibe-learning/pb_public/` ersetzen. Ein Neustart ist nicht nötig.
 

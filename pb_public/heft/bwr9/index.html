@@ -1,0 +1,203 @@
+<!doctype html>
+<!-- Online-Lösungen zum Selbstlernheft BwR 9 II, https://github.com/nic0nic/selbstlernheft
+     Copyright (c) 2026 nic0nic. Inhalte: CC BY-SA 4.0, Code: GPL-3.0-or-later. Erzeugt mit werkzeuge/loesungen-web.py, nie von Hand ändern.
+     Adressen: #1.5.3 Aufgabe, #1.5 Abschnitt, ohne Nummer Übersicht. Geschäftsjahr: ?gj=2027, sonst #1.5.3-27 (QR-Code im Heft),
+     sonst nach Datum (August bis Dezember aktuelles Jahr, Januar bis Juli Vorjahr). -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Hilfen und Lösungen BwR 9</title>
+<style>
+:root{--bg:#f3f5f9;--flaeche:#fff;--text:#1f2530;--leise:#566074;--linie:#c3cad6;--strich:#1f2530;--kopf:#e6eaf1;--akzent:#1c5a9c;--auf:#fff;--blau:#1259a8}
+@media(prefers-color-scheme:dark){:root{--bg:#1d222b;--flaeche:#282e3a;--text:#eceff4;--leise:#aab4c5;--linie:#485163;--strich:#cfd6e2;--kopf:#363e4d;--akzent:#8fc1f5;--auf:#14202e;--blau:#8fc1f5}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+main,footer{max-width:720px;margin:0 auto;padding:12px 16px}
+a{color:var(--akzent)}
+h1{font-size:1.6rem;line-height:1.25;margin:10px 0 2px}h1:focus{outline:0}
+h2{font-size:1.2rem;line-height:1.3;margin:28px 0 6px}h3{font-size:1rem;margin:14px 0 6px;font-weight:600}
+p{margin:0 0 10px}.leise{color:var(--leise)}
+.beta{margin:0 0 6px;font-size:.82rem;color:var(--leise)}
+.oben a{display:inline-flex;align-items:center;min-height:44px;margin-right:18px}
+:is(a,button,input):focus-visible{outline:3px solid var(--akzent);outline-offset:2px}
+.marken{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.marken a{min-width:66px;min-height:46px;padding:0 12px;display:flex;align-items:center;justify-content:center;background:var(--flaeche);border:1px solid var(--linie);border-radius:10px;text-decoration:none;font-weight:600}
+.marken a[aria-current]{background:var(--akzent);color:var(--auf);border-color:var(--akzent)}
+.knoepfe{display:flex;gap:12px;margin:18px 0}
+button{font:inherit;font-weight:600;min-height:54px;padding:0 18px;border-radius:12px;border:2px solid var(--akzent);background:var(--flaeche);color:var(--akzent);cursor:pointer}
+.knoepfe button{flex:1}button[aria-expanded=true]{background:var(--akzent);color:var(--auf)}
+.inhalt{background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;padding:14px;margin:0 0 16px}
+.inhalt>h2{margin:0 0 10px}
+.weiter{display:flex;gap:12px;margin:24px 0 8px}
+.weiter a{flex:1;min-height:54px;display:flex;align-items:center;padding:6px 14px;background:var(--flaeche);border:1px solid var(--linie);border-radius:12px;text-decoration:none}
+.weiter .vor{justify-content:flex-end;text-align:right}
+form{display:flex;gap:10px;margin:14px 0}
+input{font:inherit;flex:1;min-width:0;min-height:54px;padding:0 14px;border-radius:12px;border:1px solid var(--leise);background:var(--flaeche);color:var(--text)}
+footer{font-size:.82rem;color:var(--leise);padding-bottom:28px;border-top:1px solid var(--linie);margin-top:28px}
+footer a{color:inherit;display:inline-block;padding:8px 12px 8px 0}
+/* Inhalte aus blatt.js */
+.inhalt ul,.inhalt ol{margin:0 0 10px;padding-left:1.4em}.inhalt li{margin-bottom:5px}
+.inhalt code{font:inherit;font-weight:700;white-space:nowrap}
+.a{color:var(--blau);font-weight:700}
+.breit{display:block;overflow-x:auto;margin:0 0 12px}
+table{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.t{width:100%;font-size:.94rem}.t td,.t th{border:1px solid var(--linie);padding:6px 8px;text-align:left;vertical-align:top}.t th{background:var(--kopf)}
+.geld .t td:first-child,.geld .t th:first-child{width:2em;text-align:center;font-weight:700;padding-inline:4px}
+.geld .t :is(td,th):last-child,.zahlen .t :is(td,th):not(:first-child),.liste .t :is(td,th):last-child{text-align:right}
+.geld .t :is(td,th):last-child{white-space:nowrap}
+.tkonten{margin:0 0 12px;max-width:560px}
+.tk{width:100%;table-layout:fixed;font-size:.95rem}
+.tk td{padding:4px 3px;vertical-align:bottom;height:1.9em}.tk tr td:nth-child(n){width:25%}
+.tk .tt>*{border-bottom:2px solid var(--strich)}.tk .r{text-align:right;white-space:nowrap}
+.tk .m{border-left:2px solid var(--strich);padding-left:7px}.tk .r:not(:last-child){padding-right:7px}
+.tk .ts td{border-top:1px solid var(--strich);border-bottom:4px double var(--strich);font-weight:700}
+.bs{margin:0 0 12px}.bs td{padding:3px 8px 3px 0;white-space:nowrap}.bs .r{text-align:right}.bs .an{text-align:center;font-weight:700;padding:3px 14px 3px 8px}
+.inhalt svg,.inhalt img{max-width:100%;height:auto;background:#fff;color:#000;border-radius:6px}
+/* Schaubilder: auf dem Handy seitlich schieben statt unlesbar klein */
+.bild svg{display:block;width:100%!important;max-width:none;min-width:600px;margin:0 auto}.bild .lsg{fill:#1259a8;font-weight:700}
+/* Handy: Haben-Seite des Buchungssatzes unter der Soll-Seite, mit „an“ davor */
+@media(max-width:560px){
+.t{font-size:.86rem}.t td,.t th{padding:6px;hyphens:auto}
+.bild::before{content:"Bild seitlich schieben →";display:block;position:sticky;left:0;width:max-content;font-size:.82rem;color:var(--leise)}
+.tkonten,.breit{margin-inline:-8px}.tk{font-size:clamp(.68rem,3.6vw,.86rem)}.tk .m{padding-left:4px}.tk .r:not(:last-child){padding-right:4px}
+.bs{display:block;max-width:330px}.bs tbody{display:block}.bs tr{display:grid;grid-template-columns:2.2em 1fr auto}
+.bs td:empty{display:none}.bs td:not(.an,.r){grid-column:1/3}.bs td.r{grid-column:3;padding-right:0}
+.bs .an{grid-column:1;text-align:left;padding-left:0}.bs .an~td:not(.r){grid-column:2}
+}
+@media print{.knoepfe,.weiter,.oben{display:none}}
+</style>
+</head>
+<body>
+<main id="seite">
+<p class="beta">Beta: Nummern und Inhalte können sich noch ändern.</p>
+<div id="ansicht"></div>
+<noscript><h1>Hilfen und Lösungen</h1><p>Diese Seite braucht JavaScript. Du findest alles auch in der PDF-Datei „Hilfen und Lösungen“, die zum Heft gehört. Suche dort nach der Nummer der Aufgabe.</p></noscript>
+</main>
+<footer>
+<div id="jahr"></div>
+Selbstlernheft BwR 9 II · nic0nic<br>
+Inhalte: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" rel="license">CC BY-SA 4.0</a><br>
+<a href="https://github.com/nic0nic/selbstlernheft">Quelle</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a>
+</footer>
+<script>
+var HEFT = (function () {
+  'use strict';
+  var LBS = [{"nr":1,"abschnitte":[{"nr":"1.5","titel":"Ist Jakob mit 100.000,00 € Gewinn reich?","bloecke":[{"titel":"Was braucht Jakobs Familie zum Leben?","nr":["1.5.1","1.5.2"]},{"titel":"Was ist Jakobs Arbeit wert?","nr":["1.5.3"]},{"titel":"Was muss der Gewinn noch decken?","nr":["1.5.4"]},{"titel":"Woher kommt das Geld für Jakobs Lohn?","nr":["1.5.5"]},{"titel":"Zurück zu Lottes Idee","nr":["1.5.6"]},{"titel":"Wenn sich das Leben ändert","nr":["1.5.7"]},{"titel":"Deckt der Gewinn alles?","nr":["1.5.8","1.5.9"]},{"titel":"Unternehmerlohn und Preis","nr":["1.5.10","1.5.11"]}]},{"nr":"1.6","titel":"Darf der Urlaub vom Geschäftskonto bezahlt werden?","bloecke":[{"titel":"Ist der Urlaub ein Aufwand?","nr":["1.6.1"]},{"titel":"Vier Schubladen für das Eigenkapital","nr":["1.6.2"]},{"titel":"Ein eigenes Konto für Privates","nr":["1.6.3"]},{"titel":"Die erste Entnahme buchen","nr":["1.6.4"]},{"titel":"Jetzt du","nr":["1.6.5"]},{"titel":"Eine Spende","nr":["1.6.6"]},{"titel":"Ein ganzer Kontoauszug","nr":["1.6.7"]},{"titel":"Bar und als Sache","nr":["1.6.8"]},{"titel":"Fehler finden","nr":["1.6.9"]},{"titel":"Was ändert sich?","nr":["1.6.10"]}]},{"nr":"1.7","titel":"Hat sich Miriam verrechnet?","bloecke":[{"titel":"Teil 1: Das Privatkonto","nr":["1.7.1"]},{"titel":"Konto füllen und Saldo bilden","nr":["1.7.2","1.7.3"]},{"titel":"Wohin mit dem Saldo?","nr":["1.7.4","1.7.5"]},{"titel":"Teil 2: Das Eigenkapital","nr":["1.7.6","1.7.7"]},{"titel":"Dieselbe Rechnung untereinander","nr":["1.7.8"]},{"titel":"Und wenn die Einlagen größer sind?","nr":["1.7.9"]},{"titel":"Und wenn der Gewinn fehlt?","nr":["1.7.10"]},{"titel":"Privatkonto aus zwei Summen abschließen","nr":["1.7.11"]},{"titel":"Das Konto Eigenkapital","nr":["1.7.12"]},{"titel":"Das Schema mit einer anderen leeren Zeile","nr":["1.7.13","1.7.14"]}]}],"stand":"7844b70a"}];
+  var ansicht = document.getElementById('ansicht'), daten = {}, wartet = {}, aufgaben = [], zusatz = '', gj;
+
+  LBS.forEach(function (lb) { lb.abschnitte.forEach(function (ab) { ab.bloecke.forEach(function (bl) { bl.nr.forEach(function (nr) {
+    aufgaben.push({nr: nr, lb: lb, ab: ab, bl: bl});
+  }); }); }); });
+
+  /** el('a', {href: …}, Kind, …): Texte werden als Text eingesetzt */
+  function el(name, attr) {
+    var e = document.createElement(name), k;
+    for (k in attr || {}) if (attr[k] != null) e.setAttribute(k, attr[k]);
+    for (var i = 2; i < arguments.length; i++) if (arguments[i] != null) e.append(arguments[i]);
+    return e;
+  }
+  function jahre(s) { return s.replace(/\{\{GJ\s*([+-]\s*\d+)?\s*\}\}/g, function (x, d) { return gj + (d ? +d.replace(/\s/g, '') : 0); }); }
+  function link(nr) { return '#' + nr + zusatz; }
+  function marken(bl, jetzt) {
+    var d = el('div', {class: 'marken'});
+    bl.nr.forEach(function (nr) { d.append(el('a', {href: link(nr), 'aria-current': nr === jetzt ? 'page' : null, 'aria-label': 'Aufgabe ' + nr}, nr)); });
+    return d;
+  }
+  function abschnitt(ab) {
+    return ab.bloecke.map(function (bl) { return el('div', {}, el('h3', {}, jahre(bl.titel)), marken(bl)); });
+  }
+  function suche() {
+    var i = el('input', {inputmode: 'decimal', placeholder: 'Nummer, z. B. ' + aufgaben[0].nr, 'aria-label': 'Nummer der Aufgabe', autocomplete: 'off'});
+    var f = el('form', {}, i, el('button', {}, 'Öffnen'));
+    f.addEventListener('submit', function (e) { e.preventDefault(); if (i.value.trim()) location.hash = i.value.trim().replace(/[^\d.,]/g, '') + zusatz; });
+    return f;
+  }
+
+  function laden(nr, inhalt) { daten[nr] = inhalt; (wartet[nr] || []).forEach(function (w) { w(true); }); delete wartet[nr]; }
+  function hole(lb, fertig) {
+    if (daten[lb.nr]) return fertig(true);
+    if (wartet[lb.nr]) return wartet[lb.nr].push(fertig);
+    wartet[lb.nr] = [fertig];
+    var s = el('script', {src: 'lb' + lb.nr + '.js?' + lb.stand});
+    s.onerror = function () { s.remove(); wartet[lb.nr].forEach(function (w) { w(false); }); delete wartet[lb.nr]; };
+    document.head.append(s);
+  }
+
+  function zeigeAufgabe(a) {
+    var i = aufgaben.indexOf(a), davor = aufgaben[i - 1], danach = aufgaben[i + 1], platz = el('div', {}, el('p', {class: 'leise'}, 'Lädt …'));
+    ansicht.append(
+      el('nav', {class: 'oben', 'aria-label': 'Übersicht'}, el('a', {href: zusatz ? '#' + zusatz : '#'}, 'Übersicht'), el('a', {href: link(a.ab.nr)}, 'Abschnitt ' + a.ab.nr)),
+      el('h1', {tabindex: -1}, 'Aufgabe ' + a.nr), el('p', {class: 'leise'}, jahre(a.bl.titel)),
+      a.bl.nr.length > 1 ? marken(a.bl, a.nr) : '', platz,
+      el('nav', {class: 'weiter', 'aria-label': 'Nachbaraufgaben'},
+        davor ? el('a', {href: link(davor.nr), 'aria-label': 'Zurück zu Aufgabe ' + davor.nr}, '← ' + davor.nr) : '',
+        danach ? el('a', {href: link(danach.nr), class: 'vor', 'aria-label': 'Weiter zu Aufgabe ' + danach.nr}, danach.nr + ' →') : ''));
+    function versuche() {
+      hole(a.lb, function (ok) {
+        platz.textContent = '';
+        if (!ok) {
+          var nochmal = el('button', {type: 'button'}, 'Noch einmal versuchen');
+          nochmal.onclick = versuche;
+          platz.append(el('p', {}, 'Die Lösungen konnten nicht geladen werden. Prüfe deine Internetverbindung.'), nochmal);
+          return;
+        }
+        var d = daten[a.lb.nr][a.nr], knoepfe = el('div', {class: 'knoepfe'});
+        platz.append(knoepfe);
+        [['h', 'Hilfe'], ['l', 'Lösung']].forEach(function (t) {
+          if (!d[t[0]]) return;
+          var id = 'teil-' + t[0], k = el('button', {type: 'button', 'aria-expanded': 'false', 'aria-controls': id}, t[1]);
+          var teil = el('section', {id: id, class: 'inhalt', hidden: ''});
+          k.onclick = function () {
+            if (!teil.firstChild) {
+              teil.append(el('h2', {}, t[1] + ': ' + jahre(d[t[0]][0])));
+              teil.insertAdjacentHTML('beforeend', jahre(d[t[0]][1]));
+              if (zusatz) teil.querySelectorAll('a[href^="#"]').forEach(function (x) { x.setAttribute('href', x.getAttribute('href') + zusatz); });
+            }
+            teil.hidden = !teil.hidden;
+            k.setAttribute('aria-expanded', String(!teil.hidden));
+          };
+          knoepfe.append(k); platz.append(teil);
+        });
+      });
+    }
+    versuche();
+  }
+
+  function zeigeUebersicht(meldung) {
+    ansicht.append(el('h1', {tabindex: -1}, meldung || 'Hilfen und Lösungen'),
+      el('p', {class: 'leise'}, meldung ? 'Vergleiche die Nummer mit deinem Heft und gib sie noch einmal ein, oder wähle die Aufgabe unten aus.' : 'Selbstlernheft BwR 9 II. Wähle die Nummer, die im Heft vor der Aufgabe steht.'), suche());
+    LBS.forEach(function (lb) { lb.abschnitte.forEach(function (ab) {
+      ansicht.append(el('h2', {}, el('a', {href: link(ab.nr)}, ab.nr + ' ' + jahre(ab.titel))));
+      ansicht.append.apply(ansicht, abschnitt(ab));
+    }); });
+  }
+
+  function zeige() {
+    var roh = location.hash.slice(1);
+    try { roh = decodeURIComponent(roh); } catch (e) { /* kaputte Adresse: so lassen */ }
+    var m = /^\s*([\d.,]*?)[.,]*(?:-(\d\d))?\s*$/.exec(roh), nr = m ? m[1].replace(/,/g, '.') : roh;
+    var frage = /[?&]gj=(20\d\d)(?:&|$)/.exec(location.search), h = new Date();
+    zusatz = m && m[2] ? '-' + m[2] : '';
+    gj = frage ? +frage[1] : zusatz ? 2000 + +m[2] : h.getMonth() >= 7 ? h.getFullYear() : h.getFullYear() - 1;
+    ansicht.textContent = '';
+    document.getElementById('jahr').textContent = 'Jahreszahlen passend zum Heft ' + gj;
+    var a = aufgaben.find(function (x) { return x.nr === nr; }), ab;
+    LBS.forEach(function (lb) { lb.abschnitte.forEach(function (x) { if (x.nr === nr) ab = x; }); });
+    if (a) zeigeAufgabe(a);
+    else if (ab) {
+      ansicht.append(el('nav', {class: 'oben'}, el('a', {href: zusatz ? '#' + zusatz : '#'}, 'Übersicht')), el('h1', {tabindex: -1}, ab.nr + ' ' + jahre(ab.titel)));
+      ansicht.append.apply(ansicht, abschnitt(ab));
+    } else zeigeUebersicht(nr ? (/^[\d.]+$/.test(nr) ? 'Die Nummer ' + nr + ' gibt es hier nicht' : 'Diese Adresse gibt es hier nicht') : '');
+    document.title = (a ? 'Aufgabe ' + nr : ab ? 'Abschnitt ' + nr : 'Hilfen und Lösungen') + ' – BwR 9';
+  }
+  window.addEventListener('hashchange', function () { zeige(); scrollTo(0, 0); ansicht.querySelector('h1').focus({preventScroll: true}); });
+  zeige();
+  return {laden: laden};
+})();
+</script>
+</body>
+</html>

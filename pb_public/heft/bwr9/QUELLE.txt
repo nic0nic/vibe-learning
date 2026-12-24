@@ -1,0 +1,7 @@
+Online-Lösungen zum Selbstlernheft BwR 9 II – gebaut aus https://github.com/nic0nic/selbstlernheft (Commit 2c98c4c)
+Copyright (c) 2026 nic0nic
+Inhalte (Hilfen, Lösungen, Aufgabentitel): CC BY-SA 4.0, siehe LICENSE-CC-BY-SA-4.0.txt
+Code (HTML, CSS, JavaScript): GPL-3.0-or-later, siehe LICENSE-GPL-3.0.txt
+Die MIT-Lizenz von vibe learning gilt für diesen Ordner nicht.
+Nicht von Hand ändern, sondern im Repo selbstlernheft werkzeuge/nach-vibe-learning.sh ausführen.
+Die Adresse /heft/bwr9/ steht gedruckt in den Heften: Ordner nicht verschieben oder umbenennen.
