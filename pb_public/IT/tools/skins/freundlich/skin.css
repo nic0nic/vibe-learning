@@ -38,9 +38,8 @@ body{
   font-family:"Freundlich Sans","Fira Sans",Arial,"Liberation Sans",sans-serif;
   font-size:11.5pt;line-height:1.5;
   font-kerning:normal;
-  --linie:#6a6a6a;--linie-dicke:.3;      /* Schreiblinien */
+  --linie:#6a6a6a;--linie-dicke:.26;      /* Schreiblinien */
   --karo:#8a8a8a;--karo-dicke:.22;       /* Kästchen */
-  --zeile:#707070;--zeile-dicke:.28;     /* Schreibzeilen in Tabellen */
 }
 p{margin:0 0 2.4mm}
 ul{padding-left:5.5mm}
@@ -217,9 +216,6 @@ body.a5 .allt::before{margin-right:1.8mm}
   min-width:9.4mm;height:6.4mm;padding:0 1.5mm;border:1.5pt solid #000;border-radius:3.2mm;
   font-size:9.8pt;font-weight:700;line-height:1;letter-spacing:0}
 .task .atyp,.task .atyp-t{margin-top:2mm}
-/* Lücken im Text: kräftige Schreiblinie */
-.a{border-bottom:1pt solid #000}
-td .a.inzeile,th .a.inzeile{border-bottom:1pt solid #000!important}
 .lt{margin:.8mm 0 1.4mm}
 
 

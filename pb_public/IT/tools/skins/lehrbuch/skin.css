@@ -38,9 +38,8 @@ body{
   font-size:11pt;line-height:1.4;
   font-kerning:normal;font-variant-ligatures:common-ligatures;
   /* Haarlinien wie im Arbeitsheft: hell, fein, auf dem Kopierer noch sichtbar */
-  --linie:#8c8c8c;--linie-dicke:.17;
+  --linie:#8c8c8c;--linie-dicke:.26;
   --karo:#a0a0a0;--karo-dicke:.15;
-  --zeile:#8c8c8c;--zeile-dicke:.16;
 }
 /* Alles, was zur Gliederung gehört, in der Grotesk */
 .kopf,.titel,.kap,.h3,h4,.ak,.tn,.uebt,.allt,.matt,.szt,.foot,.lnr,.lkopf,.cl,.mini,
@@ -206,9 +205,6 @@ body.a5 :is(.info,.alltag)>:is(p,ul,ol){max-width:none}
 .task{padding-left:8mm}
 .tn{display:inline-block;min-width:0;width:8mm;margin-left:-8mm;font-weight:600;font-size:10.5pt}
 .task .atyp,.task .atyp-t{margin-top:1.4mm}
-/* Lücken im Text: feine Schreiblinie */
-.a{border-bottom-width:.6pt}
-td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
 /* Lösungszeilen unter Aufgaben ohne Platz */
 .lt{margin:.6mm 0 1.2mm}
 

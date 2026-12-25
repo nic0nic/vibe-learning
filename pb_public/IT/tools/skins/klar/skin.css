@@ -40,9 +40,8 @@ body{
   font-size:10.5pt;line-height:1.42;font-weight:300;
   font-kerning:normal;font-variant-numeric:lining-nums;
   /* Linien mittelgrau und sauber, Kästchen sehr hell */
-  --linie:#7d7d7d;--linie-dicke:.2;
+  --linie:#7d7d7d;--linie-dicke:.26;
   --karo:#a0a0a0;--karo-dicke:.15;
-  --zeile:#8a8a8a;--zeile-dicke:.18;
 }
 b,strong,th{font-weight:600}
 em,i{font-style:italic}
@@ -198,9 +197,6 @@ h4{font-size:10.5pt;font-weight:600;margin:2.5mm 0 1mm}
    damit der Aufgabentext genau an der Textkante beginnt. */
 .tn{display:inline-block;width:var(--sp);min-width:0;margin-left:calc(-1 * var(--sp));margin-right:-.209em;font-size:14pt;font-weight:300;line-height:9pt;letter-spacing:-.3pt}
 .task .atyp,.task .atyp-t{margin-top:1.6mm}
-/* Lücken im Text: Schreiblinie in Linienstärke */
-.a{border-bottom-width:.6pt}
-td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
 .lt{margin:.6mm 0 1.2mm}
 
 

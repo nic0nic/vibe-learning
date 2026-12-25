@@ -990,12 +990,14 @@
     /* Schreiblinien als SVG in mm: Linien (7,5 mm, Linie 1,5 mm über dem Zeilenende), Kästchen (5 mm, ganze Kästchen
        mit Rand ringsum), Schreibzeilen in Tabellenzellen (6 mm, die letzte Linie ist der Zellrand). In der Lösung
        wächst die Fläche um ganze Zeilen, auf Lösungsblättern gibt es keine Linien. */
-    const LIN = {P: 7.5, O: 1.5, farbe: '#7a7a7a', dicke: 0.25}, KARO = {P: 5, farbe: '#9a9a9a', dicke: 0.18}, ZL = {P: 6, farbe: '#8a8a8a', dicke: 0.22};
-    // Skins dürfen Farbe und Stärke ändern (CSS-Variablen am body, Stärke in mm), nie die Abstände
+    const LIN = {P: 7.5, O: 1.5, farbe: '#7a7a7a', dicke: 0.26}, KARO = {P: 5, farbe: '#9a9a9a', dicke: 0.18}, ZL = {P: 6};
+    // Skins dürfen Farbe und Stärke ändern (CSS-Variablen am body, Stärke in mm), nie die Abstände.
+    // Lücken (.a) sind CSS-Rahmen mit denselben Variablen. Chromium rundet Rahmen auf ganze px (0,26 mm = 1 px),
+    // deshalb --linie-dicke nur auf Vielfache von .26 setzen, sonst sehen Lücke und ganze Zeile verschieden aus.
     const cv = (k, d) => (getComputedStyle(document.body).getPropertyValue(k) || '').trim() || d;
     LIN.farbe = cv('--linie', LIN.farbe); LIN.dicke = +cv('--linie-dicke', LIN.dicke) || LIN.dicke;
     KARO.farbe = cv('--karo', KARO.farbe); KARO.dicke = +cv('--karo-dicke', KARO.dicke) || KARO.dicke;
-    ZL.farbe = cv('--zeile', ZL.farbe); ZL.dicke = +cv('--zeile-dicke', ZL.dicke) || ZL.dicke;
+    ZL.farbe = cv('--zeile', LIN.farbe); ZL.dicke = +cv('--zeile-dicke', LIN.dicke) || LIN.dicke;
     const zeichne = (el, W, H, d, art) => {
       const alt = el.querySelector(':scope > svg.lin'); if (alt) alt.remove();
       el.insertAdjacentHTML('afterbegin', `<svg class="lin" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r2(W)} ${r2(H)}" style="width:${r2(W)}mm;height:${r2(H)}mm" aria-hidden="true"><path d="${d}" fill="none" stroke="${art.farbe}" stroke-width="${art.dicke}"/></svg>`);
@@ -1242,7 +1244,7 @@ table{border-collapse:collapse}
 .br2{display:grid;grid-template-columns:2fr 1fr;gap:4mm}.br3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4mm;margin-bottom:1.5mm}
 .bb{border:1pt solid #000;padding:2mm;font-size:9.5pt;line-height:1.9}.bb small{display:block;font-style:italic;line-height:1.3;margin:.5mm 0 1mm}
 /* Antworten */
-.a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:.8pt solid #000;padding:0 1mm}
+.a{display:inline-block;min-width:12mm;color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt;line-height:1.35;border-bottom:calc(var(--linie-dicke,.26)*1mm) solid var(--linie,#7a7a7a);padding:0 1mm}
 .ab{position:relative;margin-top:0;line-height:7.5mm}
 .karo{position:relative;margin-top:1.5mm;line-height:5mm;padding:.3mm 0 0 1.3mm}
 .at{color:#1565c0;font-family:"Courier New",Consolas,monospace;font-weight:bold;font-size:9.6pt}
@@ -1277,7 +1279,7 @@ svg.lin{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}.ab>
 .ab>.at{top:.6mm}.ab>.at *{margin-top:0!important;margin-bottom:0!important}.ab>.at :is(p,li,div){line-height:inherit}
 :has(+.ab),:has(+.karo){margin-bottom:0!important}:is(ul,ol):has(+.ab)>li:last-child,:is(ul,ol):has(+.karo)>li:last-child{margin-bottom:0}
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:6mm}.zwei>div+div{border-left:.5pt solid #bbb;padding-left:6mm}
-td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}td .a.inzeile,th .a.inzeile{border-bottom:.8pt solid #000!important;min-width:12mm!important;padding:0 1mm}
+td .a,th .a{border-bottom:none!important;min-width:0!important;padding:0}td .a.inzeile,th .a.inzeile{border-bottom:calc(var(--linie-dicke,.26)*1mm) solid var(--linie,#7a7a7a)!important;min-width:12mm!important;padding:0 1mm}
 .t td:has(.a){height:7mm}
 .zl{position:relative;min-height:12mm;line-height:6mm;font-size:9pt}.zl .a{line-height:6mm;font-size:9pt;position:relative;top:1.1mm}td:has(>.zl){padding-bottom:0!important}
 .ut3 td{height:auto}

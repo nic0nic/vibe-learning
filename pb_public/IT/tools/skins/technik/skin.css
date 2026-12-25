@@ -38,9 +38,8 @@ body{
   font-size:10.5pt;line-height:1.4;
   font-kerning:normal;font-variant-numeric:lining-nums;
   /* Linien neutral, Kästchen-Raster etwas präsenter als im Fundament */
-  --linie:#808080;--linie-dicke:.22;
+  --linie:#808080;--linie-dicke:.26;
   --karo:#868686;--karo-dicke:.2;
-  --zeile:#858585;--zeile-dicke:.2;
 }
 /* Alles, was ordnet oder zählt, in der Monospace */
 .kopf,.tsub,.titel h1,.kap,.h3,h4,.ak,.tn,.uebt,.allt,.matt,.szt,.foot,.lnr,.lkopf,.lhinw,.cl,.mini,
@@ -64,8 +63,6 @@ blockquote{border-left:1pt solid #000;padding-left:3.5mm}
    -------------------------------------------------------------------------- */
 .a,.at,.vb-k{font-family:"TK Mono","Inconsolata","Liberation Mono","Courier New",monospace;font-weight:700;font-size:10pt}
 svg .lsg{font-family:"TK Mono","Inconsolata","Liberation Mono","Courier New",monospace;font-weight:700}
-.a{border-bottom:.7pt solid #000}
-td .a.inzeile,th .a.inzeile{border-bottom-width:.7pt!important}
 
 
 /* --------------------------------------------------------------------------

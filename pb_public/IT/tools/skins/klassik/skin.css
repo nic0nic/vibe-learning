@@ -35,9 +35,8 @@
 body{
   font-family:"AB Sans","Liberation Sans",Arial,Helvetica,sans-serif;
   font-size:10.5pt;line-height:1.45;
-  --linie:#6e6e6e;--linie-dicke:.22;
+  --linie:#6e6e6e;--linie-dicke:.26;
   --karo:#8e8e8e;--karo-dicke:.18;
-  --zeile:#7a7a7a;--zeile-dicke:.2;
 }
 p{margin:0 0 2.2mm}
 li{margin-bottom:.8mm}
@@ -68,8 +67,6 @@ mark{background:#e6e6e6}
    -------------------------------------------------------------------------- */
 .a,.at,.vb-k{font-family:"AB Sans","Liberation Sans",Arial,sans-serif;font-weight:400;font-size:10.5pt}
 svg .lsg{font-family:"AB Sans","Liberation Sans",Arial,sans-serif;font-weight:400}
-.a{border-bottom:.6pt solid #000}
-td .a.inzeile,th .a.inzeile{border-bottom-width:.6pt!important}
 
 
 /* --------------------------------------------------------------------------
