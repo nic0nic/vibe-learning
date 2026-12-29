@@ -1,6 +1,7 @@
-/* zip.js – ZIP-Datei im Browser erzeugen (für das ByCS-Paket in IT/tools/uebung-erstellen.html)
+/* zip.js – ZIP-Datei im Browser erzeugen und lesen (ByCS-Paket in IT/tools/uebung-erstellen.html, Folien in praesentation.html)
  *
- *   Zip.erstelle([[name, text], …]) → Promise<Blob> (application/zip)
+ *   Zip.erstelle([[name, inhalt], …]) → Promise<Blob> (application/zip); inhalt: Text oder Uint8Array
+ *   Zip.lese(blob)                    → Promise<[{name, daten: Uint8Array}]> ohne Ordner; Fehler, wenn es kein ZIP ist
  *
  * Text wird als UTF-8 gespeichert. Gepackt wird mit CompressionStream('deflate-raw'), wenn der Browser es kann,
  * sonst ungepackt (STORE). Alle Einträge tragen die feste Zeit 01.01.2026 00:00 wie in werkzeuge/bycs-pakete.py
@@ -32,7 +33,7 @@
     const enc = new TextEncoder(), teile = [], verzeichnis = [];
     let pos = 0;
     for (const [name, text] of eintraege) {
-      const n = enc.encode(name), roh = enc.encode(String(text));
+      const n = enc.encode(name), roh = text instanceof Uint8Array ? text : enc.encode(String(text));
       const gepackt = await packen(roh), daten = gepackt && gepackt.length < roh.length ? gepackt : roh;
       const methode = daten === roh ? 0 : 8, crc = crc32(roh);
       const kopf = new DataView(new ArrayBuffer(30));
@@ -56,5 +57,36 @@
     return new Blob([...teile, ...verzeichnis, new Uint8Array(ende.buffer)], {type: 'application/zip'});
   }
 
-  window.Zip = {erstelle, crc32};
+  // Namen sind UTF-8, bei alten Windows-ZIPs aber CP437 (hier nur die deutschen Buchstaben)
+  const CP437 = {0x84: 'ä', 0x94: 'ö', 0x81: 'ü', 0x8E: 'Ä', 0x99: 'Ö', 0x9A: 'Ü', 0xE1: 'ß'};
+  function dateiname(roh) {
+    try { return new TextDecoder('utf-8', {fatal: true}).decode(roh); }
+    catch (e) { return [...roh].map(x => CP437[x] || (x < 128 ? String.fromCharCode(x) : '_')).join(''); }
+  }
+
+  // Liest über das Verzeichnis am Dateiende, damit auch ZIPs mit nachgestellten Größen (Data Descriptor) gehen
+  async function lese(blob) {
+    const b = new Uint8Array(await blob.arrayBuffer()), v = new DataView(b.buffer);
+    let e = b.length - 22;
+    while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('keine ZIP-Datei');
+    const erg = [], anzahl = v.getUint16(e + 10, true);
+    let p = v.getUint32(e + 16, true);
+    for (let i = 0; i < anzahl; i++) {
+      if (v.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP-Datei beschädigt');
+      const bits = v.getUint16(p + 8, true), methode = v.getUint16(p + 10, true), lang = v.getUint32(p + 20, true);
+      const nl = v.getUint16(p + 28, true), start = v.getUint32(p + 42, true), roh = b.subarray(p + 46, p + 46 + nl);
+      const name = dateiname(roh);
+      p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+      if (name.endsWith('/')) continue;
+      if (bits & 1 || (methode !== 0 && methode !== 8)) throw new Error('ZIP-Datei ist verschlüsselt oder ungewöhnlich gepackt');
+      const ab = start + 30 + v.getUint16(start + 26, true) + v.getUint16(start + 28, true);
+      let daten = b.slice(ab, ab + lang);
+      if (methode === 8) daten = new Uint8Array(await new Response(new Blob([daten]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      erg.push({name, daten});
+    }
+    return erg;
+  }
+
+  window.Zip = {erstelle, lese, crc32};
 })();

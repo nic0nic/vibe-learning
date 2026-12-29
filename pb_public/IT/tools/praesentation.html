@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de" data-trainer="praesentation">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Präsentationen – vibe learning</title>
+<!--
+  Präsentationen-Editor: Folienliste links, daneben die Bausteine, rechts die Folie (reveal.js), auf der man direkt schreibt (praesentation-feld.js).
+  Gespeichert wird als slides.md (mkslides), ZIP mit assets/, HTML, PowerPoint oder PDF über Drucken.
+  praesentation-kern.js liest und schreibt die Markdown-Datei und baut die Vorschau (window.Praesentation),
+  praesentation-pptx.js den PowerPoint-Export (window.PraesentationPptx), praesentation.js die Oberfläche.
+  Der Entwurf liegt mit den Bildern im Browser (IndexedDB „praesentation“), nichts wird hochgeladen.
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="struktogramm.css">
+<link rel="stylesheet" href="../python/lib/codemirror.css">
+<link rel="stylesheet" href="praesentation.css">
+</head>
+<body>
+<noscript><p>Bitte JavaScript aktivieren.</p></noscript>
+<div class="app" id="app">
+  <div class="menue">
+    <div class="brand">Prä<span>sentation</span></div>
+    <div class="mn" id="mnDatei"><button type="button" aria-haspopup="true">Datei</button><div class="mn-liste" role="menu"></div></div>
+    <div class="mn" id="mnSpeichern"><button type="button" aria-haspopup="true">Speichern als</button><div class="mn-liste breit" role="menu"></div></div>
+    <button class="btn" id="rueck" type="button" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"></button>
+    <button class="btn" id="vor" type="button" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"></button>
+    <input class="feld" id="docName" aria-label="Dateiname" title="Dateiname" spellcheck="false">
+    <span class="stand" id="stand" role="status"></span>
+    <span class="rechts">
+      <button class="btn" id="tastenBtn" type="button" title="Tasten anzeigen (Alt antippen)"><kbd>Alt</kbd> Tasten</button>
+      <span class="seg" role="group" aria-label="Ansicht">
+        <button type="button" id="ansFolien" data-taste="M">Folien</button><button type="button" id="ansMd" data-taste="M">Markdown</button>
+      </span>
+      <button class="btn haupt" id="praesBtn" type="button" data-taste="P">Präsentieren</button>
+    </span>
+  </div>
+  <div class="leiste" id="leiste" role="toolbar" aria-label="Text gestalten"></div>
+  <div class="flaeche">
+    <nav class="folien" aria-label="Folien">
+      <ol id="folienliste"></ol>
+      <button class="btn" id="neueFolie" type="button" data-taste="N">+ Folie</button>
+    </nav>
+    <section class="mitte" id="mitte" aria-label="Elemente der Folie">
+      <div class="beispiel" id="beispiel" hidden><span>Beispiel zum Ausprobieren</span><button class="btn haupt" type="button" id="leeren">Leer beginnen</button></div>
+      <div class="beispiel warn" id="fehlend" hidden></div>
+      <div id="elemente"></div>
+      <button class="einf" id="einfuegen" type="button" data-taste="I">+ Baustein</button>
+      <label class="notiz"><span class="nr" data-nr="0">0</span><span>Notizen</span><textarea id="notizen" rows="1" placeholder="nur für dich, beim Präsentieren mit Taste S"></textarea></label>
+    </section>
+    <section class="mitte md" id="mdPane" aria-label="Markdown der ganzen Datei" hidden><textarea id="mdText"></textarea></section>
+    <section class="rechts" aria-label="Folie">
+      <div class="buehne" id="buehne"></div>
+      <div class="steuer">
+        <button class="btn" id="schrittZ" type="button" title="Schritt zurück" aria-label="Schritt zurück"></button>
+        <button class="btn" id="schrittV" type="button" title="Nächster Schritt" data-taste="↵" aria-label="Nächster Schritt"></button>
+        <span id="schrittText"></span>
+      </div>
+      <div class="reihenfolge" id="reihenfolge" data-taste="O"></div>
+    </section>
+  </div>
+</div>
+<div id="tastenhilfe" hidden></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="dateiWahl" accept=".md,.markdown,.txt,.zip" hidden>
+<input type="file" id="bildWahl" accept="image/*" hidden>
+<input type="file" id="ordnerWahl" webkitdirectory hidden>
+<script src="../python/lib/codemirror.min.js"></script>
+<script src="../../lib/zip.js"></script>
+<script src="lib/reveal-paket.js"></script>
+<script src="praesentation-kern.js"></script>
+<script src="praesentation-feld.js"></script>
+<script src="lib/pptxgen.bundle.js"></script>
+<script src="praesentation-pptx.js"></script>
+<script src="praesentation.js"></script>
+</body>
+</html>
