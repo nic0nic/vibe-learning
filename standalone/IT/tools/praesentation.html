@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Präsentationen – vibe learning</title>
 <!--
-  Präsentationen-Editor: Folienliste links, daneben die Bausteine, rechts die Folie (reveal.js), auf der man direkt schreibt (praesentation-feld.js).
+  Präsentationen-Editor: links die Folienliste, daneben die Folie (reveal.js), auf der man direkt schreibt (praesentation-feld.js).
+  Rahmen, Griff, Knöpfe, „+“, Nummern und Formulare liegen als Ebene darüber (praesentation-ebene.js).
   Gespeichert wird als slides.md (mkslides), ZIP mit assets/, HTML, PowerPoint oder PDF über Drucken.
   praesentation-kern.js liest und schreibt die Markdown-Datei und baut die Vorschau (window.Praesentation),
   praesentation-pptx.js den PowerPoint-Export (window.PraesentationPptx), praesentation.js die Oberfläche.
@@ -1531,7 +1532,8 @@ kbd{font:600 11px var(--mono);border:1px solid var(--border);border-bottom-width
 .leiste select{padding:4px 6px;font-size:13px;border-radius:8px}
 
 /* Arbeitsfläche */
-.flaeche{flex:1;min-height:0;display:grid;grid-template-columns:150px minmax(270px,.42fr) minmax(360px,1fr)}
+.flaeche{flex:1;min-height:0;display:grid;grid-template-columns:150px minmax(360px,1fr);overflow:hidden}
+.app.md .flaeche{grid-template-columns:150px minmax(270px,.8fr) minmax(360px,1fr)}
 .folien{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
 #folienliste{list-style:none;margin:0;padding:6px;flex:1;overflow:auto}
 #folienliste li{position:relative;display:grid;grid-template-columns:20px 1fr;gap:4px;padding:6px 6px 6px 4px;border:1px solid transparent;border-radius:8px;cursor:pointer;user-select:none;min-height:42px;align-content:center;outline:0}
@@ -1554,66 +1556,22 @@ kbd{font:600 11px var(--mono);border:1px solid var(--border);border-bottom-width
 .mini svg{width:15px!important;height:15px!important}
 .mini:hover,.mini:focus-visible{color:var(--text);background:var(--panel2);outline:0}
 
-.mitte{min-width:0;min-height:0;overflow:auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:10px}
-.mitte.md{padding:0;gap:0;overflow:hidden}
-#elemente{display:flex;flex-direction:column;gap:9px}
+.mdansicht{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .beispiel{display:flex;align-items:center;gap:10px;justify-content:space-between;background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:10px;padding:6px 8px 6px 12px;font-size:13px}
 .beispiel .btn{padding:4px 10px;font-size:13px}
 .beispiel.warn{background:color-mix(in srgb,var(--err) 16%,transparent)}
-.karte{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:10px;outline:0}
-.karte.aktiv{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.karte.zieht{opacity:.4}
-.karte.davor::before,.karte.danach::after{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:var(--accent);z-index:3}
-.karte.davor::before{top:-7px}
-.karte.danach::after{bottom:-7px}
-.kopf{display:flex;align-items:center;gap:6px;padding:3px 6px 0 9px;min-height:25px;color:var(--muted);font-size:12px;cursor:grab}
-.kopf .was{font-weight:600}
-.kopf .marke{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--text);border-radius:6px;padding:0 6px;font-size:11.5px}
-.kopf .tun{margin-left:auto;display:flex;gap:1px;opacity:0}
-.karte:hover>.kopf .tun,.karte.aktiv>.kopf .tun,.kopf .tun:focus-within{opacity:1}
-.karte textarea{display:block;width:100%;border:0;background:none;color:var(--text);font:14.5px/1.5 system-ui,sans-serif;padding:2px 10px 9px;resize:none;overflow:hidden;outline:0;min-height:34px}
-.karte.titel textarea{font-weight:700;font-size:17px}
-.karte.html textarea{font:12.5px/1.5 var(--mono);max-height:300px;overflow:auto}
 textarea::placeholder{color:var(--muted);opacity:.75;font-weight:400}
-.karte.auftrag{background:#ffe699;border-color:#2b2a50;color:#504e45}
-[data-theme=dark] .karte.auftrag{background:color-mix(in srgb,#ffe699 22%,var(--panel));color:var(--text);border-color:#ffe699}
-.karte.auftrag>.kopf{color:inherit}
-.innen{display:flex;flex-direction:column;gap:7px;padding:5px 8px 8px}
-.karte.auftrag .innen .karte{background:color-mix(in srgb,var(--panel) 78%,transparent)}
-.spaltenreihe{display:grid;gap:8px;padding:5px 8px 8px}
-.spalte{min-width:0;border:1px dashed var(--border);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:7px}
-.spalte.ziel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.plus{align-self:flex-start;background:none;border:0;color:inherit;opacity:.65;font:12.5px system-ui,sans-serif;cursor:pointer;padding:2px 5px;border-radius:5px}
-.plus:hover,.plus:focus-visible{opacity:1;background:var(--panel2);outline:0}
-.karte .seg button{padding:1px 8px;font-size:12px}
-.form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:4px 10px 10px}
-.form>span{font-size:12.5px;color:var(--muted)}
-.form .feld{padding:4px 8px;font-size:13.5px;border-radius:7px;width:100%;min-width:0}
-.form .feld.kurz{width:92px}
-.innen .auftragstitel{background:none;border-color:transparent;color:inherit;font-weight:700;font-size:16px;padding:2px 8px;border-radius:7px;width:100%}
-.innen .auftragstitel:hover{border-color:var(--border)}
-.form textarea.feld{border:1px solid var(--border);background:var(--panel);min-height:32px;padding:4px 8px;font-size:13.5px}
-.form .feld.falsch{border-color:var(--err)}
-.form .zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.form label{display:inline-flex;gap:6px;align-items:center}
-.form .btn{padding:3px 9px;font-size:12.5px;border-radius:7px}
-.form small{color:var(--muted);font-size:12px}
-.bildfeld{display:grid;grid-template-columns:110px 1fr;gap:2px 4px;align-items:center;padding:0 0 8px 10px}
-.bildfeld .form{padding-bottom:2px}
-.bildfeld .thumb{height:78px;border:1px solid var(--border);border-radius:7px;background:#fff;display:grid;place-items:center;overflow:hidden;color:#5b6578;font-size:12px;text-align:center}
-.bildfeld img{max-width:100%;max-height:76px;display:block}
-.einf{border:1.5px dashed var(--border);background:none;color:var(--muted);border-radius:10px;padding:7px;font:600 13px system-ui,sans-serif;cursor:pointer}
-.einf:hover,.einf:focus-visible{border-color:var(--accent);color:var(--text);outline:0}
-.notiz{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:8px;color:var(--muted);font-size:12.5px;margin-top:4px;position:relative}
-.notiz>span:not(.nr){padding-top:6px}
-.notiz textarea{font:13.5px/1.45 system-ui,sans-serif;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 9px;resize:none;overflow:hidden}
-.notiz textarea:focus{outline:2px solid var(--accent)}
-.mitte.drueber{outline:3px dashed var(--accent);outline-offset:-6px}
 
 /* Vorschau */
-section.rechts{background:var(--bg);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px;gap:8px;overflow:auto}
-.buehne{width:100%;aspect-ratio:16/9;position:relative;background:#fdf6e3;border:1px solid var(--border);border-radius:8px;overflow:hidden auto;flex:none}
-.buehne iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+section.rechts{background:var(--bg);display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:12px;gap:8px;overflow:auto;container-type:size;--rest:80px}
+/* Folie so groß, dass Schritte und Notizen darunter noch ins Fenster passen */
+section.rechts:has(>.beispiel:not([hidden])){--rest:126px}
+section.rechts:has(#notizBtn[aria-expanded=true]){--rest:158px}
+section.rechts>*{width:100%;max-width:max(300px,calc((100cqh - var(--rest))*var(--breit,1.7778)));flex:none}
+.app.md section.rechts{border-left:1px solid var(--border)}
+.buehne{width:100%;aspect-ratio:var(--breit,1.7778);position:relative;background:#fdf6e3;border:1px solid var(--border);border-radius:8px;overflow:hidden auto;flex:none}
+.buehne iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
+.greift .buehne iframe,.vonaussen .buehne iframe{pointer-events:none}
 .vortrag{position:fixed;inset:0;z-index:200;background:#fdf6e3}
 .vortrag iframe{width:100%;height:100%;border:0;display:block}
 .vortrag .vknoepfe{position:absolute;right:10px;top:10px;display:flex;gap:8px}
@@ -1621,6 +1579,18 @@ section.rechts{background:var(--bg);border-left:1px solid var(--border);display:
 iframe.druck{position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;opacity:0;pointer-events:none;z-index:-1}
 .steuer{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
 .steuer .btn{padding:3px 8px;border-radius:7px}
+#unsichtbar{display:flex;gap:6px;margin-left:auto}
+#unsichtbar .btn{position:relative;font-weight:400;font-size:12px;color:var(--muted)}
+.notiz{background:var(--panel);border:1px solid var(--border);border-radius:10px}
+.notiz button{position:relative;display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;color:var(--muted);font:12.5px system-ui,sans-serif;padding:5px 10px;cursor:pointer;text-align:left;border-radius:10px}
+.notiz button:focus-visible{outline:2px solid var(--accent)}
+.notiz button svg{width:14px;height:14px;transition:transform .12s}
+.notiz button[aria-expanded=true] svg{transform:rotate(90deg)}
+.notiz.da b{color:var(--text)}
+.notiz.da b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:1px}
+#notizStand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.notiz textarea{display:block;width:100%;font:13.5px/1.45 system-ui,sans-serif;background:none;color:var(--text);border:0;border-top:1px solid var(--border);padding:7px 11px;resize:none;outline:0;min-height:52px}
+.notiz:focus-within{border-color:var(--accent)}
 .reihenfolge{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;position:relative}
 .reihenfolge h3{margin:0 0 5px;font-size:12.5px;color:var(--muted);font-weight:600}
 .reihenfolge ol{list-style:none;margin:0;padding:0}
@@ -1630,6 +1600,52 @@ iframe.druck{position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;opa
 .reihenfolge li b{font:600 12px var(--mono);color:var(--muted);text-align:right}
 .reihenfolge li>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reihenfolge .tun{display:flex}
+
+/* Ebene über der Folie (praesentation-ebene.js). Die Folie ist immer hell, deshalb feste Farben */
+.ebene{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;--eb:#1f6fb2;overflow:hidden}
+.eb-rahmen{position:absolute;border-radius:5px;outline:0}
+.eb-rahmen.kasten{box-shadow:0 0 0 2px var(--eb)}
+.eb-rahmen.kasten:focus-visible,.eb-rahmen.kasten:focus{box-shadow:0 0 0 2px var(--eb),0 0 0 5px rgba(31,111,178,.3)}
+.eb-rahmen.kasten.schreibt{box-shadow:0 0 0 1px rgba(31,111,178,.55)}
+.eb-rahmen.ohne{box-shadow:none!important}
+.eb-rahmen.ueber{box-shadow:0 0 0 1px rgba(31,111,178,.7)}
+.eb-rahmen.ueber.weg{background:rgba(253,246,227,.7);box-shadow:none;outline:2px dashed rgba(31,111,178,.6)}
+.eb-knoepfe{position:absolute;display:flex;height:24px;background:var(--eb);border-radius:6px;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.25);white-space:nowrap}
+.eb-knoepfe button,.eb-knoepfe .griff{display:grid;place-items:center;width:26px;height:24px;padding:0;border:0;background:none;color:#fff;cursor:pointer;border-radius:6px}
+.eb-knoepfe .griff{cursor:grab;touch-action:none;width:28px}
+.eb-knoepfe svg{width:15px;height:15px}
+.eb-knoepfe .griff svg{stroke-width:3}
+.eb-knoepfe button:hover,.eb-knoepfe .griff:hover{background:rgba(255,255,255,.25)}
+.eb-plus{position:absolute;width:18px;height:18px;padding:0;border:1.5px solid #fff;border-radius:50%;background:var(--eb);color:#fff;font:700 14px/14px system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.3);opacity:.75}
+.eb-plus:hover{opacity:1;transform:scale(1.15)}
+.eb-linie{position:absolute;background:#d9480f;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.eb-fahne{position:fixed;z-index:120;pointer-events:none;background:#1f6fb2;color:#fff;border-radius:6px;padding:3px 9px;font:600 12.5px system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.eb-ende{position:absolute;width:100%;border-top:1.5px dashed #a8434d}
+.eb-ende span{position:absolute;right:4px;top:0;font:11px system-ui,sans-serif;color:#a8434d;background:rgba(253,246,227,.85);padding:0 4px;border-radius:0 0 4px 4px}
+.schritt{position:absolute;height:16px;min-width:16px;padding:0 4px;border-radius:8px;border:1.5px solid #6c4fa3;background:#fff;color:#6c4fa3;font:700 10.5px/13px system-ui,sans-serif;text-align:center;opacity:.9}
+.tippt .eb-knoepfe,.tippt .eb-plus:not(.immer),.verschiebt .eb-plus,.tasten .eb-knoepfe,.tasten .eb-plus{opacity:0;pointer-events:none}
+.verschiebt .eb-knoepfe{opacity:0}
+.verschiebt,.verschiebt *{cursor:grabbing!important;user-select:none}
+.formular{position:fixed;z-index:80;width:350px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.3);padding:8px 12px 12px;font-size:13.5px}
+.formular.html{width:620px}
+.formular.auftrag{width:430px}
+.fkopf{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.formular svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fform{display:flex;flex-direction:column;gap:8px}
+.fform label,.fform .zeile{display:flex;gap:8px;align-items:center}
+.fform label>span:first-child,.fform .zeile>span:first-child{flex:0 0 82px;color:var(--muted);font-size:12.5px}
+.fform .feld{flex:1;min-width:0;padding:5px 8px;font-size:13.5px;border-radius:7px;resize:vertical}
+.fform .feld[type=number]{flex:0 0 96px}
+.fform label.ganz{flex-direction:column;align-items:stretch}
+.fform label.ganz>span:first-child{flex:none}
+.fform [data-teil=text]{font:12.5px/1.5 var(--mono)}
+.fform .feld.falsch{border-color:var(--err);outline-color:var(--err)}
+.fform .btn{padding:4px 9px;font-size:12.5px;border-radius:7px;white-space:nowrap}
+.fform small{color:var(--muted);font-size:12px}
+.fform .seg button{padding:3px 6px;font-size:12px;white-space:nowrap}
+.fform .bildfeld{display:flex;gap:10px;align-items:center}
+.thumb{width:110px;height:70px;border:1px solid var(--border);border-radius:7px;background:#fff;display:grid;place-items:center;overflow:hidden;color:#5b6578;font-size:12px;text-align:center}
+.thumb img{max-width:100%;max-height:68px;display:block}
 
 /* Markdown-Ansicht */
 .CodeMirror{flex:1;height:auto;min-height:0;font:13.5px/1.55 var(--mono);background:var(--ed-bg);color:var(--text)}
@@ -1662,25 +1678,17 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog h3{margin:0 0 10px;font-size:17px}
 dialog p{margin:0 0 10px}
 dialog ul{margin:0 0 10px;padding-left:20px}
-dialog .form{padding:0}
+dialog .form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+dialog .form>span{font-size:12.5px;color:var(--muted)}
+dialog .form .feld{padding:4px 8px;font-size:13.5px;border-radius:7px;width:100%;min-width:0}
 dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .wahl{list-style:none;margin:8px 0 0;padding:0;max-height:60vh;overflow:auto}
 .wahl li{padding:6px 10px;border-radius:8px;cursor:pointer;display:flex;gap:10px;justify-content:space-between}
 .wahl li small{color:var(--muted)}
 .wahl li.an{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 #suche{width:100%}
-@media (max-width:1000px){.flaeche{grid-template-columns:130px 1fr;grid-template-rows:1fr auto} section.rechts{grid-column:1/-1;border-top:1px solid var(--border);max-height:45vh}}
+@media (max-width:1000px){.flaeche{grid-template-columns:130px 1fr} .app.md .flaeche{grid-template-columns:130px 1fr;grid-template-rows:1fr auto} .app.md section.rechts{grid-column:1/-1;border-top:1px solid var(--border);max-height:45vh}}
 @media print{.app{display:none}}
-
-/* Bausteinliste: nur sichtbar, wenn fest eingeschaltet oder wenn darin etwas angewählt ist */
-@media (min-width:1001px){
-  .app:not(.mitliste):has(#mdPane[hidden]) .flaeche{grid-template-columns:150px minmax(360px,1fr);position:relative}
-  .app:not(.mitliste) #mitte{position:absolute;left:150px;top:0;bottom:0;width:340px;z-index:20;background:var(--panel);box-shadow:8px 0 24px rgba(0,0,0,.18);transform:translateX(-520px);visibility:visible;opacity:0;pointer-events:none}
-  body.tasten .app:not(.mitliste) #mitte,.app:not(.mitliste) #mitte:focus-within{transform:none;opacity:1;pointer-events:auto}
-  .flaeche{overflow:hidden}
-  #einfFolie{margin-left:auto}
-}
-@media (min-width:1001px){.app:not(.mitliste) #buehne,.app:not(.mitliste) section.rechts .steuer{width:100%;max-width:calc((100vh - 215px)*16/9);margin-left:auto;margin-right:auto}}
 
 </style>
 </head>
@@ -1709,13 +1717,8 @@ dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px
       <ol id="folienliste"></ol>
       <button class="btn" id="neueFolie" type="button" data-taste="N">+ Folie</button>
     </nav>
-    <section class="mitte" id="mitte" aria-label="Elemente der Folie">
-      <div id="elemente"></div>
-      <button class="einf" id="einfuegen" type="button" data-taste="I">+ Baustein</button>
-      <label class="notiz"><span class="nr" data-nr="0">0</span><span>Notizen</span><textarea id="notizen" rows="1" placeholder="nur für dich, beim Präsentieren mit Taste S"></textarea></label>
-    </section>
-    <section class="mitte md" id="mdPane" aria-label="Markdown der ganzen Datei" hidden><textarea id="mdText"></textarea></section>
-    <section class="rechts" aria-label="Folie">
+    <section class="mdansicht" id="mdPane" aria-label="Markdown der ganzen Datei" hidden><textarea id="mdText"></textarea></section>
+    <section class="rechts" id="folie" aria-label="Folie">
       <div class="beispiel" id="beispiel" hidden><span>Beispiel zum Ausprobieren</span><button class="btn haupt" type="button" id="leeren">Leer beginnen</button></div>
       <div class="beispiel warn" id="fehlend" hidden></div>
       <div class="buehne" id="buehne"></div>
@@ -1723,8 +1726,13 @@ dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px
         <button class="btn" id="schrittZ" type="button" title="Schritt zurück" aria-label="Schritt zurück"></button>
         <button class="btn" id="schrittV" type="button" title="Nächster Schritt" data-taste="↵" aria-label="Nächster Schritt"></button>
         <span id="schrittText"></span>
-        <button class="btn" type="button" id="einfFolie" title="Baustein einfügen (Alt+I)" onclick="document.getElementById('einfuegen').click()">+ Baustein</button>
-        <button class="btn" type="button" id="spalteBtn" title="Liste der Bausteine mit allen Einstellungen fest anzeigen" onclick="document.getElementById('app').classList.toggle('mitliste')">Einstellungen</button>
+        <button class="btn" type="button" id="spielEnde" title="Durchspielen beenden (Esc)" hidden>Weiter schreiben</button>
+        <span id="unsichtbar"></span>
+        <button class="btn" type="button" id="einfuegen" title="Baustein einfügen (Alt+I)" data-taste="I">+ Baustein</button>
+      </div>
+      <div class="notiz" id="notiz">
+        <button type="button" id="notizBtn" aria-expanded="false" aria-controls="notizen"><span class="nr" data-nr="0">0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><b>Notizen</b><span id="notizStand"></span></button>
+        <textarea id="notizen" rows="1" aria-label="Notizen zur Folie" placeholder="nur für dich, beim Präsentieren mit Taste S" hidden></textarea>
       </div>
       <div class="reihenfolge" id="reihenfolge" data-taste="O"></div>
     </section>
@@ -2600,10 +2608,19 @@ function fabrik(global) {
   function ohneTrenner(t) {                                 // --- im Inhalt darf keine neue Folie beginnen
     return t.replace(/(^|\n)(---?)(?=\r?\n|$)/g, '$1$2 ');
   }
+  // Ein Codeblock ohne Ende würde beim nächsten Öffnen alle folgenden Folien schlucken
+  function zaunSchliessen(t) {
+    const z = zeilen(t), zaun = zaeune(z);
+    for (let i = 0; i < z.length; i++) {
+      const m = !zaun[i] && /^(\s*)(?:([-*+]|\d+[.)])\s+)?(`{3,}|~{3,})([^`]*)$/.exec(z[i].t);
+      if (m) return t + '\n' + m[1] + (m[2] ? '  ' : '') + m[3];
+    }
+    return t;
+  }
   function textSchreiben(e) {
     let t = String(e.text || '').replace(/\r\n?/g, '\n').replace(/^(?:[ \t]*\n)+/, '').trimEnd();
     if (!t) return '';
-    t = ohneTrenner(t);
+    t = ohneTrenner(zaunSchliessen(t));
     const o = optsNormal(e.opts);
     if (o.einblenden && o.einblenden.art === 'punkte' && e.typ === 'text' && mehrere(t)) { t = punkteSetzen(t, o.einblenden); o.einblenden = null; }
     if (optsLeer(o)) return t;
@@ -2634,7 +2651,7 @@ function fabrik(global) {
     }
     return auf + e.spalten.map(function (s) {
       const vor = s._vor === undefined ? '\n' : s._vor;
-      if (s._auf === '' && nurBild(s) && !s.breite && !optsNormal(s.elemente[0].opts).ausrichtung) return vor + (k.marken ? marke(s.elemente[0]) : '') + elementSchreiben(s.elemente[0], k);
+      if (s._auf === '' && nurBild(s) && !s.breite && !optsNormal(s.elemente[0].opts).ausrichtung) return vor + (k.marken ? marke(s.elemente[0]) : '') + elementSchreiben(s.elemente[0], k) + (k.marken ? '<!--pe:-->' : '');
       let a = s._auf;
       if (!a) a = raster ? '<div>' : '<div style="flex:' + zahl(s.breite || 1) + '; min-width:0;">';
       else if (!raster && (s.breite || null) !== (s._altBreite || null)) {
@@ -2650,7 +2667,7 @@ function fabrik(global) {
     const liste = e.kinder.slice();
     if (titel) {
       const alt = e._kopf, gleich = alt && alt._alt === JSON.stringify([sozial, titel]);
-      const kopf = Object.assign({ id: 'kopf' + e.id, _neben: 'kopf' }, alt, {
+      const kopf = Object.assign({ id: 'kopf' + e.id, _neben: 'kopf' }, alt, { _von: e.id,
         roh: gleich ? alt.roh : '## ' + titel + ({ einzel: ' :bust_in_silhouette:', partner: ' :busts_in_silhouette:', gruppe: ' :busts_in_silhouette: :busts_in_silhouette:' }[sozial] || '') });
       let n = alt && alt._vg ? liste.findIndex(function (x) { return x.id === alt._vg; }) + 1 : 0;
       if (!n) while (n < liste.length && liste[n].typ === 'countdown' && !(alt && liste[n]._vg === alt.id)) n++;
@@ -2674,7 +2691,8 @@ function fabrik(global) {
     if (e.typ === 'countdown') t = '<!-- COUNTDOWN: ' + (d.ton === false ? jsonText({ zeit: String(zeit), ton: false }) : zeit) + ' -->';
     return !t || optsLeer(o) ? t : huelle(t, o, e.typ === 'html');
   }
-  function marke(e) { return '<!--pe:' + e.id + '-->'; }
+  // Marken für den Rahmen beim Bearbeiten: <!--pe:id typ-->, bei der Überschrift eines Auftrags dessen id und typ kopf
+  function marke(e) { return '<!--pe:' + (e._neben ? e._von + ' kopf' : e.id + ' ' + e.typ) + '-->'; }
   function neu(e) { return e._neben ? false : e.typ === 'auftrag' || e.typ === 'spalten' ? !e._auf : e.roh === undefined || e._alt !== abdruck(e); }
 
   // Glieder hintereinander; der alte Zwischenraum gilt nur, wenn noch dasselbe Glied davor steht
@@ -2687,7 +2705,7 @@ function fabrik(global) {
       let vor = e._vg !== undefined && e._vg === (davor ? davor.id : '') && (davor || alt._letztes !== undefined) ? e._vor : davor ? '\n\n' : anfang;
       if ((davorNeu || (neu(e) && !(e._html && t[0] === '<') && (davor || e.typ !== 'countdown'))) && (davor || alt._letztes !== undefined) && !leerzeile(vor) && !(!davor && k.folie)) vor = '\n\n';
       if (!t) return;
-      r += vor + (k.marken && !e._neben ? marke(e) + (e._html && t[0] === '<' ? '' : '\n\n') : '') + t;
+      r += vor + (k.marken && e._neben !== 'attribute' ? marke(e) + (e._html && t[0] === '<' ? '' : '\n\n') : '') + t;
       davor = e; davorNeu = neu(e);
     });
     let schluss = alt._letztes !== undefined && alt._letztes === (davor ? davor.id : '') ? alt._ende : ende;
@@ -2991,8 +3009,8 @@ function fabrik(global) {
     return CD_CSS + '<div class="countdown" data-s="' + sek + '" data-start="' + start + '" data-ton="' + (ton ? 1 : 0) + '">' +
       '<input class="cd-zeit" value="' + start + '" readonly tabindex="-1" autocomplete="off" title="Klick, um die Zeit zu ändern" ' +
       'style="width:' + Math.max(4, start.length) + 'ch" onfocus="' + CD_FOKUS + '" onclick="' + CD_KLICK + '" onkeydown="' + CD_TASTE + '" onblur="' + CD_ENDE + '">' +
-      '<button type="button" class="cd-start" title="Start/Pause" aria-label="Start oder Pause" onclick="' + CD_START + '"></button>' +
-      '<button type="button" class="cd-reset" title="Zurücksetzen" onclick="' + CD_RESET + '">↺</button></div>';
+      '<button type="button" class="cd-start" onmousedown="event.preventDefault()" title="Start/Pause" aria-label="Start oder Pause" onclick="' + CD_START + '"></button>' +
+      '<button type="button" class="cd-reset" onmousedown="event.preventDefault()" title="Zurücksetzen" onclick="' + CD_RESET + '">↺</button></div>';
   }
   // Countdown: wörtlich aus build_stunde.py, damit Vorschau und fertige Folien gleich aussehen
   const CD_CSS = "<style>div.arbeitsauftrag{position:relative}.countdown{position:absolute;top:24px;right:30px;z-index:10;display:flex;align-items:center;gap:8px;backgr" +
@@ -3001,13 +3019,15 @@ function fabrik(global) {
     "radius:8px;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;outline:none}.countdown .cd-zeit:hover{background:rgba(43,42,80" +
     ",.1)}.countdown.eingabe .cd-zeit{background:#fff;color:#2b2a50;cursor:text;box-shadow:0 0 0 3px #268bd2}.countdown button{display:flex;align-items:cen" +
     "ter;justify-content:center;width:54px;height:54px;margin:0;padding:0;border:0;border-radius:10px;background:rgba(43,42,80,.12);color:inherit;font:bold" +
-    " 38px/1 sans-serif;cursor:pointer}.countdown button:hover{background:rgba(43,42,80,.25)}.countdown .cd-start::before{content:'';width:26px;height:30px" +
+    " 38px/1 sans-serif;cursor:pointer}.countdown button:hover{background:rgba(43,42,80,.25)}" +
+    ".countdown button{order:-1}@media (hover:hover){.countdown:not(:hover):not(:focus-within) button{position:absolute;opacity:0;pointer-events:none}}" +
+    ".countdown .cd-start::before{content:'';width:26px;height:30px" +
     ";background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}.countdown.laeuft .cd-start::before{clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65" +
     "% 0,100% 0,100% 100%,65% 100%,65% 0)}.countdown.pausiert .cd-zeit{opacity:.6}.countdown.eingabe .cd-zeit{opacity:1}.countdown.knapp{color:#c0392b;bord" +
     "er-color:#c0392b}.countdown.abgelaufen{color:#fff;background:#c0392b;border-color:#c0392b;animation:cd-blink 1s step-start infinite}.countdown.abgelau" +
     "fen.eingabe{animation:none}@media print{.countdown button{display:none}}@keyframes cd-blink{50%{opacity:.35}}</style>";
   // Knopf Start/Pause
-  const CD_START = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');if(e.t){clearInterval(e.t);e.t=0;e.r=Math.max(1,e.z-Date.now()" +
+  const CD_START = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');d.blur();if(e.t){clearInterval(e.t);e.t=0;e.r=Math.max(1,e.z-Date.now()" +
     ");e.classList.remove('laeuft');e.classList.add('pausiert');return}if(!(e.r>0)){e.r=e.dataset.s*1000;e.classList.remove('knapp','abgelaufen')}if(e.data" +
     "set.ton=='1'){if(!e.ac){try{e.ac=new(window.AudioContext||window.webkitAudioContext)()}catch(x){}}if(e.ac){e.ac.resume()}}e.z=Date.now()+e.r;e.classLi" +
     "st.remove('pausiert');e.classList.add('laeuft');var f=function(){var r=Math.max(0,Math.ceil((e.z-Date.now())/1000));d.value=Math.floor(r/60)+String.fr" +
@@ -3016,7 +3036,7 @@ function fabrik(global) {
     "Gain();s.frequency.value=880;s.connect(g);g.connect(c.destination);var t=c.currentTime+o;g.gain.setValueAtTime(0.4,t);g.gain.exponentialRampToValueAtT" +
     "ime(0.001,t+0.4);s.start(t);s.stop(t+0.4)})}}d.style.width=Math.max(4,d.value.length)+'ch'};f();e.t=setInterval(f,250)";
   // Knopf ↺
-  const CD_RESET = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');clearInterval(e.t);e.t=0;e.r=0;e.classList.remove('laeuft','pa" +
+  const CD_RESET = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');d.blur();clearInterval(e.t);e.t=0;e.r=0;e.classList.remove('laeuft','pa" +
     "usiert','knapp','abgelaufen');d.value=e.dataset.start;d.style.width=Math.max(4,d.value.length)+'ch'";
   // Zeit angeklickt: anhalten, Feld freigeben
   const CD_FOKUS = "var i=this,e=i.parentNode;if(e.ed){return}if(e.t){clearInterval(e.t);e.t=0;e.r=Math.max(1,e.z-Date.now());e.classList.remove('laeuft');e.classList.add" +
@@ -3046,12 +3066,12 @@ function fabrik(global) {
     "dialog.klasse textarea { width:100%; box-sizing:border-box; font:inherit; }\n" +
     ".kl-weg { display:flex; flex-wrap:wrap; gap:4px 16px; }\n" +
     "html, body { width:100%; height:100%; margin:0; overflow:hidden; }\n" +
-    ".bearbeiten .reveal .slides section .fragment { opacity:1; visibility:inherit; transform:none; }\n" +
+    "@media print { .gruppen-leiste { display:none; } html, body { overflow:visible; height:auto; } }\n";
+  const BEARBEITEN_CSS = ".bearbeiten .reveal .slides section .fragment { opacity:1; visibility:inherit; transform:none; }\n" +
     ".bearbeiten .countdown > * { pointer-events:none; }\n" +
     ".bearbeiten .slides [data-pe] { cursor:pointer; }\n" +
     ".bearbeiten .slides [data-pe]:hover { outline:2px dashed #268bd2; outline-offset:6px; }\n" +
-    ".bearbeiten .slides .pe-markiert { outline:3px solid #268bd2 !important; outline-offset:6px; }\n" +
-    "@media print { .gruppen-leiste { display:none; } html, body { overflow:visible; height:auto; } }\n";
+    ".bearbeiten .slides .pe-markiert { outline:3px solid #268bd2 !important; outline-offset:6px; }\n";
 
   // Alles, was der Rahmen braucht: Markdown je Folie und Einstellungen von reveal
   function vorbereiten(satz, bearbeiten) {
@@ -3087,7 +3107,7 @@ function fabrik(global) {
     });
     return '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>' + attrSicher(v.titel) +
       '</title>\n<!-- Enthält reveal.js (MIT), marked (MIT), highlight.js (BSD-3-Clause) und die Schriften Lato und League Gothic (OFL 1.1) -->\n<style>' +
-      [paket.css, paket.thema, paket.codestil, RAHMEN_CSS].filter(Boolean).join('\n') + '</style>\n</head>\n<body>\n<div class="reveal"><div class="slides"></div></div>\n' +
+      [paket.css, paket.thema, paket.codestil, RAHMEN_CSS, o.bearbeiten && BEARBEITEN_CSS].filter(Boolean).join('\n') + '</style>\n</head>\n<body>\n<div class="reveal"><div class="slides"></div></div>\n' +
       '<noscript>Die Präsentation braucht JavaScript.</noscript>\n' + lauf + skript('(0,eval)(' + js('window.Praesentation=(' + fabrik.toString() + ')(window)') + ')') +
       skript('Praesentation._anzeigen(' + js({ inhalt: v, bilder: bilder, folie: o.folie || 0, namen: o.namen !== false, bearbeiten: !!o.bearbeiten, drucken: !!o.drucken }) + ')') + '</body>\n</html>\n';
   }
@@ -3222,10 +3242,17 @@ function fabrik(global) {
       });
       const gang = doc.createTreeWalker($('.slides'), 128 /* Kommentare */), marken = [];
       while (gang.nextNode()) if (/^pe:/.test(gang.currentNode.data)) marken.push(gang.currentNode);
+      // Jedes Element bekommt data-pe (id) und data-pe-art (typ), die Überschrift eines Auftrags nur data-pe-kopf
       marken.forEach(function (k) {
+        const teil = k.data.slice(3).split(' '), id = teil[0], art = teil[1];
+        let da = false;
+        if (!id) return;
+        const merke = function (g) { da = true; if (art === 'kopf') g.setAttribute('data-pe-kopf', id); else { g.setAttribute('data-pe', id); g.setAttribute('data-pe-art', art); } };
         for (let g = k.nextSibling; g && !(g.nodeType === 8 && /^pe:/.test(g.data)); g = g.nextSibling) {
-          if (g.nodeType === 1 && g.tagName !== 'STYLE') g.setAttribute('data-pe', k.data.slice(3));
+          if (g.nodeType === 3 && g.data.trim()) { const s = el('span'); g.replaceWith(s); s.append(g); g = s; }   // Text ohne Element
+          if (g.nodeType === 1 && g.tagName !== 'STYLE') merke(g);
         }
+        if (!da) { const s = el('div'); k.after(s); merke(s); }                                                  // z. B. nur ein Kommentar
       });
       doc.querySelectorAll('.gruppen[data-spec]').forEach(gruppenZeichnen);
       if (markiert) markieren(markiert);
@@ -3466,17 +3493,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
 <script>/* praesentation-feld.js */
 /* praesentation-feld.js – Schreiben direkt auf der Folie (Präsentationen-Editor)
  *
- * window.PraesentationFeld = {text, bloecke, skript(leer, verhaeltnis, spalten)}
- *   text      reine Funktionen auf Markdown-Text: arten, enter, tab, loesche, zurueck, vor, umbrueche, aufraeumen.
+ * window.PraesentationFeld = {text, bloecke, skript(leer, verhaeltnis)}
+ *   text      reine Funktionen auf Markdown-Text: arten, enter, tab, loesche, zurueck, vor, umbrueche, einfuegen, aufraeumen.
+ *             einfuegen(v, a, e, text) → {wert, a}: Text aus der Zwischenablage. Zellen aus Excel werden zur Tabelle oder füllen
+ *             die Zellen ab dem Cursor, Aufzählungen aus Word werden Listen, mehrere Zeilen in einer Liste je ein Punkt.
  *             Sie gelten im Feld auf der Folie und in der Markdown-Ansicht.
  *   skript()  Quelltext für den Rahmen der Folie. Er ist abgeschottet (eigene Herkunft), deshalb läuft das Feld dort
  *             und redet mit praesentation.js nur über Nachrichten:
  *     hinein: {art:'schreibe', id, text, a, e, punkt:[x,y], opts, platz, nach, einzeilig, fokus}  Feld an der Stelle des Elements öffnen
  *             {art:'feldtext', wert, a, e} Text ersetzen, {art:'zu'} schließen, {art:'fokus'}, {art:'tasten', an}
  *             {art:'satz', …, leer:[ids]}  ids, die nur einen Platzhalter zeigen (den Satz selbst zeichnet der Kern)
- *     heraus: {art:'masse', folie, hoehe, el:{id:[x,y,b,h]}, sp:{id:[[x,y,b,h] je Spalte]}}
- *             {art:'text', id, wert, a, e}, {art:'auswahl', id, a, e, y}, {art:'klick', id, x, y}, {art:'frei', x, y},
- *             {art:'ueber', id}, {art:'druck'|'hoch', …Taste}, {art:'rand', id}, {art:'dateien', dateien}, {art:'zieht'}
+ *             Überschrift eines Arbeitsauftrags: schreibe mit id des Auftrags, kopf:true, einzeilig:true, text = Überschrift,
+ *             nach = Zeichen der Sozialform dahinter. text, auswahl und klick tragen dann ebenfalls kopf:true.
+ *     heraus: {art:'masse', folie, hoehe, el:{id:[x,y,b,h]}, sp:{id:[[x,y,b,h] je Spalte]}, kopf:{id:[x,y,b,h]}, ende}
+ *               el = alle Elemente der Folie, auch die in Spalten und Aufträgen (Unsichtbares hat die Höhe 0),
+ *               kopf = Überschriften der Arbeitsaufträge, hoehe = Unterkante des letzten Elements,
+ *               ende = hier hört die Folie im Vortrag unten auf. Kommt nach jeder Änderung der Lage und nach zeige und satz.
+ *             {art:'frei', x, y, nach, in}  Klick auf freie Fläche (neben einer Liste oder Tabelle: klick). nach = id davor auf derselben Ebene oder null,
+ *               in = null oder {id, spalte} (Spalten, spalte ab 0) oder {id, spalte:null} (Arbeitsauftrag)
+ *             {art:'text', id, wert, a, e}, {art:'auswahl', id, a, e, y}, {art:'klick', id, x, y},
+ *             {art:'loesche', id, zurueck:true} Rücktaste im leeren Feld, {art:'rand', id} Rücktaste ganz vorn im Text,
+ *             {art:'ueber', id}, {art:'druck'|'hoch', …Taste}, {art:'zieht', x, y}, {art:'ziehtweg'} Datei wieder draußen,
+ *             {art:'dateien', dateien, x, y, text?} abgelegt oder eingefügt (dann ohne x, y); text statt Dateien, wenn Text
+ *             von außen neben ein Feld gezogen wurde
+ *     Alle Koordinaten sind CSS-Pixel im Rahmen. verhaeltnis = Höhe durch Breite der Folie, z. B. 9 / 16.
  *
  * Das Feld ist ein contenteditable mit denselben HTML-Elementen, die reveal aus dem Markdown macht. So bleiben Größe,
  * Umbruch und Farben gleich. Alle Zeichen des Markdown stehen im DOM (Steuerzeichen in .ph/.pm versteckt oder blass):
@@ -3522,13 +3562,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
     const fliesst = a => a === 'text' || a === 'listentext' || a === 'liste' || a === 'zitat';
     // Stellen der senkrechten Striche einer Tabellenzeile
     function striche(t) { const r = []; let c = false; for (let i = 0; i < t.length; i++) { if (t[i] === '\\') i++; else if (t[i] === '`') c = !c; else if (t[i] === '|' && !c) r.push(i); } return r; }
-    // Zellen einer Tabellenzeile: [[von, bis]] ohne Leerzeichen am Rand
-    function zellen(t) {
+    // Zellen einer Tabellenzeile: [[von, bis]] ohne Leerzeichen am Rand; vor dem Cursor q zählen sie mit (dort wird geschrieben)
+    function zellen(t, q) {
       const s = striche(t), g = []; let p = 0;
       s.concat(t.length).forEach(x => { g.push([p, x]); p = x + 1; });
       if (g.length > 1 && !t.slice(...g[0]).trim()) g.shift();
       if (g.length > 1 && !t.slice(...g[g.length - 1]).trim()) g.pop();
-      return g.map(([a, b]) => { const x = t.slice(a, b); if (!x.trim()) { const k = Math.min(a + 1, b); return [k, k]; } return [a + x.search(/\S/), a + x.trimEnd().length]; });
+      return g.map(([a, b]) => { const x = t.slice(a, b); if (!x.trim()) { const k = Math.min(a + 1, b); return [k, k]; } const bis = a + x.trimEnd().length; return [a + x.search(/\S/), q > bis && q <= b ? q : bis]; });
     }
     // Eingabetaste: {wert, a, offen}; offen = Stelle der zwei Leerzeichen, falls die neue Zeile leer bleibt
     function enter(v, a, e, weich, datei) {
@@ -3570,6 +3610,51 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
       return z.map((t, i) => fliesst(art[i]) && !/^s*notes?:\s*$/i.test(t) && (art[i + 1] === 'text' || art[i + 1] === 'listentext' || (art[i] === 'zitat' && art[i + 1] === 'zitat' && z[i + 1].replace(RE_ZITAT, '').trim()))
         && !/( {2,}|\\|<br\s*\/?>\s*)$/i.test(t) ? t.trimEnd() + '  ' : t).join('\n');
     }
+    const strichfrei = t => t.replace(/\\?\|/g, '\\|');
+    const zeileAus = z => '| ' + z.map(t => t.replace(/\s+/g, ' ').trim()).join(' | ') + ' |';
+    function einfuegen(v, a, e, roh) {
+      if (e > a) v = loesche(v, a, e);
+      let t = roh.replace(/\r\n?/g, '\n').replace(/\n+$/, '').replace(/^([ \t]*)[•·◦▪‣\uf0b7\uf0a7][ \t]+/gm, '$1- ').replace(/^([ \t]*\d{1,3}[.)])\t+/gm, '$1 ');
+      const l = zeileBei(v, a), art = arten(v), hier = art[l.nr], zeile = v.slice(l.a, l.e), z = t.split('\n');
+      const felder = z.map(x => x.split('\t')), breite = Math.max(...felder.map(f => f.length));
+      if (hier === 'tabelle') {
+        if (breite < 2 && z.length < 2) { t = strichfrei(t); return {wert: v.slice(0, a) + t + v.slice(a), a: a + t.length}; }
+        const alle = v.split('\n'); let von = l.nr, bis = l.nr;                     // Zellen ab dem Cursor füllen, Tabelle bei Bedarf vergrößern
+        while (von && /^(tabelle|trenn)$/.test(art[von - 1])) von--;
+        while (/^(tabelle|trenn)$/.test(art[bis + 1])) bis++;
+        const tab = alle.slice(von, bis + 1).map(x => zellen(x).map(([p, q]) => x.slice(p, q))), strich = art.slice(von, bis + 1).indexOf('trenn');
+        const inhalt = tab.filter((_, i) => i !== strich), r0 = l.nr - von - (strich >= 0 && l.nr - von > strich ? 1 : 0), c0 = Math.max(0, zellen(zeile, a - l.a).findIndex(([, q]) => a - l.a <= q));
+        const spalten = Math.max(c0 + breite, ...tab.map(x => x.length));
+        felder.forEach((f, i) => { const r = inhalt[r0 + i] = inhalt[r0 + i] || []; f.forEach((x, k) => { r[c0 + k] = strichfrei(x); }); });
+        const neu = inhalt.map(r => zeileAus(Array.from({length: spalten}, (_, i) => r[i] || ''))), letzte = r0 + felder.length - 1;
+        if (strich >= 0) neu.splice(strich, 0, zeileAus(Array.from({length: spalten}, (_, i) => tab[strich][i] || '---')));
+        const nr = letzte + (strich >= 0 && letzte >= strich ? 1 : 0), kopf = alle.slice(0, von).concat(neu.slice(0, nr)).join('\n');
+        return {wert: alle.slice(0, von).concat(neu, alle.slice(bis + 1)).join('\n'), a: kopf.length + (von + nr ? 1 : 0) + zellen(neu[nr])[c0 + felder[felder.length - 1].length - 1][1]};
+      }
+      const block = (x, zu) => {                             // als eigener Absatz, mit Leerzeilen davor und danach
+        const vor = v.slice(0, a).replace(/[ \t]+$/, ''), nach = v.slice(a), w = !vor ? '' : /\n\n$/.test(vor) ? '' : /\n$/.test(vor) ? '\n' : '\n\n';
+        return {wert: vor + w + x + (!nach.trim() ? nach : /^\n\n/.test(nach) ? '' : /^\n/.test(nach) ? '\n' : '\n\n') + (nach.trim() ? nach : ''), a: vor.length + w.length + (zu == null ? x.length : zu)};
+      };
+      if (z.length > 1 && breite > 1 && felder.every(f => f.length === breite) && !/^(zaun|code|html)$/.test(hier)) {
+        const m = felder.map(f => zeileAus(f.map(strichfrei))); m.splice(1, 0, '|' + '---|'.repeat(breite));
+        const x = m.join('\n'); return block(x, x.length - 2);
+      }
+      if (hier === 'zaun' || hier === 'code') return {wert: v.slice(0, a) + t + v.slice(a), a: a + t.length};
+      const neueArten = arten(z), m = hier === 'liste' && RE_LISTE.exec(zeile);
+      if (m && a - l.a >= m[0].length && z.length + (neueArten[0] === 'liste' ? 1 : 0) > 1 && neueArten.every(x => x === 'text' || x === 'leer' || x === 'liste')) {
+        const zeichen = m[1] + (/\d/.test(m[2]) ? '1' + m[2].slice(-1) : m[2]) + ' ', leer = !zeile.slice(m[0].length, a - l.a).trim(); let nr = parseInt(m[2], 10) || 0;
+        const punkte = z.filter(x => x.trim()).map((x, i) => {
+          const y = RE_LISTE.exec(x); if (!i && leer) return x.slice(y ? y[0].length : 0).trim();
+          return y ? m[1] + x.trimEnd() : (/\d/.test(m[2]) ? m[1] + (++nr) + m[2].slice(-1) + ' ' : zeichen) + x.trim();
+        });
+        if (punkte.length > 1 || neueArten[0] === 'liste') {
+          t = (leer ? '' : '\n') + punkte.join('\n'); const vor = v.slice(0, a).trimEnd().length < l.a + m[0].trimEnd().length + 1 ? v.slice(0, a) : v.slice(0, a).trimEnd();
+          return {wert: vor + t + v.slice(a), a: vor.length + t.length};
+        }
+      }
+      if (/^(liste|tabelle|kopf|zaun)$/.test(neueArten[0]) && zeile.trim() && hier !== 'zitat') return block(umbrueche(t));
+      t = umbrueche(t); return {wert: v.slice(0, a) + t + v.slice(a), a: a + t.length};
+    }
     // Bereich löschen, ohne das Gerüst einer Tabelle zu zerreißen
     function loesche(v, a, e) {
       const la = zeileBei(v, a), le = zeileBei(v, e), art = arten(v), tab = i => art[i] === 'tabelle' || art[i] === 'trenn';
@@ -3597,7 +3682,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
       const kern = l.a + v.slice(l.a, nl).trimEnd().length, vorsatz = (RE_LISTE.exec(nach.split('\n')[0]) || RE_ZITAT.exec(nach) || RE_KOPF.exec(nach) || /^\s*/.exec(nach))[0];
       return {wert: v.slice(0, kern) + nach.slice(vorsatz.length), a: kern};
     }
-    const zelleBei = (zeile, q) => zellen(zeile).find(([a, b]) => q >= a && q <= b);
+    const zelleBei = (zeile, q) => zellen(zeile, q).find(([a, b]) => q >= a && q <= b);
     // Rücktaste: {wert, a} oder null (nichts zu tun); breite = so viele Zeichen löscht der Browser
     function zurueck(v, p, breite) {
       const l = zeileBei(v, p), art = arten(v), zeile = v.slice(l.a, l.e), hier = art[l.nr];
@@ -3624,7 +3709,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
     function tab(v, a, zurueck_) {
       const l = zeileBei(v, a), art = arten(v), zeile = v.slice(l.a, l.e);
       if (art[l.nr] === 'tabelle') {
-        const c = zellen(zeile), d = zurueck_ ? -1 : 1; let i = c.findIndex(([, b]) => a - l.a <= b); if (i < 0) i = c.length - 1;
+        const c = zellen(zeile, a - l.a), d = zurueck_ ? -1 : 1; let i = c.findIndex(([, b]) => a - l.a <= b); if (i < 0) i = c.length - 1;
         if (c[i + d]) return {wert: v, a: l.a + c[i + d][0], e: l.a + c[i + d][1]};
         const z = v.split('\n'); let n = l.nr + d; if (art[n] === 'trenn') n += d;
         if (art[n] !== 'tabelle') return zurueck_ ? {wert: v, a} : enter(v, l.e, l.e);
@@ -3634,9 +3719,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
       const m = art[l.nr] === 'liste' && RE_LISTE.exec(zeile); if (!m) return null;
       const n = /\d/.test(m[2]) ? 3 : 2;
       if (zurueck_) { const w = Math.min(m[1].length, n); return {wert: v.slice(0, l.a) + v.slice(l.a + w), a: Math.max(l.a, a - w)}; }
+      let oben = -1;                                         // höchstens eine Ebene tiefer als der Punkt darüber, sonst würde Code daraus
+      for (let i = l.nr - 1; i >= 0 && /^(liste|leer)/.test(art[i]); i--) if (art[i] === 'liste') { const o = RE_LISTE.exec(v.split('\n')[i]); oben = o[1].length + (/\d/.test(o[2]) ? 3 : 2); break; }
+      if (m[1].length >= oben) return {wert: v, a};
       return {wert: v.slice(0, l.a) + ' '.repeat(n) + v.slice(l.a), a: a + n};
     }
-    return {arten, zeileBei, zellen, enter, aufraeumen, umbrueche, loesche, zurueck, vor, tab, RE_LISTE, RE_KOPF, RE_ZITAT};
+    // Pfeil hoch und runter in Tabellen: gleiche Spalte; über den Rand hinaus zur nächsten Zeile mit Text, sonst null (dort bleibt der Cursor stehen)
+    function senkrecht(v, a, d) {
+      const l = zeileBei(v, a), art = arten(v); if (art[l.nr] !== 'tabelle') return null;
+      const z = v.split('\n'), k = Math.max(0, zellen(z[l.nr], a - l.a).findIndex(([, b]) => a - l.a <= b)); let n = l.nr + d;
+      while (art[n] === 'trenn' || art[n] === 'leer') n += d;
+      if (z[n] === undefined) return null;
+      const start = z.slice(0, n).join('\n').length + (n ? 1 : 0), c = art[n] === 'tabelle' && zellen(z[n]), x = c && c[Math.min(k, c.length - 1)];
+      return start + (x ? Math.min(x[1], x[0] + Math.max(0, a - l.a - zellen(z[l.nr])[k][0])) : d > 0 ? (RE_LISTE.exec(z[n]) || RE_KOPF.exec(z[n]) || RE_ZITAT.exec(z[n]) || [''])[0].length : z[n].trimEnd().length);
+    }
+    return {arten, senkrecht, zeileBei, zellen, enter, aufraeumen, umbrueche, einfuegen, loesche, zurueck, vor, tab, RE_LISTE, RE_KOPF, RE_ZITAT};
   }
 
   // ---------- Darstellung: Markdown → HTML mit allen Zeichen ----------
@@ -3660,12 +3757,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
       return r + esc(s.slice(p));
     }
     const rand = {kopf: [0, 20], text: [20, 20], liste: [0, 0], tabelle: [0, 0], code: [20, 20], zitat: [20, 20], html: [0, 0], linie: [10, 10]};
-    // → [html je Block]; opt: {einzeilig, platz, nach}
-    function bloecke(v, opt) {
+    // → [html je Block]; opt: {einzeilig, platz, nach}, cursor = Stelle, bis zu der Leerzeichen am Rand sichtbar bleiben
+    function bloecke(v, opt, cursor) {
+      const cz = cursor == null ? {nr: -1} : T.zeileBei(v, cursor), qBei = i => i === cz.nr ? cursor - cz.a : undefined;
       const platz = ` data-platz="${esc(opt.platz || '')}"`;
       if (opt.einzeilig) return [`<h2 class="pz"${v ? '' : platz}${opt.nach ? ` data-nach=" ${opt.nach}"` : ''}>${v ? esc(v) : '<br>'}</h2>`];
       const z = v.split('\n'), art = T.arten(z), letzte = z.length - 1, nl = i => i < letzte ? H('\n') : '';
-      const inhalt = (t, i) => { const m = i < letzte && /( {2,}|\\)$/.exec(t); return (inline(m ? t.slice(0, m.index) : t) || '<br>') + (m ? H(m[1]) : ''); };
+      const inhalt = (t, i, weg) => { let m = i < letzte && /( {2,}|\\)$/.exec(t); const q = qBei(i) - weg; if (m && m[1] !== '\\' && q > m.index) m = q < t.length ? {index: q, 1: t.slice(q)} : null; return (inline(m ? t.slice(0, m.index) : t) || '<br>') + (m ? H(m[1]) : ''); };
       const out = []; let i = 0;
       const block = (a, html, o) => out.push({a, html, o});          // § steht für den Stil des Blocks
       const solange = f => { const von = i; while (i <= letzte && f(i)) i++; return von; };
@@ -3683,12 +3781,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
           for (let j = von; j < i; j++) {
             if (art[j] === 'leer') { r += `<li class="pz leer ohne" style="--h:20px">${H(z[j])}<br>${nl(j)}</li>`; continue; }
             const m = art[j] === 'liste' && T.RE_LISTE.exec(z[j]);
-            if (!m) { const w = /^\s*/.exec(z[j])[0]; r += `<li class="pz ohne" style="--t:${d}">${H(w)}${inhalt(z[j].slice(w.length), j)}${nl(j)}</li>`; continue; }
+            if (!m) { const w = /^\s*/.exec(z[j])[0]; r += `<li class="pz ohne" style="--t:${d}">${H(w)}${inhalt(z[j].slice(w.length), j, w.length)}${nl(j)}</li>`; continue; }
             while (tiefen.length > 1 && m[1].length < tiefen[tiefen.length - 1]) tiefen.pop();
             if (!tiefen.length || m[1].length >= tiefen[tiefen.length - 1] + 2) tiefen.push(m[1].length);
             d = tiefen.length - 1; zahlen.length = Math.min(zahlen.length, d + 1);
             const num = /\d/.test(m[2]); if (num) zahlen[d] = zahlen[d] === undefined ? parseInt(m[2], 10) : zahlen[d] + 1;
-            r += `<li class="pz" style="--t:${d};list-style-type:${num ? 'decimal' : ['disc', 'square', 'circle'][Math.min(d, 2)]}"${num ? ` value="${zahlen[d]}"` : ''}>${H(m[0])}${inhalt(z[j].slice(m[0].length), j)}${nl(j)}</li>`;
+            r += `<li class="pz" style="--t:${d};list-style-type:${num ? 'decimal' : ['disc', 'square', 'circle'][Math.min(d, 2)]}"${num ? ` value="${zahlen[d]}"` : ''}>${H(m[0])}${inhalt(z[j].slice(m[0].length), j, m[0].length)}${nl(j)}</li>`;
           }
           block('liste', `<ul§>${r}</ul>`); continue;
         }
@@ -3698,9 +3796,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
           let r = '';
           for (let j = von; j < i; j++) {
             if (j === t) continue;
-            const c = T.zellen(z[j]), kopf = j === von && t > 0, tag = kopf ? 'th' : 'td'; let p = 0;
+            const c = T.zellen(z[j], qBei(j)), kopf = j === von && t > 0, tag = kopf ? 'th' : 'td'; let p = 0;
             const ende = z[j].slice(c[c.length - 1][1]), zu = kopf ? H(ende + '\n' + z[t]) + nl(t) : H(ende) + nl(j);
-            r += '<tr class="pz">' + c.map(([x, y], k) => { const vor = z[j].slice(p, x); p = y; return `<${tag}${lage[k] ? ` align="${lage[k]}"` : ''}>${H(vor)}${inline(z[j].slice(x, y)) || '<br>'}${k === c.length - 1 ? zu : ''}</${tag}>`; }).join('') + '</tr>';
+            r += '<tr class="pz">' + c.map(([x, y], k) => { const vor = z[j].slice(p, x); p = y; return `<${tag}${x === y ? ' class="lz"' : ''}${lage[k] ? ` align="${lage[k]}"` : ''}>${H(vor)}${inline(z[j].slice(x, y)) || '<br>'}${k === c.length - 1 ? zu : ''}</${tag}>`; }).join('') + '</tr>';
           }
           block('tabelle', `<table§><tbody>${r}</tbody></table>`); continue;
         }
@@ -3708,10 +3806,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = P;
           const von = i++; while (i <= letzte && art[i] === 'code') i++; if (art[i] === 'zaun') i++;
           block('code', `<pre class="code-wrapper"§><code class="hljs">${z.slice(von, i).map((t, k) => `<span class="pz${art[von + k] === 'zaun' ? ' zaun' : ''}">${esc(t) || '<br>'}${nl(von + k)}</span>`).join('')}</code></pre>`); continue;
         }
-        if (a === 'zitat') { const von = solange(j => art[j] === 'zitat'); block('zitat', `<blockquote§><p>${z.slice(von, i).map((t, k) => { const m = T.RE_ZITAT.exec(t)[0]; return `<span class="pz">${H(m)}${inhalt(t.slice(m.length), von + k)}${nl(von + k)}</span>`; }).join('')}</p></blockquote>`); continue; }
+        if (a === 'zitat') { const von = solange(j => art[j] === 'zitat'); block('zitat', `<blockquote§><p>${z.slice(von, i).map((t, k) => { const m = T.RE_ZITAT.exec(t)[0]; return `<span class="pz">${H(m)}${inhalt(t.slice(m.length), von + k, m.length)}${nl(von + k)}</span>`; }).join('')}</p></blockquote>`); continue; }
         if (a === 'html' || a === 'linie') { block(a, `<div class="pz roh"§>${esc(z[i])}${nl(i)}</div>`); i++; continue; }
         const von = solange(j => art[j] === 'text');
-        block('text', `<p§>${z.slice(von, i).map((t, k) => `<span class="pz">${inhalt(t, von + k)}${nl(von + k)}</span>`).join('')}</p>`);
+        block('text', `<p§>${z.slice(von, i).map((t, k) => `<span class="pz">${inhalt(t, von + k, 0)}${nl(von + k)}</span>`).join('')}</p>`);
       }
       // Abstände wie zwischen den fertigen Absätzen: entweder die Leerzeile oder der Rand über dem Block
       let davor = null, leer = false;
@@ -3756,29 +3854,65 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
 .pe-feld .zaun{opacity:.4}
 .pe-feld [data-platz]::before{content:attr(data-platz);position:absolute;left:0;right:0;opacity:.35;pointer-events:none}
 .pe-feld [data-nach]::after{content:attr(data-nach)}
-.pe-feld td,.pe-feld th{min-width:1.2em}
+.pe-feld .lz{min-width:1.2em}
 `;
   function rahmen(T, D, start) {
-    let ed = null, F = null, v = '', b = [], weg = [], leer = start.leer, warten = 0, auftrag = null, komp = false, maus = false, tasten = false, altR = false, offen = null, letzteAuswahl = '', anZ = null, hoehe = 0, not = null;
+    let ed = null, F = null, v = '', b = [], weg = [], leer = start.leer, warten = 0, auftrag = null, komp = false, maus = false, tasten = false, altR = false, offen = null, letzteAuswahl = '', ganz = null, anZ = null, hoehe = 0, not = null;
     const doc = document, senden = n => parent.postMessage(n, '*'), an = () => !!doc.body && doc.body.classList.contains('bearbeiten');
     const st = doc.createElement('style'); st.textContent = start.css; doc.addEventListener('DOMContentLoaded', () => doc.head.append(st));
     const da = () => window.Reveal && Reveal.isReady && Reveal.isReady(), jetzt = () => da() ? Reveal.getCurrentSlide() : null;
 
     // Lage aller Elemente der Folie
-    let geplant = false; const spalten = new Set(start.spalten);
+    let geplant = false, gemessen = '';
     const messen = () => { if (geplant) return; geplant = true; requestAnimationFrame(messe); };
+    const rund = r => [r.left, r.top, r.width, r.height].map(x => Math.round(x * 10) / 10);
+    const spaltenVon = e => [...e.children].filter(k => !/^(STYLE|SCRIPT)$/.test(k.tagName));
+    const dazu = (o, id, n) => {                             // mehrere Teile eines Elements: gemeinsames Rechteck
+      const a = o[id]; if (!a) { o[id] = n; return; }
+      const x = Math.min(a[0], n[0]), y = Math.min(a[1], n[1]);
+      o[id] = [x, y, Math.max(a[0] + a[2], n[0] + n[2]) - x, Math.max(a[1] + a[3], n[1] + n[3]) - y].map(z => Math.round(z * 10) / 10);
+    };
     function messe() {
       geplant = false;
       const s = jetzt(); if (!s || warten) return;
-      const el = {}, sp = {}, rund = r => [r.left, r.top, r.width, r.height].map(x => Math.round(x * 10) / 10);
+      const el = {}, sp = {}, kopf = {};
       let unten = 0;
-      s.querySelectorAll('[data-pe]').forEach(e => {
+      s.querySelectorAll('[data-pe],[data-pe-kopf]').forEach(e => {
         const r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
-        const id = e.dataset.pe, a = el[id], n = rund(r); unten = Math.max(unten, r.bottom);
-        if (!a) el[id] = n; else { const x = Math.min(a[0], n[0]), y = Math.min(a[1], n[1]); el[id] = [x, y, Math.max(a[0] + a[2], n[0] + n[2]) - x, Math.max(a[1] + a[3], n[1] + n[3]) - y]; }
-        if (spalten.has(id)) sp[id] = [...e.children].map(k => k.getBoundingClientRect()).filter(q => q.width).map(rund);
+        const id = e.dataset.pe; unten = Math.max(unten, r.bottom);
+        if (!id) return dazu(kopf, e.dataset.peKopf, rund(r));
+        dazu(el, id, rund(r));
+        if (e.dataset.peArt === 'spalten' && !sp[id]) sp[id] = spaltenVon(e).map(k => rund(k.getBoundingClientRect()));
       });
-      senden({art: 'masse', folie: +s.dataset.folie, hoehe: Math.ceil(unten), el, sp});
+      const n = {art: 'masse', folie: +s.dataset.folie, hoehe: Math.ceil(unten), el, sp, kopf, ende: Math.round(doc.querySelector('.reveal .slides').getBoundingClientRect().bottom * 10) / 10};
+      const k = JSON.stringify(n); if (k === gemessen) return; gemessen = k;
+      senden(n);
+    }
+    // Klick neben alle Elemente: In welchem Behälter liegt er, und hinter welchem Element?
+    function freieStelle(ziel, x, y) {
+      const s = jetzt(), h = ziel.closest && ziel.closest('[data-pe]'); if (!s) return {nach: null, in: null};
+      let wo = h || s, drin = null;
+      if (h) {
+        drin = {id: h.dataset.pe, spalte: null};
+        if (h.dataset.peArt === 'spalten') {                 // zwischen zwei Spalten zählt die nähere
+          const l = spaltenVon(h), weit = k => { const r = k.getBoundingClientRect(); return Math.max(r.left - x, x - r.right, 0); };
+          drin.spalte = l.reduce((m, k, i) => weit(k) < weit(l[m]) ? i : m, 0); wo = l[drin.spalte] || h;
+        }
+      }
+      const el = {}, uhr = [];
+      [wo, ...wo.querySelectorAll('[data-pe]')].forEach(e => {
+        if (e === h || !e.dataset.pe || e.parentElement.closest('[data-pe]') !== h) return;
+        const r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
+        dazu(el, e.dataset.pe, rund(r)); if (e.dataset.peArt === 'countdown') uhr.push(e.dataset.pe);
+      });
+      const ids = Object.keys(el); let nach = null, vorn = true;
+      ids.forEach(id => {                                    // der Countdown schwebt, seine Lage sagt nichts; steht er ganz vorn, bleibt er dort
+        if (uhr.includes(id)) { if (vorn) nach = id; return; }
+        vorn = false; if (el[id][1] + el[id][3] / 2 <= y) nach = id;
+      });
+      // Listen und Tabellen sind nur so breit wie ihr Inhalt: Ein Klick daneben meint trotzdem sie
+      const w = wo.getBoundingClientRect(), neben = x >= w.left && x <= w.right && ids.find(id => y >= el[id][1] && y <= el[id][1] + el[id][3] && [...wo.querySelectorAll('[data-pe]')].some(e => e.dataset.pe === id && /^(text|titel)$/.test(e.dataset.peArt)));
+      return neben ? {klick: neben} : {nach, in: drin};
     }
     const seher = window.ResizeObserver && new ResizeObserver(() => messen());
     // Der Kern ruft das nach jedem Zeichnen auf (vor layout)
@@ -3787,7 +3921,9 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       doc.querySelectorAll('.slides img').forEach(i => { const f = () => { i.classList.add('pe-fehlt'); neuLayout(); }; if (i.complete && !i.naturalWidth) i.classList.add('pe-fehlt'); else i.addEventListener('error', f); });
       ed = null; F = null; warten = Math.max(0, warten - 1);
       Promise.resolve().then(() => { if (!warten && auftrag) { const a = auftrag; auftrag = null; oeffne(a); } messen(); });
-      if (seher) { seher.disconnect(); doc.querySelectorAll('.slides section').forEach(s => seher.observe(s)); }
+      if (seher) { seher.disconnect(); doc.querySelectorAll('.slides section, .slides [data-pe]').forEach(s => seher.observe(s)); }
+      doc.querySelectorAll('.slides img').forEach(i => { if (!i.complete) i.addEventListener('load', neuLayout); });
+      gemessen = '';
     };
     function neuLayout() { if (da() && !warten) { Reveal.layout(); const s = jetzt(); hoehe = s ? s.scrollHeight : 0; } messen(); }
 
@@ -3795,12 +3931,14 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
     function oeffne(n) {
       schliesse(true);
       const s = jetzt(); if (!s) return;
-      const k = [...s.querySelectorAll('[data-pe]')].filter(e => e.dataset.pe === n.id), h0 = s.scrollHeight, y0 = k.length ? k[0].getBoundingClientRect().top : 0;
-      ed = doc.createElement('div'); ed.className = 'pe-feld'; ed.contentEditable = 'true'; ed.spellcheck = true; ed.lang = 'de'; ed.dataset.pe = n.id;
+      const k = [...s.querySelectorAll('[data-pe],[data-pe-kopf]')].filter(e => (n.kopf ? e.dataset.peKopf : e.dataset.pe) === n.id), h0 = s.scrollHeight, y0 = k.length ? k[0].getBoundingClientRect().top : 0;
+      ed = doc.createElement('div'); ed.className = 'pe-feld'; ed.contentEditable = 'true'; ed.spellcheck = true; ed.lang = 'de';
+      if (n.kopf) ed.dataset.peKopf = n.id; else { ed.dataset.pe = n.id; ed.dataset.peArt = k.length ? k[0].dataset.peArt : 'text'; }
       const o = n.opts || {};
       if (o.ausrichtung) ed.style.textAlign = {links: 'left', mitte: 'center', rechts: 'right'}[o.ausrichtung];
       if (o.groesse && o.groesse !== 1) ed.style.fontSize = o.groesse + 'em';
       if (k.length) k[0].before(ed); else s.append(ed);
+      if (seher) seher.observe(ed);
       weg = k; k.forEach(e => e.classList.add('pe-weg'));
       F = n; v = n.text; b = []; offen = null; anZ = null; letzteAuswahl = '';
       zeichne();
@@ -3830,14 +3968,28 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
     }
 
     // ---- Zeichnen, Auswahl ----
-    function zeichne() {
-      const neu = D.bloecke(v, F); let i = 0, j = 0;
+    function zeichne(cursor) {
+      const neu = D.bloecke(v, F, cursor), alt = b; let i = 0, j = 0;
       while (i < neu.length && i < b.length && neu[i] === b[i]) i++;
       while (j < neu.length - i && j < b.length - i && neu[neu.length - 1 - j] === b[b.length - 1 - j]) j++;
-      const kinder = [...ed.children], vor = kinder[b.length - j] || null;
-      kinder.slice(i, b.length - j).forEach(k => k.remove());
-      const t = doc.createElement('template'); t.innerHTML = neu.slice(i, neu.length - j).join(''); ed.insertBefore(t.content, vor);
       b = neu;
+      if (neu.length - i - j === 1 && alt.length - i - j === 1 && nurZeilen(ed.children[i], alt[i], neu[i])) return;
+      tausche(ed, [...ed.children].slice(i, alt.length - j), neu.slice(i, neu.length - j).join(''), ed.children[alt.length - j]);
+    }
+    function tausche(wo, weg, html, vor) {
+      const t = doc.createElement('template'); t.innerHTML = html; wo.insertBefore(t.content, vor || null); weg.forEach(k => k.remove());
+    }
+    // Lange Tabellen und Listen: nur die geänderten Zeilen neu zeichnen
+    function nurZeilen(e, alt, neu) {
+      const m = /^<(table|ul)[^>]*>(<tbody>)?/, x = m.exec(alt), y = m.exec(neu); if (!x || !y || x[0] !== y[0]) return false;
+      const zu = x[1] === 'ul' ? '</ul>' : '</tbody></table>', teile = (s, k) => s.slice(k.length, -zu.length).split(/(?=<tr class="pz">|<li class="pz)/);
+      const a = teile(alt, x[0]), n = teile(neu, y[0]), wo = x[2] ? e.firstChild : e; if (wo.children.length !== a.length) return false;
+      let i = 0, j = 0;
+      while (i < n.length && i < a.length && n[i] === a[i]) i++;
+      while (j < n.length - i && j < a.length - i && n[n.length - 1 - j] === a[a.length - 1 - j]) j++;
+      const html = n.slice(i, n.length - j).join('');
+      tausche(wo, [...wo.children].slice(i, a.length - j), html, wo.children[a.length - j]);
+      return true;
     }
     const zahl = (n, o) => { const r = doc.createRange(); r.setStart(ed, 0); r.setEnd(n, o); return r.toString().length; };
     function ort(p) {
@@ -3861,6 +4013,7 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
     function auswahl() {
       const s = getSelection();
       if (!s.rangeCount || !ed.contains(s.anchorNode) || !ed.contains(s.focusNode)) return [F.a, F.e];
+      if (ganz && [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset].every((x, i) => x === ganz[i])) return [ganz[4], v.length];
       const r = s.getRangeAt(0); return [zahl(r.startContainer, r.startOffset), zahl(r.endContainer, r.endOffset)];
     }
     // Steuerzeichen (**, ##) nur in der Zeile mit dem Cursor zeigen
@@ -3876,16 +4029,17 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       if (k === letzteAuswahl) return; letzteAuswahl = k;
       const s = getSelection(); let y = null;
       if (s.rangeCount) { let r = s.getRangeAt(0).getBoundingClientRect(); if (!r.height) r = (anZ || ed).getBoundingClientRect(); y = [r.top, r.bottom]; }
-      senden({art: 'auswahl', id: F.id, a, e, y});
+      senden(Object.assign({art: 'auswahl', id: F.id, a, e, y}, F.kopf && {kopf: true}));
     }
     function setze(wert, a, e) {
       const anders = wert !== v; v = wert; if (e == null) e = a;
-      if (anders) zeichne();
+      ganz = null; if (anders) zeichne(a);
       setzeAuswahl(a, e);
       const s = jetzt(), h = s.scrollHeight; if (h !== hoehe) { hoehe = h; Reveal.layout(); }
-      if (anders) { F.a = a; F.e = e; letzteAuswahl = ''; senden({art: 'text', id: F.id, wert: v, a, e}); messen(); }
+      if (anders) { F.a = a; F.e = e; letzteAuswahl = ''; senden(Object.assign({art: 'text', id: F.id, wert: v, a, e}, F.kopf && {kopf: true})); messen(); }
       meldeAuswahl();
     }
+    function fuegeEin(a, e, t) { if (F.einzeilig) return ersetze(a, e, t.trim()); const r = T.einfuegen(v, a, e, t); offen = null; setze(r.wert, r.a); }
     function ersetze(a, e, text) {
       if (F.einzeilig) text = text.replace(/\s*\n\s*/g, ' ');
       else if (T.arten(v)[T.zeileBei(v, a).nr] === 'tabelle') text = text.replace(/\s*\n\s*/g, ' ').replace(/(?<!\\)\|/g, '\\|');
@@ -3914,7 +4068,7 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       if (/^delete/.test(t)) {
         if (e > a) return setze(F.einzeilig ? v.slice(0, a) + v.slice(e) : T.loesche(v, a, e), a);
         const rueck = /Backward/.test(t), n = z ? Math.abs(rueck ? a - zahl(z.startContainer, z.startOffset) : zahl(z.endContainer, z.endOffset) - a) : 1;
-        if (rueck && a === 0) return senden({art: 'rand', id: F.id});
+        if (rueck && a === 0) return;                          // siehe keydown
         const zeichen = rueck ? [...v.slice(Math.max(0, a - 2), a)].pop() || '' : [...v.slice(a, a + 2)][0] || '', w = Math.max(n, zeichen.length);
         if (F.einzeilig) return rueck ? setze(v.slice(0, a - w) + v.slice(a), a - w) : setze(v.slice(0, a) + v.slice(a + w), a);
         const r = (rueck ? T.zurueck : T.vor)(v, a, w);
@@ -3933,9 +4087,20 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       const [a, e] = auswahl(), w = ed.textContent; ed.textContent = ''; b = []; if (w === v) { zeichne(); setzeAuswahl(a, e); } else setze(w, a, e);
     }, true);
     window.addEventListener('dragstart', e => e.preventDefault(), true);
-    window.addEventListener('dragenter', e => { e.preventDefault(); senden({art: 'zieht'}); }, true);
-    window.addEventListener('dragover', e => e.preventDefault(), true);
-    window.addEventListener('drop', e => e.preventDefault(), true);
+    // Von außen gezogen: Dateien und Text
+    let ziehStelle = '';
+    ['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => {
+      e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      const k = e.clientX + ',' + e.clientY; if (k === ziehStelle) return; ziehStelle = k;
+      senden({art: 'zieht', x: e.clientX, y: e.clientY});
+    }, true));
+    window.addEventListener('dragleave', e => { if (!e.relatedTarget) { ziehStelle = ''; senden({art: 'ziehtweg'}); } }, true);
+    window.addEventListener('drop', e => {
+      e.preventDefault(); ziehStelle = '';
+      const x = e.clientX, y = e.clientY, d = [...e.dataTransfer.files], t = d.length ? '' : e.dataTransfer.getData('text/plain').replace(/\r\n?/g, '\n');
+      if (t && ed && ed.contains(e.target)) { const p = stelleBei(x, y); senden({art: 'ziehtweg'}); if (p != null) { ed.focus({preventScroll: true}); fuegeEin(p, p, t); } return; }
+      senden(d.length || !t ? {art: 'dateien', dateien: d, x, y} : {art: 'dateien', dateien: d, text: t, x, y});
+    }, true);
     ['copy', 'cut'].forEach(t => window.addEventListener(t, e => {
       if (!ed) return; const [x, y] = auswahl(); if (x === y) return;
       e.preventDefault(); e.clipboardData.setData('text/plain', v.slice(x, y)); if (t === 'cut') setze(F.einzeilig ? v.slice(0, x) + v.slice(y) : T.loesche(v, x, y), x);
@@ -3945,7 +4110,7 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       e.preventDefault();
       const c = e.clipboardData, t = c.getData('text/plain').replace(/\r\n?/g, '\n'), d = [...c.files];
       if (d.length && !t) return senden({art: 'dateien', dateien: d});
-      if (ed && t) { const [x, y] = auswahl(); ersetze(x, y, F.einzeilig ? t.trim() : T.umbrueche(t)); }
+      if (ed && t) fuegeEin(...auswahl(), t);
     }, true);
     doc.addEventListener('selectionchange', () => {
       if (!ed || komp) return;
@@ -3962,8 +4127,11 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       e.stopPropagation();
       if (ed && ed.contains(e.target)) { maus = true; return; }
       e.preventDefault();
-      const id = idVon(e.target);
-      senden(id ? {art: 'klick', id, x: e.clientX, y: e.clientY} : {art: 'frei', x: e.clientX, y: e.clientY});
+      const x = e.clientX, y = e.clientY, k = e.target.closest && e.target.closest('[data-pe],[data-pe-kopf]');
+      if (k && k.dataset.peKopf) return senden({art: 'klick', id: k.dataset.peKopf, kopf: true, x, y});
+      if (k && !/^(auftrag|spalten)$/.test(k.dataset.peArt)) return senden({art: 'klick', id: k.dataset.pe, x, y});
+      const f = freieStelle(e.target, x, y);
+      senden(f.klick ? {art: 'klick', id: f.klick, x, y} : Object.assign({art: 'frei', x, y}, f));
     }, true);
     window.addEventListener('mouseup', () => { if (maus) { maus = false; if (ed && markiereZeile()) neuLayout(); raeume(); } }, true);
     ['click', 'dblclick'].forEach(t => window.addEventListener(t, e => { if (an()) { if (!(ed && ed.contains(e.target)) || (e.target.closest && e.target.closest('a'))) e.preventDefault(); e.stopImmediatePropagation(); } }, true));
@@ -3982,6 +4150,27 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       if (komp || e.isComposing) return;
       const befehl = e.key === 'Alt' || (e.altKey && !strg && (/^(Digit\d|Key[NVWISREOMPQ])$/.test(e.code) || /^(Arrow(Up|Down)|Page(Up|Down)|Enter|Delete|[+\-−])$/.test(e.key)));
       if (befehl || e.key === 'Escape' || (tasten && !strg && !/^(Shift|Control|Meta|CapsLock)$/.test(e.key)) || (strg && !e.altKey && /^[sozybik]$/.test(k))) { e.preventDefault(); melde('druck', e); return; }
+      if (strg && k === 'a' && !e.altKey && ed && ed.contains(e.target)) {              // auch das versteckte "- " vor dem ersten Punkt, bei Titeln ohne ##
+        e.preventDefault();
+        const m = ed.dataset.peArt === 'titel' && T.RE_KOPF.exec(v), von = m ? m[0].length : 0, s = getSelection();
+        setzeAuswahl(von, v.length); ganz = [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset, von]; meldeAuswahl(); return;
+      }
+      if (/^Arrow(Up|Down)$/.test(e.key) && !strg && !e.altKey && !e.shiftKey && ed && ed.contains(e.target)) {
+        const d = e.key === 'ArrowUp' ? -1 : 1, [a, x] = auswahl(), s = getSelection(), f = s.focusNode, q = f && (f.nodeType === 1 ? f : f.parentElement).closest('td,th');
+        if (q && a === x) {
+          const r = s.getRangeAt(0).getBoundingClientRect(), g = q.getBoundingClientRect(), weiter = r.height && (d > 0 ? g.bottom - r.bottom : r.top - g.top) > r.height;   // mehrzeilige Zelle
+          const p = weiter ? null : T.senkrecht(v, a, d);
+          if (!weiter) { e.preventDefault(); if (p != null) setze(v, p); return; }
+        }
+      }
+      if (e.key === 'Backspace' && !e.altKey && ed && ed.contains(e.target)) {
+        const [a, x] = auswahl(), leeres = !v || (ed.dataset.peArt === 'titel' && /^\s*#{1,6}\s*$/.test(v));
+        if (x === a && (leeres || a === 0)) {
+          e.preventDefault();
+          if (!e.repeat && !F.kopf) senden(leeres ? {art: 'loesche', id: F.id, zurueck: true} : {art: 'rand', id: F.id});
+          return;
+        }
+      }
       if (e.key === 'Tab' && !strg && ed) {
         e.preventDefault();
         const r = F.einzeilig ? null : T.tab(v, auswahl()[0], e.shiftKey);
@@ -3996,8 +4185,8 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
 
     window.addEventListener('message', e => {
       const n = e.data; if (e.source !== parent || !n) return;
-      if (n.art === 'satz') { warten++; clearTimeout(not); not = setTimeout(() => { warten = 0; }, 3000); auftrag = null; leer = n.leer || []; spalten.clear(); (n.spalten || []).forEach(x => spalten.add(x)); }
-      if (n.art === 'zeige') { schliesse(true); setTimeout(neuLayout); }
+      if (n.art === 'satz') { warten++; clearTimeout(not); not = setTimeout(() => { warten = 0; }, 3000); auftrag = null; leer = n.leer || []; }
+      if (n.art === 'zeige') { gemessen = ''; schliesse(true); setTimeout(neuLayout); }
       if (n.art === 'schreibe') { if (warten) auftrag = n; else oeffne(n); }
       if (n.art === 'feldtext' && ed) { ed.focus({preventScroll: true}); offen = null; setze(n.wert, n.a, n.e); }
       if (n.art === 'zu') { auftrag = null; schliesse(); }
@@ -4011,7 +4200,7 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
   const text = textteil();
   window.PraesentationFeld = {
     text, bloecke: darstellung(text).bloecke,
-    skript: (leer, verhaeltnis, spalten) => `(function(){var T=(${textteil})(),D=(${darstellung})(T);(${rahmen})(T,D,${JSON.stringify({leer, spalten, css: CSS(verhaeltnis)}).replace(/</g, '\\u003c')})})()`.replace(/<(?=\/script|!--)/gi, '\\x3c')
+    skript: (leer, verhaeltnis) => `(function(){var T=(${textteil})(),D=(${darstellung})(T);(${rahmen})(T,D,${JSON.stringify({leer, css: CSS(verhaeltnis)}).replace(/</g, '\\u003c')})})()`.replace(/<(?=\/script|!--)/gi, '\\x3c')
   };
 })();
 
@@ -5611,12 +5800,382 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
 
 </script>
+<script>/* praesentation-ebene.js */
+/* praesentation-ebene.js – Bedienung über der Folie (Präsentationen-Editor)
+ *
+ * window.PraesentationEbene(h) → E. Die Ebene liegt in der Seite genau über dem Rahmen der Folie und lässt Klicks durch,
+ * nur Griffe, Knöpfe und Formulare fangen sie ab. Wo die Elemente liegen, meldet der Rahmen mit {art:'masse'}.
+ *   E.masse(n)          neue Lage {el, sp, hoehe, ende} oder null (unbekannt)
+ *   E.zeichne()         Rahmen, Knöpfe, „+“, Nummern (Alt) und Einblende-Nummern neu setzen
+ *   E.ueber(id, zeit)   Element unter der Maus, E.tippt() blendet Knöpfe beim Schreiben aus
+ *   E.fokus()           Tastaturfokus auf das aktive Element, E.rolle(id | [oben, unten]) holt es ins Bild
+ *   E.zielBei(x, y, typ, el, ohneSeite)  Einfügestelle in Pixeln des Rahmens: {liste, i, eltern, linie} oder {seite: id, s, linie}
+ *   E.imRahmen(x, y)    Fensterkoordinaten → Pixel des Rahmens, E.linie(ziel | null) zeigt die Einfügelinie
+ *   E.zieht(), E.abbrechen()             läuft gerade ein Verschieben? / beenden ohne Wirkung
+ *   E.formular(id), E.formZu(), E.formOffen(), E.formNeu()  kleines Fenster mit den Angaben eines Elements
+ *   E.hatFormular(el)
+ * h = Funktionen von praesentation.js, siehe dort (Aufruf PraesentationEbene({…})).
+ */
+(function () {
+  'use strict';
+  const $$ = (s, w) => [...(w || document).querySelectorAll(s)];
+  const neu = (klasse, tag) => { const e = document.createElement(tag || 'div'); e.className = klasse; return e; };
+  const setze = (e, x, y, b, h) => { e.style.left = x + 'px'; e.style.top = y + 'px'; if (b != null) e.style.width = b + 'px'; if (h != null) e.style.height = h + 'px'; };
+  const FORMULARE = ['bild', 'wortspeicher', 'countdown', 'gruppen', 'html', 'auftrag'];
+  const SOZIAL = [['', 'ohne'], ['einzel', 'Einzel 👤'], ['partner', 'Partner 👥'], ['gruppe', 'Gruppe 👥👥']];
+
+  window.PraesentationEbene = function (h) {
+    const {buehne, esc, ik, K, namen} = h;
+    let M = null, U = null, wartet = null, uTimer = null, getippt = 0;            // U: Element unter der Maus
+    const ebene = neu('ebene');
+    const ende = neu('eb-ende'), punkte = neu('eb-punkte'), rahmenU = neu('eb-rahmen ueber'), kasten = neu('eb-rahmen kasten'), leisteA = neu('eb-knoepfe'), leisteU = neu('eb-knoepfe'), plus = neu('eb-pluse'), linie = neu('eb-linie');
+    ende.innerHTML = '<span>Folienende</span>';
+    kasten.tabIndex = 0; kasten.setAttribute('role', 'group');
+    [ende, punkte, rahmenU, kasten, plus, leisteA, leisteU, linie].forEach(e => ebene.append(e));
+    ende.hidden = rahmenU.hidden = leisteA.hidden = leisteU.hidden = linie.hidden = true;
+
+    /* ---------- Lage ---------- */
+    const box = id => { const b = M && M.el && M.el[id]; return b && b[2] > 1 && b[3] > 1 ? b : null; };       // Höhe 0: nicht zu sehen
+    const rand = b => Math.max(18, Math.min(48, b[2] * 0.06));               // Breite des Streifens links und rechts, der Spalten macht
+    // Orte, an denen Elemente liegen: {liste, eltern, spalte}
+    const wurzel = () => ({liste: h.folie().elemente, eltern: null});
+    const innen = el => el.kinder ? [{liste: el.kinder, eltern: el}] : (el.spalten || []).map((s, i) => ({liste: s.elemente, eltern: el, spalte: i}));
+    const orte = (o, out) => { out.push(o); o.liste.forEach(e => innen(e).forEach(x => orte(x, out))); return out; };
+    // Rechteck einer Spalte; meldet der Rahmen keines, werden die Spalten gleich breit angenommen
+    function spalte(el, i) {
+      const s = M && M.sp && M.sp[el.id], b = box(el.id), n = el.spalten.length;
+      if (s && s.length === n) return s[i];
+      return b && [b[0] + b[2] / n * i, b[1], b[2] / n, b[3]];
+    }
+    // Elemente, die untereinander stehen (der Countdown hängt frei oben rechts)
+    const fluss = o => o.liste.map((e, i) => ({e, i, b: box(e.id)})).filter(x => x.b && x.e.typ !== 'countdown');
+    function bereich(o) {
+      if (o.eltern) { const b = o.eltern.spalten ? spalte(o.eltern, o.spalte) : box(o.eltern.id); return b && (o.eltern.spalten ? b : [b[0] + 14, b[1], b[2] - 28, b[3]]); }
+      const f = fluss(o), w = ebene.clientWidth;
+      if (!f.length) return [w * 0.04, 0, w * 0.92, ebene.clientHeight];
+      const x = Math.min(...f.map(q => q.b[0])), r = Math.max(...f.map(q => q.b[0] + q.b[2]));
+      return [x, 0, r - x, ebene.clientHeight];
+    }
+    // Stellen zwischen den Elementen eines Orts: {liste, i, eltern, linie: [x, y, Breite, 0], nach, vor}
+    function luecken(o) {
+      const r = bereich(o); if (!r) return [];
+      const f = fluss(o), stelle = (i, y, nach, vor) => ({liste: o.liste, i, eltern: o.eltern, linie: [r[0], y, r[2], 0], nach, vor});
+      if (!f.length) return [stelle(o.liste.length, o.eltern ? r[1] + r[3] / 2 : Math.min(r[3] / 2, 200))];
+      const out = [stelle(f[0].i, Math.max(3, f[0].b[1] - 6), null, f[0].e.id)];
+      f.slice(1).forEach((x, k) => out.push(stelle(x.i, (f[k].b[1] + f[k].b[3] + x.b[1]) / 2, f[k].e.id, x.e.id)));
+      const l = f[f.length - 1]; out.push(stelle(l.i + 1, l.b[1] + l.b[3] + 6, l.e.id, null));
+      return out;
+    }
+    const teile = el => [el, ...innen(el).flatMap(o => o.liste.flatMap(teile))];
+
+    function zielBei(x, y, typ, el, ohneSeite) {
+      if (!M) return null;
+      const eigen = new Set(el ? teile(el).map(e => e.id) : []);
+      const in_ = (b, dx, dy) => b && x >= b[0] - dx && x <= b[0] + b[2] + dx && y >= b[1] + dy && y <= b[1] + b[3] - dy;
+      if (!ohneSeite && typ !== 'spalten' && typ !== 'countdown') { const s = seite(x, y, el, eigen); if (s) return s; }
+      let o = wurzel();
+      for (;;) {
+        const c = o.liste.find(e => (e.kinder || e.spalten) && !eigen.has(e.id) && h.darfIn(typ, e) && in_(box(e.id), e.spalten ? 60 : 0, e.spalten ? 0 : 8));
+        if (!c) break;
+        if (c.kinder) { o = {liste: c.kinder, eltern: c}; continue; }
+        let s = 0, weit = Infinity;
+        c.spalten.forEach((_, i) => { const b = spalte(c, i), d = Math.max(b[0] - x, x - b[0] - b[2], 0); if (d < weit) { weit = d; s = i; } });
+        o = {liste: c.spalten[s].elemente, eltern: c, spalte: s};
+      }
+      return luecken(o).reduce((a, l) => !a || Math.abs(l.linie[1] - y) < Math.abs(a.linie[1] - y) ? l : a, null);
+    }
+    const kante = (x, b) => x > b[0] - 40 && x < b[0] + rand(b) ? 0 : x > b[0] + b[2] - rand(b) && x < b[0] + b[2] + 40 ? 1 : -1;      // 0 links, 1 rechts
+    // Linker oder rechter Rand eines Elements → zwei Spalten, bei zwei Spalten eine dritte
+    function seite(x, y, el, eigen) {
+      for (const e of h.folie().elemente) {
+        const b = box(e.id); if (!b || eigen.has(e.id) || e.typ === 'countdown' || y < b[1] || y > b[1] + b[3]) continue;
+        const senkrecht = (px, s) => ({seite: e.id, s, linie: [px, b[1], 0, b[3]]});
+        if (!e.spalten) {
+          const s = kante(x, b); if (s < 0) continue;
+          return senkrecht(b[0] + s * b[2], s);
+        }
+        const allein = el ? e.spalten.findIndex(s => s.elemente.length === 1 && s.elemente[0] === el) : -1, n = e.spalten.length;
+        if (n - (allein >= 0 ? 1 : 0) >= 3) continue;
+        const sp = e.spalten.map((_, i) => spalte(e, i)), w = rand(sp[0]);
+        let s = -1, px = 0;
+        if (x < sp[0][0] + w) { s = 0; px = sp[0][0]; } else if (x > sp[n - 1][0] + sp[n - 1][2] - w) { s = n; px = sp[n - 1][0] + sp[n - 1][2]; }
+        else sp.some((c, i) => fluss({liste: e.spalten[i].elemente}).some(q => {                                  // Rand eines Elements in der Spalte
+          const k = eigen.has(q.e.id) || y < q.b[1] || y > q.b[1] + q.b[3] || x < c[0] || x > c[0] + c[2] ? -1 : kante(x, q.b); if (k < 0) return false;
+          s = i + k; px = q.b[0] + k * q.b[2]; return true;
+        }));
+        if (s < 0) for (let i = 1; i < n; i++) { const m = (sp[i - 1][0] + sp[i - 1][2] + sp[i][0]) / 2; if (Math.abs(x - m) < Math.max(10, (sp[i][0] - sp[i - 1][0] - sp[i - 1][2]) / 2)) { s = i; px = m; } }
+        if (s < 0 || (allein >= 0 && (s === allein || s === allein + 1))) continue;
+        return senkrecht(px, s);
+      }
+      return null;
+    }
+    const imRahmen = (x, y) => { const r = ebene.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+    function zeigeLinie(z) {
+      linie.hidden = !z; if (!z) return;
+      const [x, y, b, ho] = z.linie; linie.classList.toggle('senkrecht', !!ho);
+      if (ho) setze(linie, x - 2, y, 4, ho); else setze(linie, x, y - 2, b, 4);
+    }
+
+    /* ---------- Zeichnen ---------- */
+    const nameVon = el => el.typ === 'spalten' ? el.spalten.length + ' Spalten' : namen[el.typ] || el.typ;
+    const knopf = (tun, bild, text) => `<button type="button" tabindex="-1" data-tun="${tun}" title="${text}" aria-label="${text}">${ik(bild)}</button>`;
+    function malLeiste(l, el, b) {
+      l.hidden = !b; if (!b) { l.dataset.id = ''; l.dataset.art = ''; return; }
+      const eltern = h.finde(el.id).eltern, art = [el.id, el.typ, eltern && eltern.id].join();
+      if (l.dataset.art !== art) {
+        l.dataset.art = art; l.dataset.id = el.id;
+        const n = nameVon(el);
+        l.innerHTML = `<span class="griff" data-tun="griff" title="${n} verschieben (Alt+↑ ↓)" aria-hidden="true">${ik('griff')}</span>` + (hatFormular(el) ? knopf('form', 'form', n + ' bearbeiten (Eingabe)') : '') +
+          (eltern ? knopf('eltern', 'eltern', nameVon(eltern) + ' auswählen (Esc)') : '') + knopf('weg', 'weg', n + ' löschen (Entf)');
+      }
+      const w = l.offsetWidth, innenOben = b[1] < 27;
+      setze(l, Math.max(2, Math.min(b[0] + (b[2] > 2 * w + 60 ? rand(b) + 6 : 0), ebene.clientWidth - w - 2)), innenOben ? Math.max(1, b[1] - 4) : b[1] - 25);
+    }
+    function malRahmen(r, b, el) {
+      r.classList.toggle('ohne', !b);
+      if (b) setze(r, b[0] - 5, b[1] - 3, b[2] + 10, b[3] + 6); else setze(r, 0, 0, 0, 0);
+      if (el) r.dataset.id = el.id; else delete r.dataset.id;
+    }
+    function zeichne() {
+      const an = h.an() && !!M; ebene.hidden = !h.an();
+      if (z && z.an) return;
+      const elA = h.aktiv() && (h.finde(h.aktiv()) || {}).el, elU = U && U !== h.aktiv() && (h.finde(U) || {}).el, bA = an && elA && box(elA.id), bU = an && elU && box(elU.id);
+      malRahmen(kasten, bA, elA); kasten.classList.toggle('schreibt', !!h.feld());
+      kasten.setAttribute('aria-label', elA ? `${nameVon(elA)}, Element ${h.lesefolge().indexOf(elA) + 1} von ${h.lesefolge().length}. Eingabe bearbeitet, Entf löscht` : 'Elemente der Folie');
+      rahmenU.hidden = !bU; if (bU) malRahmen(rahmenU, bU, elU);
+      malLeiste(leisteA, elA, bA); malLeiste(leisteU, elU, bU);
+      malPlus(an, elU || elA); malPunkte(an);
+      ende.hidden = !an || !(M.hoehe > M.ende + 2); if (!ende.hidden) setze(ende, 0, M.ende);
+    }
+    let stellen = [];
+    function malPlus(an, el) {
+      stellen = [];
+      if (an) orte(wurzel(), []).forEach(o => {
+        const l = luecken(o);
+        if (!fluss(o).length) stellen.push(...l.slice(0, 1).map(x => Object.assign(x, {immer: true})));                    // leere Spalte, leere Folie
+        else if (el && o.liste.includes(el)) stellen.push(...l.filter(x => x.nach === el.id || x.vor === el.id));
+      });
+      const html = stellen.map((s, i) => `<button type="button" tabindex="-1" class="eb-plus${s.immer ? ' immer' : ''}" data-i="${i}" title="Baustein hier einfügen" aria-label="Baustein hier einfügen">+</button>`).join('');
+      if (plus.dataset.html !== html) { plus.innerHTML = html; plus.dataset.html = html; }
+      stellen.forEach((s, i) => setze(plus.children[i], s.linie[0] + s.linie[2] / 2 - 9, Math.max(0, Math.min(s.linie[1] - 9, ebene.clientHeight - 19))));
+    }
+    // Nummern für Alt (links) und Schritte der Einblendung (rechts)
+    function malPunkte(an) {
+      const w = ebene.clientWidth;
+      const nr = h.nummern(), text = n => n.split('').join(' ');
+      punkte.innerHTML = !an ? '' : nr.map(({el, nr: n}) => { const b = box(el.id); return b ? `<span class="nr" data-nr="${n}" data-id="${el.id}" style="left:${Math.max(1, b[0] - 14)}px;top:${Math.max(1, b[1] - 9)}px">${text(n)}</span>` : ''; }).join('') +
+        h.schritte().map(s => { const b = box(s.id), t = s.bis > s.von ? s.von + '–' + s.bis : s.von; return b ? `<span class="schritt" title="erscheint als Schritt ${t}" style="right:${Math.max(1, w - b[0] - b[2] - 8)}px;top:${Math.max(1, b[1] - 8)}px">${t}</span>` : ''; }).join('');
+      // Elemente ohne sichtbare Fläche (Kommentar, Stil): Knöpfe neben der Schrittanzeige
+      const ohne = !an ? [] : nr.filter(({el}) => !box(el.id));
+      h.unsichtbar.innerHTML = ohne.map(({el, nr: n}) => `<button class="btn" type="button" data-id="${el.id}" title="Auf der Folie nicht zu sehen"><span class="nr" data-nr="${n}" data-id="${el.id}">${text(n)}</span>${esc(nameVon(el))} (unsichtbar)</button>`).join('');
+    }
+
+    /* ---------- Maus über den Elementen ---------- */
+    // Steht die Maus auf einem Knopf der Ebene, kommen aus dem Rahmen noch verspätete Meldungen an, und beim Weg zurück in den Rahmen
+    // meldet die Seite kein pointerleave. Deshalb entscheidet die Zeit der Mausbewegung: zeit aus dem Rahmen gegen drauf.
+    let drauf = 0;                                                           // letzte Bewegung auf einem Knopf, 0 = nicht dort
+    function ueber(id, zeit) {
+      if (drauf && !(zeit > drauf || (zeit && Date.now() - drauf > 600))) return;
+      drauf = 0;
+      if (z || Date.now() - getippt < 400) return;                        // nach dem Tippen schickt der Browser selbst Mausbewegungen
+      ebene.classList.remove('tippt');
+      if (id === U) { clearTimeout(uTimer); uTimer = null; wartet = U; return; }
+      if (uTimer && wartet === id) return;
+      clearTimeout(uTimer); wartet = id;
+      uTimer = setTimeout(() => { uTimer = null; U = id; zeichne(); }, U ? (id ? 120 : 300) : 0);        // Zeit für den Weg zum Griff
+    }
+    function tippt() { getippt = Date.now(); ebene.classList.add('tippt'); }
+    [leisteU, leisteA, plus].forEach(l => {
+      ['pointerover', 'pointermove'].forEach(t => l.addEventListener(t, e => { if (!z && e.target !== plus) { drauf = performance.timeOrigin + e.timeStamp; clearTimeout(uTimer); uTimer = null; wartet = U; } }));
+      l.addEventListener('pointerleave', () => { if (!drauf) return; drauf = 0; if (!z) ueber(null); });
+    });
+    ebene.addEventListener('mousedown', e => { if (e.target !== kasten) e.preventDefault(); });          // der Cursor bleibt im Text
+    ebene.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.i) return h.plus(stellen[+b.dataset.i]);
+      const id = b.closest('.eb-knoepfe').dataset.id, t = b.dataset.tun;
+      if (t === 'form') h.bearbeite(id); else if (t === 'weg') h.loesche(id); else if (t === 'eltern') h.waehle(h.finde(id).eltern.id);
+    });
+    plus.addEventListener('mouseover', e => { const b = e.target.closest('button'); if (b && !z) zeigeLinie(stellen[+b.dataset.i]); });
+    plus.addEventListener('mouseout', () => { if (!z) zeigeLinie(null); });
+    kasten.addEventListener('focus', () => { if (!h.aktiv() && h.an()) { const e = h.lesefolge()[0]; if (e) h.waehle(e.id); } });
+    h.unsichtbar.addEventListener('click', e => { const b = e.target.closest('button'); if (b) h.bearbeite(b.dataset.id); });
+
+    /* ---------- Verschieben ---------- */
+    let z = null, fahne = null;                                              // {id, el, pid, griff, x, y, an, ziel}
+    [leisteA, leisteU].forEach(l => {
+      l.addEventListener('pointerdown', e => {
+        const g = e.target.closest('.griff'); if (!g || e.button || z) return;
+        // Der Rahmen läuft in einem eigenen Prozess und schluckt die Maus trotz Pointer Capture, wenn er sie bekommen kann:
+        // deshalb ist er ab jetzt gesperrt (Klasse greift). Kein preventDefault hier, sonst greift das Capture nicht.
+        g.setPointerCapture(e.pointerId); document.body.classList.add('greift');
+        z = {id: l.dataset.id, el: h.finde(l.dataset.id).el, pid: e.pointerId, griff: g, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, an: false, ziel: null};
+      });
+      l.addEventListener('pointermove', e => {
+        if (!z || e.pointerId !== z.pid) return;
+        z.x = e.clientX; z.y = e.clientY;
+        if (!z.an) { if (Math.hypot(z.x - z.x0, z.y - z.y0) < 5) return; beginne(); }
+        zeigeZiel();
+      });
+      l.addEventListener('pointerup', e => {
+        if (!z || e.pointerId !== z.pid) return;
+        const {id, an, ziel} = z; schluss();
+        if (!an) h.waehle(id); else if (ziel) h.versetze(id, ziel);
+      });
+      l.addEventListener('pointercancel', () => abbrechen());
+      l.addEventListener('lostpointercapture', () => abbrechen());
+    });
+    function beginne() {
+      z.an = true; formZu(); document.body.classList.add('verschiebt');
+      const b = box(z.id); rahmenU.hidden = false; malRahmen(rahmenU, b, z.el); rahmenU.classList.add('weg');
+      fahne = neu('eb-fahne'); fahne.textContent = nameVon(z.el); document.body.append(fahne);
+      requestAnimationFrame(rolleMit);
+    }
+    function zeigeZiel() {
+      setze(fahne, Math.min(z.x + 14, innerWidth - fahne.offsetWidth - 4), Math.min(z.y + 12, innerHeight - fahne.offsetHeight - 4));
+      const r = buehne.getBoundingClientRect(), drin = z.x > r.left - 40 && z.x < r.right + 40 && z.y > r.top - 40 && z.y < r.bottom + 40;
+      z.ziel = drin ? zielBei(...imRahmen(z.x, z.y), z.el.typ, z.el) : null; zeigeLinie(z.ziel);
+    }
+    function rolleMit() {                                                    // lange Folien laufen am Rand mit
+      if (!z || !z.an) return;
+      const r = buehne.getBoundingClientRect(), o = r.top + 44 - z.y, u = z.y - r.bottom + 44, d = o > 0 ? -o : u > 0 ? u : 0, vor = buehne.scrollTop;
+      if (d) { buehne.scrollTop += Math.sign(d) * Math.min(16, 2 + Math.abs(d) / 4); if (buehne.scrollTop !== vor) zeigeZiel(); }
+      requestAnimationFrame(rolleMit);
+    }
+    function schluss() {
+      const {griff, pid} = z; z = null;
+      try { griff.releasePointerCapture(pid); } catch (e) {}
+      document.body.classList.remove('verschiebt', 'greift'); rahmenU.classList.remove('weg'); if (fahne) fahne.remove(); fahne = null; zeigeLinie(null); U = null; zeichne();
+    }
+    function abbrechen() { if (!z) return false; const an = z.an; schluss(); return an; }
+
+    function rolle(wen) {
+      const b = Array.isArray(wen) ? wen : box(wen) && [box(wen)[1] - 26, box(wen)[1] + box(wen)[3] + 8]; if (!b) return;
+      const o = buehne.scrollTop, hoch = buehne.clientHeight;
+      if (b[1] - b[0] > hoch - 16 && b[0] < o + hoch - 60 && b[1] > o + 60) return;                                // höher als die Bühne und schon zu sehen
+      if (b[0] < o + 4 || b[1] - b[0] > hoch - 16) buehne.scrollTop = Math.max(0, b[0] - 8); else if (b[1] > o + hoch - 8) buehne.scrollTop = b[1] - hoch + 16;
+    }
+
+    /* ---------- Formulare ---------- */
+    let form = null, formId = null;
+    const hatFormular = el => !!el && FORMULARE.includes(el.typ);
+    const bildQuelle = q => h.bild(q) ? `<img src="${h.bild(q)}" alt="">` : /^(https?|data):/.test(q || '') ? 'Bild aus dem Netz' : 'Bild fehlt';
+    function werte(el) {
+      const d = el.daten || {};
+      return {titel: d.titel, alt: d.alt, hoehe: parseInt(d.hoehe, 10) || '', begriffe: (d.begriffe || []).join('\n'), zeit: d.zeit, ton: d.ton !== false, klasse: d.klasse === 'KLASSE_ANPASSEN' ? '' : d.klasse,
+        gruppen: (d.namen && d.namen.length) || d.gruppen || '', namen: (d.namen || []).join('\n'), text: el.text};
+    }
+    function formHtml(el) {
+      const zeile = (text, feld) => `<label><span>${text}</span>${feld}</label>`, ein = (teil, mehr) => `<input class="feld" data-teil="${teil}" ${mehr || ''}>`;
+      switch (el.typ) {
+        // Die Überschrift schreibt man auf der Folie. Fehlt sie ganz, gibt es dort nichts zum Anklicken.
+        case 'auftrag': return ((el.daten || {}).titel ? '' : zeile('Überschrift', ein('titel', 'placeholder="ohne Überschrift"'))) +
+          `<div class="zeile"><span>Sozialform</span><span class="seg" role="group" aria-label="Sozialform">${SOZIAL.map(([w, t]) => `<button type="button" data-sozial="${w}">${t}</button>`).join('')}</span></div>`;
+        case 'bild': return '<div class="bildfeld"><span class="thumb"></span><button class="btn" type="button" data-tun="bildwahl">Anderes Bild …</button></div>' +
+          zeile('Beschreibung', ein('alt')) + zeile('Höhe', ein('hoehe', `type="number" min="40" max="1080" step="20" placeholder="wie Bild"`) + `<small>Folie: ${h.hoehe()}</small>`);
+        case 'wortspeicher': return zeile('Titel', ein('titel')) + zeile('Begriffe', '<textarea class="feld" rows="5" data-teil="begriffe" placeholder="ein Begriff je Zeile"></textarea>');
+        case 'countdown': return zeile('Zeit', ein('zeit', 'placeholder="10, 7:30 oder 5,5" inputmode="text"') + '<small>Minuten</small>') + '<label><span></span><span><input type="checkbox" data-teil="ton"> Signalton</span></label>';
+        case 'gruppen': return zeile('Klasse', ein('klasse', 'placeholder="z. B. 9a"')) + zeile('Gruppen', ein('gruppen', 'type="number" min="2" max="20"') + '<button class="btn" type="button" data-tun="mischen">Neu mischen</button>') +
+          zeile('Themen', '<textarea class="feld" rows="4" data-teil="namen" placeholder="ein Thema je Zeile, sonst Gruppe 1, 2 …"></textarea>');
+        default: return `<label class="ganz"><span>Quelltext</span><textarea class="feld" rows="12" data-teil="text" spellcheck="false" wrap="off"></textarea></label>`;
+      }
+    }
+    const formEl = () => { const f = formId && h.finde(formId); return f && f.el; };
+    // Felder aus dem Satz füllen; das Feld mit dem Cursor nur, wenn der Wert nicht schon passt
+    function fuelle(ausser) {
+      const el = formEl(); if (!el) return formZu();
+      const w = werte(el);
+      $$('[data-teil]', form).forEach(f => {
+        if (f === ausser) return; f.classList.remove('falsch');
+        if (f.type === 'checkbox') f.checked = w[f.dataset.teil]; else if (f.value !== String(w[f.dataset.teil] ?? '')) f.value = w[f.dataset.teil] ?? '';
+      });
+      $$('[data-sozial]', form).forEach(b => { const an = b.dataset.sozial === ((el.daten || {}).sozialform || ''); b.classList.toggle('an', an); b.setAttribute('aria-pressed', an); });
+      const t = form.querySelector('.thumb'); if (t) t.innerHTML = bildQuelle(el.daten.quelle);
+    }
+    function formular(id) {
+      const el = (h.finde(id) || {}).el; if (!hatFormular(el)) return;
+      formZu(); formId = id;
+      form = neu('formular ' + el.typ); form.setAttribute('role', 'dialog'); form.setAttribute('aria-label', nameVon(el));
+      form.innerHTML = `<div class="fkopf"><b>${nameVon(el)}</b><button type="button" class="mini" data-tun="zu" title="Schließen (Esc)" aria-label="Schließen">${ik('zu')}</button></div><div class="fform">${formHtml(el)}</div>`;
+      document.body.append(form); fuelle(); platziere();
+      form.addEventListener('input', e => eingabe(e.target));
+      form.addEventListener('focusout', e => fertig(e.target));
+      form.addEventListener('click', e => {
+        const b = e.target.closest('button'), x = formEl(); if (!b || !x) return;
+        if (b.dataset.sozial != null) { h.aendere(() => { x.daten = Object.assign({}, x.daten, {sozialform: b.dataset.sozial}); K.geaendert(x); }); fuelle(); }
+        else if (b.dataset.tun === 'zu') schliesse();
+        else if (b.dataset.tun === 'mischen') h.aendere(() => { x.daten.seed = 1 + Math.floor(Math.random() * 9999); K.geaendert(x); });
+        else if (b.dataset.tun === 'bildwahl') h.bildwahl(x.id);
+      });
+      const f = form.querySelector('[data-teil]') || form.querySelector('[data-sozial].an') || form.querySelector('[data-sozial]'); f.focus(); if (f.select && f.tagName === 'INPUT') f.select(); else if (el.typ === 'html') f.setSelectionRange(0, 0);
+    }
+    // Neben, unter oder über das Element, immer ganz im Fenster
+    function platziere() {
+      if (!form) return;
+      const b = box(formId), e = ebene.getBoundingClientRect(), s = buehne.getBoundingClientRect(), w = form.offsetWidth, ho = form.offsetHeight, W = innerWidth, H = innerHeight;
+      let x = s.right - w - 12, y = s.bottom - ho - 12;
+      if (b) {
+        const l = e.left + b[0], o = Math.max(s.top, e.top + b[1]), r = l + b[2], u = Math.min(s.bottom, e.top + b[1] + b[3]);
+        if (r + 12 + w <= W - 8) { x = r + 12; y = o; } else if (l - 12 - w >= 8) { x = l - 12 - w; y = o; }
+        else { x = l + (b[2] - w) / 2; y = u + 10 + ho <= H - 8 ? u + 10 : o - 34 - ho >= 8 ? o - 34 - ho : H - ho - 8; if (y === H - ho - 8) x = r - w - 8; }
+      }
+      setze(form, Math.max(8, Math.min(x, W - w - 8)), Math.max(8, Math.min(y, H - ho - 8)));
+    }
+    function formZu() { if (!form) return; const f = form; fertig(document.activeElement); form = null; formId = null; f.remove(); }
+    const schliesse = () => { const id = formId; formZu(); h.waehle(id); };
+    function eingabe(t) {
+      const el = formEl(), teil = t.dataset.teil; if (!el || !teil) return;
+      const d = el.daten = el.daten || {}, zeilen = () => t.value.split('\n').map(q => q.trim()).filter(Boolean), falsch = x => { t.classList.toggle('falsch', x); return x; };
+      if (teil === 'text') el.text = t.value;
+      else if (teil === 'begriffe') d.begriffe = zeilen();
+      else if (teil === 'namen') { const q = zeilen(); if (q.length) { d.namen = q; d.gruppen = q.length; } else delete d.namen; fuelle(t); }
+      else if (teil === 'gruppen') {
+        const n = parseInt(t.value, 10); if (falsch(!(n > 0 && n <= 60))) return;
+        d.gruppen = n;
+        if (d.namen && d.namen.length !== n) { while (d.namen.length < n) d.namen.push('Gruppe ' + (d.namen.length + 1)); d.namen.length = n; }
+        fuelle(t);
+      }
+      else if (teil === 'klasse') d.klasse = t.value.trim() || 'KLASSE_ANPASSEN';
+      else if (teil === 'zeit') { const neu_ = K.zeitLesen(t.value); if (falsch(!neu_) || neu_ === d.zeit) return; d.zeit = neu_; }
+      else if (teil === 'hoehe') { const n = parseInt(t.value, 10); d.hoehe = n > 0 ? n : null; }
+      else if (teil === 'ton') d.ton = t.checked;
+      else d[teil] = t.value;
+      h.getippt(el);
+    }
+    // Feld verlassen: „5,5“ wird zu 5:30, bei ungültiger Eingabe gilt wieder der alte Wert
+    function fertig(t) { const el = formEl(); if (el && t && t.dataset && /^(zeit|gruppen)$/.test(t.dataset.teil)) { t.classList.remove('falsch'); t.value = werte(el)[t.dataset.teil]; } }
+    // Tasten im Formular; true = erledigt
+    function formTaste(e) {
+      if (!form || !form.contains(document.activeElement)) return false;
+      const a = document.activeElement;
+      if (e.key === 'Escape' || (e.key === 'Enter' && a.tagName === 'INPUT' && a.type !== 'checkbox')) { schliesse(); return true; }
+      if (e.key === 'Tab') {
+        const l = $$('input,textarea,button', form).filter(x => x.dataset.tun !== 'zu').concat($$('[data-tun=zu]', form)), i = l.indexOf(a) + (e.shiftKey ? -1 : 1);
+        const n = l[(i + l.length) % l.length]; n.focus(); if (n.tagName === 'INPUT' && n.type !== 'checkbox') n.select(); return true;
+      }
+      return false;
+    }
+    document.addEventListener('mousedown', e => { if (form && !form.contains(e.target) && !e.target.closest('#leiste,#dlg,.ebene,.menue,#unsichtbar')) formZu(); });
+    window.addEventListener('resize', () => { zeichne(); platziere(); });
+
+    return {
+      ebene, zeichne, ueber, tippt, zielBei, imRahmen, linie: zeigeLinie, rolle, abbrechen, zieht: () => !!z, formular, formZu, formOffen: () => formId, formNeu: () => { if (form) fuelle(); }, formTaste, hatFormular, box,
+      fokus: () => kasten.focus({preventScroll: true}),
+      masse(n) { M = n && Object.assign({}, n, {ende: n.ende || Infinity}); if (!M) { clearTimeout(uTimer); uTimer = null; U = null; } if (z && z.an) zeigeZiel(); else zeichne(); }
+    };
+  };
+})();
+
+</script>
 <script>/* praesentation.js */
 /* praesentation.js – Oberfläche des Präsentationen-Editors (praesentation.html)
  *
  * Datenmodell, Lesen und Schreiben der Markdown-Datei und die Vorschau kommen aus praesentation-kern.js
  * (window.Praesentation = K, dort beschrieben). Diese Datei hält den Zustand S und zeichnet daraus:
  *   S = {satz, bilder: {pfad: dataURL}, name, nr (Folie), aktiv (id des Elements)}
+ * Geschrieben wird direkt auf der Folie: praesentation-feld.js im Rahmen meldet jeden Text, F hält dazu Element und Cursor.
+ * Alles andere am Element (Rahmen, Griff, Knöpfe, „+“, Nummern, Formulare) zeichnet praesentation-ebene.js (E) darüber.
+ *   schreibe(id) öffnet das Feld, waehle(id) wählt nur aus (Tastaturfokus auf den Rahmen), bearbeite(id) nimmt, was passt.
  * Jede Änderung läuft über aendere(fn) (Aufbau der Folie) oder getippt(objekt) (Text in einem Feld).
  * Beide melden dem Kern geaendert(), merken sich ein Abbild für Rückgängig und erneuern gebündelt Vorschau und Entwurf.
  *
@@ -5639,7 +6198,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     liste: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>', nummern: '<path d="M10 6h10M10 12h10M10 18h10M4 4.500 5.500 4v5M4 14h2.500L4 18h2.500"/>',
     tabelle: '<path d="M3 5h18v14H3zM3 10h18M9 5v14M15 5v14"/>', link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>',
     kode: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>', auf: '<path d="m6 15 6-6 6 6"/>', ab: '<path d="m6 9 6 6 6-6"/>', weg: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
-    doppelt: '<path d="M8 8h12v12H8zM16 8V4H4v12h4"/>', zurueck: '<path d="m15 6-6 6 6 6"/>', weiter: '<path d="m9 6 6 6-6 6"/>'
+    doppelt: '<path d="M8 8h12v12H8zM16 8V4H4v12h4"/>', griff: '<path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/>', form: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/>',
+    eltern: '<path d="M4 4h16v16H4zM9 9h6v6H9z"/>', zu: '<path d="M6 6l12 12M18 6 6 18"/>', zurueck: '<path d="m15 6-6 6 6 6"/>', weiter: '<path d="m9 6 6 6-6 6"/>'
   };
   const ik = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IK[n]}</svg>`;
 
@@ -5652,7 +6212,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   ];
 
   const S = {satz: null, bilder: {}, name: 'slides', nr: 0, aktiv: null};
-  let F = null, veraltet = false;   // F: offenes Feld auf der Folie {id, a, e}; veraltet: der Rahmen kennt den Text noch nicht als Satz
+  let F = null, veraltet = false;   // F: offenes Feld auf der Folie {id, a, e (Auswahl), leer (war beim Öffnen leer), kopf (Überschrift des Arbeitsauftrags id)}; veraltet: der Rahmen kennt den Text noch nicht als Satz
+  let fluechtig = null;             // id eines Textfelds aus einem Klick auf freie Fläche, in dem noch nichts steht
+  let E = null;                     // Ebene über der Folie
   let ansicht = 'folien', gespeichert = true, istBeispiel = false, praes = false;
   const folie = () => S.satz.folien[S.nr];
 
@@ -5674,6 +6236,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     }
     return null;
   }
+  // Reihenfolge auf der Folie: ein Behälter vor seinem Inhalt
+  const lesefolge = () => { const aus = l => l.flatMap(el => [el, ...(el.kinder ? aus(el.kinder) : []), ...(el.spalten || []).flatMap(sp => aus(sp.elemente))]); return aus(folie().elemente); };
+  const istText = el => !!el && (el.typ === 'text' || el.typ === 'titel');
   const alleElemente = f => listen(f.elemente, null, []).flatMap(l => l.liste);
   const aktiv = () => (S.aktiv && finde(S.aktiv)) || null;
   const darfIn = (typ, eltern) => {
@@ -5687,8 +6252,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const kopie = x => structuredClone(x);
   let verlauf = [], zeiger = -1, merkTimer = null;
   function abbild() {
-    const f = document.activeElement, feld = f && f.dataset && f.dataset.feld;
-    return {satz: kopie(S.satz), bilder: S.bilder, name: S.name, nr: S.nr, aktiv: S.aktiv, feld, pos: feld && f.selectionStart != null ? f.selectionStart : null};
+    return {satz: kopie(S.satz), bilder: S.bilder, name: S.name, nr: S.nr, aktiv: S.aktiv, feld: F && {id: F.id, kopf: F.kopf, a: F.a, e: F.e}};
   }
   function merke() {
     clearTimeout(merkTimer); merkTimer = null;
@@ -5704,34 +6268,46 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (ansicht === 'md') mdUebernehmen();
     merkeOffenes();
     if (!verlauf[zeiger + d]) return;
-    F = null;
-    // Zur Folie, auf der geändert wurde; kamen Folien dazu, weg oder an andere Stelle, zählt der Platz in diesem Abbild
-    const jetzt = verlauf[zeiger], z = verlauf[zeiger += d], ids = a => a.satz.folien.map(f => f.id).join();
-    const ort = d < 0 && ids(jetzt) === ids(z) ? jetzt : z;
+    const vorher = F && {id: F.id, kopf: F.kopf, text: feldText()}, wahl = !vorher && document.activeElement === E.ebene.querySelector('.kasten');
+    F = null; fluechtig = null;
+    // Zurück geht es zu der Folie, auf der geändert wurde: die wieder aufgetauchte, sonst die zuletzt gezeigte
+    const jetzt = verlauf[zeiger], z = verlauf[zeiger += d], da = new Set(jetzt.satz.folien.map(f => f.id));
+    const neu = z.satz.folien.findIndex(f => !da.has(f.id)), alt = z.satz.folien.findIndex(f => f.id === (jetzt.satz.folien[jetzt.nr] || {}).id);
+    const nr = d > 0 ? z.nr : neu >= 0 ? neu : alt >= 0 ? alt : z.nr;
     Object.assign(S, {satz: kopie(z.satz), bilder: z.bilder, name: z.name, aktiv: z.aktiv});
-    S.nr = Math.min(ort.nr, S.satz.folien.length - 1);
+    S.nr = Math.min(nr, S.satz.folien.length - 1);
     if (!finde(S.aktiv)) S.aktiv = null;
     gespeichert = false;
     alles();
     if (ansicht === 'md') mdFuellen();
-    else if (z.feld && z.nr === S.nr) { const f = $(`[data-feld="${z.feld}"]`); if (f) { window.focus(); f.focus(); if (z.pos != null && f.setSelectionRange) try { f.setSelectionRange(z.pos, z.pos); } catch (e) {} } }
+    else if (E.formOffen()) E.formNeu();
+    else {                                                      // weiterschreiben, wo der Text sich geändert hat
+      const id = vorher && finde(vorher.id) ? vorher.id : z.feld && finde(z.feld.id) ? z.feld.id : null, el = id && finde(id).el, kopf = !!(vorher && vorher.id === id ? vorher : z.feld || {}).kopf;
+      if (kopf ? !el || el.typ !== 'auftrag' : !istText(el)) { if (S.aktiv && (vorher || wahl)) waehle(S.aktiv); return; }
+      const t = (kopf ? el.daten.titel : el.text) || '', v = vorher && vorher.id === id ? vorher.text : t; let i = 0;
+      while (i < t.length && i < v.length && t[t.length - 1 - i] === v[v.length - 1 - i]) i++;
+      const p = v === t ? (z.feld && z.feld.id === id && z.feld.a != null ? z.feld.a : t.length) : t.length - i;
+      schreibe(id, {a: p, e: p, kopf});
+    }
   }
   function knoepfe() { $('#rueck').disabled = zeiger < 1 && !merkTimer; $('#vor').disabled = zeiger >= verlauf.length - 1; }
 
   /* ---------- Änderungen ---------- */
   function folgen() { gespeichert = false; istBeispiel = false; $('#beispiel').hidden = true; if (F) veraltet = true; else vorschauBald(); entwurfBald(); }
-  // fn ändert den Satz und gibt die id des Elements zurück, das danach den Cursor bekommt (oder nichts)
+  // fn ändert den Satz und gibt die id des Elements zurück, das danach dran ist: Es wird bearbeitet, mit fokus 'waehle' nur
+  // ausgewählt. fokus false: Cursor bleibt, wo er ist. Das offene Feld bleibt offen, wenn es um sein Element geht.
   function aendere(fn, fokus) {
     if (ansicht === 'md') mdUebernehmen();
     merkeOffenes();
-    const id = fn();
-    if (F && (!finde(F.id) || (id && fokus !== false))) F = null;
+    const id = fn(), bleibt = F && finde(F.id) && (!id || fokus === false || (fokus === 'waehle' && F.id === id));
+    if (F && !bleibt) { leerRaus(); F = null; }
     if (id) S.aktiv = id;
     S.nr = Math.max(0, Math.min(S.nr, S.satz.folien.length - 1));
+    if (!finde(S.aktiv)) S.aktiv = null;
     zeichne();
-    folgen(); if (F) vorschau();
+    folgen(); if (F) vorschau(); else vorschauBald(20);
     if (ansicht === 'md') mdFuellen();
-    else if (id && fokus !== false) fokussiere(id);
+    else if (id && fokus !== false && !bleibt) (fokus === 'waehle' ? waehle : bearbeite)(id);
     merke();
   }
   function getippt(objekt) {
@@ -5765,12 +6341,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     const an = ol.children[S.nr]; if (an) an.scrollIntoView({block: 'nearest'});
   }
   let listeTimer = null;
-  const listeBald = () => { clearTimeout(listeTimer); listeTimer = setTimeout(() => { const li = $('#folienliste').children[S.nr]; if (li) li.innerHTML = eintrag(folie(), S.nr); zeichneReihenfolge(); zeichneLeiste(); }, 300); };
+  const listeBald = () => { clearTimeout(listeTimer); listeTimer = setTimeout(() => { const li = $('#folienliste').children[S.nr]; if (li) li.innerHTML = eintrag(folie(), S.nr); zeichneReihenfolge(); zeichneLeiste(); E.zeichne(); }, 300); };
 
   function geheZu(i, opt) {
     i = Math.max(0, Math.min(i, S.satz.folien.length - 1));
     if (i === S.nr && !(opt && opt.immer)) return;
-    F = null; S.nr = i; S.aktiv = null;
+    leerRaus(); F = null; S.nr = i; S.aktiv = null; E.formZu(); E.masse(null);
     zeichne();
     if (veraltet) vorschau();
     if (!(opt && opt.still)) zeige();
@@ -5784,7 +6360,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       S.nr++;
       return f.elemente[0].id;
     });
-    $('#mitte').scrollTop = 0;
   }
   function folieDoppelt(i) {
     aendere(() => {
@@ -5806,114 +6381,60 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   }
   const leereFolie = () => K.neueFolie([K.neuesElement('titel', {text: '# '}), K.neuesElement('text')]);
 
-  /* ---------- Mitte: Elemente der Folie ---------- */
-  const SOZIAL = [['', 'ohne'], ['einzel', 'Einzel 👤'], ['partner', 'Partner 👥'], ['gruppe', 'Gruppe 👥👥']];
-  const segment = (tun, werte, wert) => `<span class="seg" data-seg="${tun}">${werte.map(([w, t]) => `<button type="button" data-wert="${w}" class="${w === wert ? 'an' : ''}" aria-pressed="${w === wert}">${t}</button>`).join('')}</span>`;
-
-  function marken(el) {
-    const o = el.opts || {}, m = [];
-    if (o.ausrichtung) m.push({links: 'links', mitte: 'mittig', rechts: 'rechts'}[o.ausrichtung]);
-    if (o.groesse && o.groesse !== 1) m.push(Math.round(o.groesse * 100) + ' %');
-    if (o.einblenden) m.push(o.einblenden.art === 'punkte' ? 'Punkt für Punkt' : 'erscheint');
-    return m.map(t => `<span class="marke">${t}</span>`).join('');
+  /* ---------- Elemente der Folie ---------- */
+  function zeichneNotizen() {
+    const t = $('#notizen'), n = folie().notizen || '', auf = $('#notizBtn').getAttribute('aria-expanded') === 'true';
+    if (t.value !== n) t.value = n;
+    t.hidden = !auf; $('#notiz').classList.toggle('da', !!n.trim()); if (auf) wachse(t);
+    $('#notizStand').textContent = auf ? '' : n.trim() ? n.trim().replace(/\s+/g, ' ') : 'keine';
   }
-  function innenHtml(el) {
-    const d = el.daten || {}, feld = t => `data-feld="${el.id}:${t}" data-id="${el.id}" data-teil="${t}"`;
-    switch (el.typ) {
-      case 'spalten':
-        return `<div class="spaltenreihe" style="grid-template-columns:repeat(${el.spalten.length},minmax(0,1fr))">${el.spalten.map((sp, i) =>
-          `<div class="spalte" data-spalte="${i}">${sp.elemente.map(karteHtml).join('')}<button class="plus" type="button" data-tun="plus">+ Baustein</button></div>`).join('')}</div>`;
-      case 'auftrag':
-        return `<div class="innen"><input class="feld auftragstitel" ${feld('titel')} value="${esc(d.titel)}" placeholder="ohne Überschrift" aria-label="Überschrift">${el.kinder.map(karteHtml).join('')}<button class="plus" type="button" data-tun="plus">+ Baustein</button></div>`;
-      case 'bild': {
-        const q = S.bilder[bildPfad(d.quelle)];
-        return `<div class="bildfeld"><button type="button" class="thumb" data-tun="bildwahl" title="Anderes Bild wählen">${q ? `<img src="${q}" alt="">` : /^(https?|data):/.test(d.quelle || '') ? 'Bild aus dem Netz' : 'Bild fehlt'}</button>
-          <div class="form"><span>Beschreibung</span><input class="feld" ${feld('alt')} value="${esc(d.alt)}"><span>Höhe</span><span class="zeile"><input class="feld kurz" type="number" min="40" max="1080" step="20" ${feld('hoehe')} value="${esc(parseInt(d.hoehe, 10) || '')}" placeholder="wie Bild"><small>Folie: ${esc((S.satz.kopf || {}).hoehe || 1080)}</small></span></div></div>`;
-      }
-      case 'wortspeicher':
-        return `<div class="form"><span>Titel</span><input class="feld" ${feld('titel')} value="${esc(d.titel)}"><span>Begriffe</span><textarea class="feld" rows="2" ${feld('begriffe')} placeholder="ein Begriff je Zeile">${esc((d.begriffe || []).join('\n'))}</textarea></div>`;
-      case 'countdown':
-        return `<div class="form"><span>Zeit</span><span class="zeile"><input class="feld kurz" ${feld('zeit')} value="${esc(d.zeit)}" placeholder="5, 5,5 oder 7:30"><small>Minuten</small><label><input type="checkbox" data-id="${el.id}" data-teil="ton" ${d.ton !== false ? 'checked' : ''}> Signalton</label></span></div>`;
-      case 'gruppen':
-        return `<div class="form"><span>Klasse</span><span class="zeile"><input class="feld kurz" ${feld('klasse')} value="${esc(d.klasse === 'KLASSE_ANPASSEN' ? '' : d.klasse)}" placeholder="z. B. 9a"><span>Gruppen</span><input class="feld kurz" type="number" min="2" max="20" ${feld('gruppen')} value="${esc((d.namen && d.namen.length) || d.gruppen || '')}"><button class="btn" type="button" data-tun="mischen" title="Andere Einteilung (Startzahl ${esc(d.seed)})">Neu mischen</button></span>
-          <span>Themen</span><textarea class="feld" rows="1" ${feld('namen')} placeholder="ein Thema je Zeile, sonst Gruppe 1, 2 …">${esc((d.namen || []).join('\n'))}</textarea></div>`;
-      default:
-        return `<textarea rows="1" ${feld('text')} spellcheck="${el.typ !== 'html'}" placeholder="${el.typ === 'titel' ? 'Überschrift' : 'Text'}">${esc(el.text)}</textarea>`;
-    }
+  const wachse = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; };
+  function notizenAuf(auf, fokus) { $('#notizBtn').setAttribute('aria-expanded', auf); zeichneNotizen(); if (auf && fokus) { window.focus(); $('#notizen').focus(); $('#notizen').scrollIntoView({block: 'nearest'}); } }
+  // Element auswählen, ohne darin zu schreiben: Rahmen mit Tastaturfokus
+  function waehle(id) {
+    if (ansicht === 'md') return;
+    verlasse(); E.formZu();
+    if (!finde(id)) id = null;
+    S.aktiv = id;
+    if (spielt) zeige();
+    E.zeichne(); zeichneLeiste(); zeichneReihenfolge();
+    if (id) { E.rolle(id); window.focus(); E.fokus(); }
   }
-  function karteHtml(el) {
-        return `<div class="karte ${el.typ}${el.id === S.aktiv ? ' aktiv' : ''}" data-id="${el.id}" tabindex="-1">${el.typ === 'spalten' ? '' : '<span class="nr"></span>'}
-      <div class="kopf" draggable="true"><span class="was">${el.typ === 'spalten' ? el.spalten.length + ' Spalten' : NAMEN[el.typ] || el.typ}</span>${el.typ === 'auftrag' ? segment('sozial', SOZIAL, (el.daten || {}).sozialform || '') : ''}<span class="marken">${marken(el)}</span>
-      <span class="tun"><button class="mini" type="button" tabindex="-1" data-tun="auf" title="Nach oben (Alt+↑)">${ik('auf')}</button><button class="mini" type="button" tabindex="-1" data-tun="ab" title="Nach unten (Alt+↓)">${ik('ab')}</button><button class="mini" type="button" tabindex="-1" data-tun="weg" title="Löschen (Alt+Entf)">${ik('weg')}</button></span></div>${innenHtml(el)}</div>`;
+  // Text → Cursor ins Feld, Element mit Angaben → Formular, Spalten → erstes Element darin
+  function bearbeite(id) {
+    const f = finde(id); if (!f) return;
+    if (istText(f.el)) return schreibe(id);
+    const innen = f.el.spalten && f.el.spalten.flatMap(s => s.elemente)[0]; if (innen) return bearbeite(innen.id);
+    waehle(id); if (E.hatFormular(f.el)) E.formular(id);
   }
-  const wachse = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
-  function zeichneFolie() {
-    $('#elemente').innerHTML = folie().elemente.map(karteHtml).join('');
-    const n = $('#notizen'); n.value = folie().notizen || '';
-    $$('#mitte textarea:not(#mdText)').forEach(wachse);
-    nummern();
-  }
-  function markiere() {
-    $$('#elemente .karte').forEach(k => k.classList.toggle('aktiv', k.dataset.id === String(S.aktiv)));
-    zeichneLeiste(); zeichneReihenfolge();
-    if (!vTimer) zeige();
-  }
-  function fokussiere(id, stelle) {
-    const k = $(`.karte[data-id="${id}"]`);
-    if (!k) return;
-    const f = k.querySelector('[data-feld]') || k;
-    f.focus(); k.scrollIntoView({block: 'nearest'});
-    if (f.tagName === 'TEXTAREA') { const p = stelle == null ? f.value.length : stelle; f.setSelectionRange(p, p); }
-    else if (f.select) f.select();
-  }
-  function zeichne() { zeichneListe(); zeichneFolie(); zeichneLeiste(); zeichneReihenfolge(); }
+  function zeichne() { zeichneListe(); zeichneNotizen(); E.zeichne(); zeichneLeiste(); zeichneReihenfolge(); }
   function alles() { $('#docName').value = S.name; zeichne(); zeichneFehlend(); knoepfe(); vorschauBald(0); entwurfBald(); }
 
-  // Eingaben in den Feldern
-  function eingabe(t) {
-    if (t.id === 'notizen') { folie().notizen = t.value; wachse(t); getippt(folie()); return; }
-    const f = t.dataset.id && finde(t.dataset.id);
-    if (!f) return;
-    const el = f.el, teil = t.dataset.teil, d = el.daten = el.daten || {}, zeilen = () => t.value.split('\n').map(z => z.trim()).filter(Boolean);
-    if (teil === 'text') {
-      const ein = el.opts && el.opts.einblenden, fest = ein && ein.art === 'punkte' && ein.index != null, zahl = () => K.einblendungen(folie()).filter(x => x.elementId === el.id).length;
-      const vorher = fest ? zahl() : 0;
-      el.text = t.value;
-      if (fest) {                                               // mehr oder weniger Punkte: spätere Schritte rücken mit
-        const d = zahl() - vorher;
-        if (d) alleElemente(folie()).forEach(x => { const e = x !== el && x.opts && x.opts.einblenden; if (e && e.index > ein.index) e.index += d; });
-      }
-      if (el.typ !== 'html') setzeTyp(el);
-    } else if (teil === 'begriffe') d.begriffe = zeilen();
-    else if (teil === 'namen') { const z = zeilen(); if (z.length) { d.namen = z; d.gruppen = z.length; const g = $(`[data-feld="${el.id}:gruppen"]`); if (g) g.value = z.length; } else delete d.namen; }
-    else if (teil === 'gruppen') {
-      const n = parseInt(t.value, 10); t.classList.toggle('falsch', !(n > 0)); if (!(n > 0)) return;
-      d.gruppen = n;
-      if (d.namen && d.namen.length !== n) { while (d.namen.length < n) d.namen.push('Gruppe ' + (d.namen.length + 1)); d.namen.length = n; const x = $(`[data-feld="${el.id}:namen"]`); if (x) { x.value = d.namen.join('\n'); wachse(x); } }
+  // Neuer Text aus dem Feld auf der Folie oder aus der Formatleiste
+  function textNeu(el, wert) {
+    if (el.text === wert) return;
+    const ein = el.opts && el.opts.einblenden, fest = ein && ein.art === 'punkte' && ein.index != null, zahl = () => K.einblendungen(folie()).filter(x => x.elementId === el.id).length;
+    const vorher = fest ? zahl() : 0;
+    el.text = wert;
+    if (fest) {                                               // mehr oder weniger Punkte: spätere Schritte rücken mit
+      const d = zahl() - vorher;
+      if (d) alleElemente(folie()).forEach(x => { const e = x !== el && x.opts && x.opts.einblenden; if (e && e.index > ein.index) e.index += d; });
     }
-    else if (teil === 'klasse') d.klasse = t.value.trim() || 'KLASSE_ANPASSEN';
-    else if (teil === 'zeit') { t.classList.toggle('falsch', !K.zeitLesen(t.value)); return; }        // gilt beim Verlassen, siehe zeitFertig
-    else if (teil === 'hoehe') { const n = parseInt(t.value, 10); d.hoehe = n > 0 ? n : null; }
-    else if (teil === 'ton') d.ton = t.checked;
-    else d[teil] = t.value;
-    if (t.tagName === 'TEXTAREA') wachse(t);
+    // Nur Überschriften im Text → Typ titel, sonst text
+    const z = wert.split('\n').filter(x => x.trim());
+    el.typ = z.length && z.length <= 2 && z.every(x => /^#{1,6}(\s|$)/.test(x)) ? 'titel' : z.length || el.typ === 'text' ? 'text' : el.typ;
+    if (!leerText(el)) { fluechtig = null; F.leer = false; }
     getippt(el);
   }
-  // Countdown: „5,5“ wird zu 5:30, bei ungültiger Eingabe bleibt die alte Zeit
-  function zeitFertig(t) {
-    t = t || document.activeElement; const x = t && t.dataset && t.dataset.teil === 'zeit' && finde(t.dataset.id); if (!x) return;
-    const neu = K.zeitLesen(t.value); t.classList.remove('falsch');
-    if (neu && neu !== x.el.daten.zeit) { x.el.daten.zeit = neu; getippt(x.el); }
-    t.value = x.el.daten.zeit;
-  }
-  // Nur Überschriften im Text → Typ titel, sonst text
-  function setzeTyp(el) {
-    const z = el.text.split('\n').filter(x => x.trim());
-    const typ = z.length && z.length <= 2 && z.every(x => /^#{1,6}(\s|$)/.test(x)) ? 'titel' : z.length || el.typ === 'text' ? 'text' : el.typ;
-    if (typ === el.typ) return;
-    el.typ = typ;
-    const k = $(`.karte[data-id="${el.id}"]`);
-    if (k) { k.classList.toggle('titel', typ === 'titel'); k.classList.toggle('text', typ === 'text'); k.querySelector('.was').textContent = NAMEN[typ]; }
+  // Ein leer verlassenes Textfeld verschwindet wieder. Die leeren Felder einer neuen Folie, Spalte oder eines neuen Auftrags bleiben.
+  function leerRaus() {
+    const a = F && finde(F.id), neu = a && fluechtig === F.id;
+    if (!a || F.kopf || !leerText(a.el) || (!neu && F.leer) || (a.eltern && a.liste.length === 1)) return;
+    a.liste.splice(a.i, 1); fluechtig = null; veraltet = true;
+    if (S.aktiv === F.id) S.aktiv = null;
+    if (neu) return;                                          // war nie im Verlauf
+    if (a.eltern) K.geaendert(a.eltern); K.geaendert(folie());
+    if (merkTimer) merke(); else verlauf[zeiger] = Object.assign(abbild(), {feld: null});
   }
 
   /* ---------- Elemente einfügen, verschieben, löschen ---------- */
@@ -5931,11 +6452,11 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     K.geaendert(el); if (ort.eltern) K.geaendert(ort.eltern); K.geaendert(folie());
     return el.id;
   }
-  const erstesFeld = (el, titel) => el.typ === 'auftrag' && el.kinder.length && !titel ? (el.kinder.find(leerText) || el.kinder[el.kinder.length - 1]).id
+  const erstesFeld = el => el.typ === 'auftrag' && el.kinder.length ? (el.kinder.find(leerText) || el.kinder[el.kinder.length - 1]).id
     : el.typ === 'spalten' ? (el.spalten[0].elemente[0] || el).id : el.id;
   let bildZiel = null;
   function neuerBaustein(b, ort) {
-    if (b.typ === 'notizen') { if (ansicht === 'md') ansichtWechsel('folien'); $('#notizen').focus(); return; }
+    if (b.typ === 'notizen') { if (ansicht === 'md') ansichtWechsel('folien'); notizenAuf(true, true); return; }
     if (b.typ === 'bild') { bildZiel = {ort}; $('#bildWahl').value = ''; $('#bildWahl').click(); return; }
     aendere(() => {
       const el = K.neuesElement(b.typ, vorgaben(b));
@@ -5953,8 +6474,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     }
     return {};
   }
-  const wuerfel = () => 1 + Math.floor(Math.random() * 9999);
-
   // Baustein-Auswahl: tippen filtert, Pfeile wählen, Eingabe fügt ein
   function auswahl(ort) {
     const ziel = ort || null;
@@ -5964,7 +6483,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     const ul = d.querySelector('ul'), suche = d.querySelector('#suche');
     const mal = () => {
       const q = suche.value.trim().toLowerCase();
-      treffer = BAUSTEINE.filter(b => b.name.toLowerCase().split(' ').some(w => w.startsWith(q)) || b.name.toLowerCase().includes(q));
+      treffer = BAUSTEINE.filter(b => !ziel || darfIn(b.typ, ziel.eltern)).filter(b => b.name.toLowerCase().split(' ').some(w => w.startsWith(q)) || b.name.toLowerCase().includes(q));
       an = Math.max(0, Math.min(an, treffer.length - 1));
       ul.innerHTML = treffer.map((b, i) => `<li role="option" data-i="${i}" class="${i === an ? 'an' : ''}" aria-selected="${i === an}"><span>${b.name}</span><small>${b.hilfe || ''}</small></li>`).join('') || '<li><small>nichts gefunden</small></li>';
       const li = ul.children[an]; if (li) li.scrollIntoView({block: 'nearest'});
@@ -5979,7 +6498,11 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     ul.onclick = e => { const li = e.target.closest('[data-i]'); if (li) nimm(+li.dataset.i); };
     mal(); d.onclose = fokusZurueck; d.showModal(); suche.focus();
   }
-  function fokusZurueck() { if (ansicht === 'md') cm.focus(); else if (S.aktiv && !(document.activeElement && document.activeElement.dataset.feld)) fokussiere(S.aktiv); }
+  function fokusZurueck() {
+    if (ansicht === 'md') return cm.focus();
+    if (E.formOffen() || (document.activeElement && document.activeElement.closest('input,textarea'))) return;
+    if (F) { rahmen.focus(); sende({art: 'fokus'}); } else if (S.aktiv) { window.focus(); E.fokus(); }
+  }
 
   function verschiebe(id, d, hinein) {
     const a = finde(id); if (!a) return;
@@ -6004,7 +6527,30 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       ziel.liste.splice(i, 0, a.el);
       [a.eltern, ziel.eltern, a.el, folie()].forEach(x => x && K.geaendert(x));
       return a.el.id;
-    });
+    }, 'waehle');
+  }
+  // Mit der Maus verschoben: ziel aus E.zielBei. Eine Spalte, die dabei leer wird, verschwindet; bleibt nur eine übrig, sind es keine Spalten mehr.
+  function legeHin(id, ziel) {
+    const a = finde(id); if (!a) return;
+    if (ziel.seite == null && ziel.liste === a.liste && (ziel.i === a.i || ziel.i === a.i + 1)) return waehle(id);
+    aendere(() => {
+      const quelle = a.eltern && a.eltern.spalten ? a.eltern : null;
+      a.liste.splice(a.i, 1);
+      if (ziel.seite != null) {
+        const t = finde(ziel.seite);
+        if (t.el.spalten) { t.el.spalten.splice(ziel.s, 0, {elemente: [a.el]}); t.el.spalten.forEach(s => { delete s.breite; }); K.geaendert(t.el); }
+        else {
+          const teile = [{elemente: [t.el]}]; teile.splice(ziel.s, 0, {elemente: [a.el]});
+          t.liste.splice(t.i, 1, K.neuesElement('spalten', {spalten: teile}));
+        }
+      } else ziel.liste.splice(ziel.i - (ziel.liste === a.liste && a.i < ziel.i ? 1 : 0), 0, a.el);
+      if (quelle && !a.liste.length) {
+        quelle.spalten = quelle.spalten.filter(s => s.elemente !== a.liste); quelle.spalten.forEach(s => { delete s.breite; });
+        const q = finde(quelle.id); if (quelle.spalten.length < 2) q.liste.splice(q.i, 1, ...quelle.spalten.flatMap(s => s.elemente));
+      }
+      [a.eltern, ziel.eltern, a.el, folie()].forEach(x => x && K.geaendert(x));
+      return id;
+    }, 'waehle');
   }
   function loesche(id) {
     const a = finde(id); if (!a) return;
@@ -6015,7 +6561,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       const n = a.liste[a.i] || a.liste[a.i - 1] || a.eltern;
       S.aktiv = n ? n.id : null;
       return n && n.id;
-    });
+    }, 'waehle');
+  }
+  // Rücktaste im leeren Feld: Element weg, Cursor ans Ende des Textes davor
+  function loescheZurueck(id) {
+    const a = finde(id); if (!a) return;
+    const l = lesefolge(), vor = l.slice(0, l.indexOf(a.el)).filter(istText).pop();
+    if (fluechtig === id) return vor ? schreibe(vor.id) : verlasse();
+    if (!vor) return loesche(id);
+    aendere(() => { a.liste.splice(a.i, 1); if (a.eltern) K.geaendert(a.eltern); K.geaendert(folie()); return vor.id; });
   }
 
   /* ---------- Spalten der Folie ---------- */
@@ -6045,7 +6599,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       }
       K.geaendert(f);
       return finde(vorher) ? vorher : f.elemente[0] && f.elemente[0].id;
-    });
+    }, 'waehle');
   }
 
   /* ---------- Formatleiste ---------- */
@@ -6060,10 +6614,11 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       <span class="name">Spalten</span><span class="seg" data-taste="S" id="spaltenWahl">${b('s1', '1', 'Eine Spalte')}${b('s2', '2', 'Zwei Spalten')}${b('s3', '3', 'Drei Spalten')}</span>
       <span class="name">Einblenden</span><span data-taste="E" style="position:relative"><select class="feld" id="einblenden" aria-label="Einblenden"><option value="">sofort</option><option value="ganz">als Ganzes</option><option value="punkte">Punkt für Punkt</option></select></span>`;
   }
-  const textFeld = () => { const a = document.activeElement; return a && a.tagName === 'TEXTAREA' && a.dataset.teil === 'text' ? a : (S.aktiv && $(`[data-feld="${S.aktiv}:text"]`)) || null; };
+  // Das offene Feld, bedienbar wie ein Textfeld
+  const textFeld = () => { const f = F && finde(F.id); if (!f || F.kopf) return null; const v = f.el.text || '', p = n => Math.min(n == null ? v.length : n, v.length); return {el: f.el, value: v, selectionStart: p(F.a), selectionEnd: p(F.e)}; };
   function zeichneLeiste() {
     const md = ansicht === 'md', a = md ? null : aktiv(), el = a && a.el, o = (el && el.opts) || {}, l = $('#leiste');
-    const text = el && (el.typ === 'text' || el.typ === 'titel' || el.typ === 'html'), zeile = text ? aktZeile() : '';
+    const text = istText(el), zeile = text ? aktZeile() : '';
     l.hidden = md;
     const h = (zeile.match(/^(#{1,3})(\s|$)/) || [])[1];
     $$('[data-tun]', l).forEach(k => {
@@ -6089,8 +6644,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   function setze(t, wert, a, e) {
     if (e == null) e = a;
-    t.value = wert; if (!F) t.focus(); t.setSelectionRange(a, e); eingabe(t); zeichneLeiste();
-    if (F) { F.a = a; F.e = e; sende({art: 'feldtext', wert, a, e}); rahmen.focus(); }
+    F.a = a; F.e = e; textNeu(t.el, wert);
+    if (feldNeu) sendeFeld(); else sende({art: 'feldtext', wert, a, e});       // ein gerade erst geöffnetes Feld bekommt den Text gleich mit
+    rahmen.focus(); zeichneLeiste();
   }
   function zeilen(t, art) {
     const v = t.value, a = v.lastIndexOf('\n', t.selectionStart - 1) + 1, ende = v.indexOf('\n', Math.max(t.selectionEnd - (t.selectionEnd > t.selectionStart ? 1 : 0), a)), e = ende < 0 ? v.length : ende;
@@ -6124,12 +6680,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     const v = t.value, p = t.selectionEnd, vor = v.slice(0, p).replace(/\s*$/, ''), nach = v.slice(p).replace(/^\s*/, ''), kopf = vor ? vor + '\n\n' : '';
     setze(t, kopf + block + (nach ? '\n\n' + nach : ''), kopf.length + a, kopf.length + e);
   }
+  let feldNeu = false;
   function formatiere(tun) {
     if (/^s\d$/.test(tun)) return setzeSpalten(+tun[1]);
     if (/^a-/.test(tun)) return ausrichten(tun.slice(2));
     if (tun === 'kleiner' || tun === 'groesser') return groesse(tun === 'groesser' ? 1 : -1);
+    if (!F && istText((aktiv() || {}).el)) { schreibe(S.aktiv); feldNeu = true; setTimeout(() => { feldNeu = false; }); }
     const t = textFeld(); if (!t) return;
-    if (!F && document.activeElement !== t) t.focus();
     if (/^(h\d|p|liste|nummern)$/.test(tun)) return zeilen(t, tun);
     if (tun === 'fett') return umklammern(t, '**');
     if (tun === 'kursiv') return umklammern(t, '*');
@@ -6145,10 +6702,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   function opts(fn, taugt) {
     const a = aktiv(); if (!a || !(taugt || gestaltbar)(a.el)) return;
-    if (F) return aendere(() => { a.el.opts = a.el.opts || {}; fn(a.el.opts, a.el); K.geaendert(a.el); }, false);
-    const fokus = document.activeElement, feld = fokus && fokus.dataset.feld, p = feld && fokus.selectionStart;
     aendere(() => { a.el.opts = a.el.opts || {}; fn(a.el.opts, a.el); K.geaendert(a.el); }, false);
-    const f = feld && $(`[data-feld="${feld}"]`); if (f) { f.focus(); try { f.setSelectionRange(p, p); } catch (e) {} } else { const k = $(`.karte[data-id="${S.aktiv}"]`); if (k) k.focus(); }
   }
   const ausrichten = w => opts(o => { o.ausrichtung = o.ausrichtung === w ? '' : w; });
   const groesse = d => opts(o => { const g = Math.round(((o.groesse || 1) + d * 0.1) * 10) / 10; o.groesse = Math.max(0.4, Math.min(3, g)); if (o.groesse === 1) delete o.groesse; });
@@ -6198,58 +6752,135 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     try { return fn(leer.map(e => e.id)); } finally { leer.forEach((e, i) => { e.text = alt[i]; }); }
   }
   // Schreiben auf der Folie: Der Rahmen öffnet das Feld an der Stelle des Elements und meldet jeden Text zurück
-  const istText = el => !!el && (el.typ === 'text' || el.typ === 'titel');
-  function sendeFeld(mehr) { const el = finde(F.id).el; sende(Object.assign({art: 'schreibe', id: el.id, text: el.text || '', opts: el.opts, a: F.a, e: F.e, platz: el.typ === 'titel' ? 'Titel' : 'Text'}, mehr)); }
-  function schreibe(id, mehr) {
-    F = null; if (veraltet || vTimer) vorschau();
-    S.aktiv = id; F = {id, a: null, e: null};
-    $$('#elemente .karte').forEach(k => k.classList.toggle('aktiv', k.dataset.id === id)); zeichneLeiste();
-    sende({art: 'markiere', elementId: ''}); rahmen.focus(); sendeFeld(mehr);
+  const feldText = () => { const el = finde(F.id).el; return (F.kopf ? el.daten.titel : el.text) || ''; };
+  const SOZIALZEICHEN = {einzel: '👤', partner: '👥', gruppe: '👥 👥'};
+  function sendeFeld(mehr) {
+    const el = finde(F.id).el;
+    if (F.kopf) return sende(Object.assign({art: 'schreibe', id: el.id, kopf: true, einzeilig: true, text: feldText(), nach: SOZIALZEICHEN[el.daten.sozialform] || '', a: F.a, e: F.e, platz: 'Überschrift'}, mehr));
+    sende(Object.assign({art: 'schreibe', id: el.id, text: el.text || '', opts: el.opts, a: F.a, e: F.e, platz: el.typ === 'titel' ? 'Titel' : 'Text'}, mehr));
   }
-  function verlasse() { if (!F) return; F = null; if (veraltet) vorschau(); else sende({art: 'zu'}); }
-  function vomFeld(n) {
-    if (n.art === 'masse' && n.folie === S.nr) rahmen.style.height = Math.max($('#buehne').clientHeight, n.hoehe + 24) + 'px';
-    if (n.art === 'text' && F && F.id === n.id) {
-      const t = $(`[data-feld="${n.id}:text"]`); F.a = n.a; F.e = n.e;
-      if (t) { t.value = n.wert; eingabe(t); }
+  function schreibe(id, mehr) {
+    if (ansicht === 'md') return;
+    const kopf = !!(mehr && mehr.kopf), leer = F && F.id === id ? F.leer : leerText(finde(id).el);
+    if (F && F.id !== id) leerRaus();
+    E.formZu(); if (spielt) zeige();
+    F = null; if (veraltet || vTimer) vorschau(true);
+    S.aktiv = id; F = {id, a: mehr && mehr.a != null ? mehr.a : null, e: mehr && mehr.e != null ? mehr.e : null, leer, kopf};
+    E.zeichne(); E.rolle(id); zeichneLeiste(); zeichneReihenfolge();
+    if (rahmen) rahmen.focus();
+    sendeFeld(mehr);
+  }
+  function verlasse() { if (!F) return; leerRaus(); F = null; if (veraltet) vorschau(); else sende({art: 'zu'}); E.zeichne(); zeichneLeiste(); }
+  // Klick auf die freie Fläche: neues Textfeld an dieser Stelle. In den Verlauf kommt es erst mit dem ersten Zeichen.
+  function freierKlick(n) {
+    if (E.formOffen()) return E.formZu();
+    if (F) { verlasse(); S.aktiv = null; E.zeichne(); return zeichneLeiste(); }
+    const ort = stelleAus(n) || {liste: folie().elemente, i: folie().elemente.length, eltern: null};
+    const nachbar = [ort.liste[ort.i - 1], ort.liste[ort.i]].find(e => e && leerText(e)); if (nachbar) return schreibe(nachbar.id);
+    const neu = K.neuesElement('text'); ort.liste.splice(ort.i, 0, neu); fluechtig = neu.id; veraltet = true; schreibe(neu.id);
+  }
+  // {nach, in} aus dem Rahmen → Stelle; fehlen die Angaben, zählt die Höhe
+  function stelleAus(n) {
+    if (n.in || n.nach !== undefined) {
+      const b = n.in && finde(n.in.id), el = b && b.el, sp = el && el.spalten && (el.spalten[n.in.spalte || 0] || el.spalten[0]), liste = el ? el.kinder || (sp && sp.elemente) : folie().elemente;
+      const i = liste && n.nach != null ? liste.findIndex(e => e.id === n.nach) : -1;
+      if (liste && (n.nach == null || i >= 0)) return {liste, i: n.nach == null ? 0 : i + 1, eltern: el || null};
     }
-    if (n.art === 'auswahl' && F && F.id === n.id) { F.a = n.a; F.e = n.e; const t = $(`[data-feld="${n.id}:text"]`); if (t) { t.setSelectionRange(n.a, n.e); zeichneLeiste(); } }
+    return E.zielBei(n.x, n.y, 'text', null, true);
+  }
+  // Die Überschrift eines Arbeitsauftrags gehört zum Arbeitsauftrag
+  const echt = id => { if (!id || finde(id)) return id; const x = alleElemente(folie()).find(e => (e._kopf ? e._kopf.id : 'kopf' + e.id) === id); return x ? x.id : null; };
+  function vomFeld(n) {
+    if (n.art === 'masse' && n.folie === S.nr) {
+      const b = $('#buehne'), hoch = n.hoehe > b.clientHeight - 4 ? n.hoehe + 60 : b.clientHeight;
+      rahmen.style.height = E.ebene.style.height = hoch + 'px'; E.masse(n);
+    }
+    const meins = F && F.id === n.id && !!F.kopf === !!n.kopf;
+    if (n.art === 'text' && meins) {
+      const el = finde(n.id).el; F.a = n.a; F.e = n.e;
+      if (n.kopf) { el.daten.titel = n.wert; getippt(el); } else textNeu(el, n.wert);
+      E.tippt(); if (unterwegs) sendeFeld();
+    }
+    if (n.art === 'folie') unterwegs = false;
+    if (n.art === 'auswahl' && meins) { F.a = n.a; F.e = n.e; if (n.y) E.rolle(n.y); zeichneLeiste(); }
+    if (n.art === 'ueber') { ueberId = echt(n.id); if (!ueberId) E.ueber(null); }
+    if (n.art === 'maus') E.ueber(ueberId, n.zeit);                      // folgt auf jedes ueber, das von einer Mausbewegung kommt
     if ((n.art === 'klick' || n.art === 'frei') && modus) endeTasten();
     if (n.art === 'klick') {
       if (ansicht === 'md') return cm.focus();
-      const el = (finde(n.id) || {el: alleElemente(folie()).find(x => (x._kopf ? x._kopf.id : 'kopf' + x.id) === n.id)}).el;
-      if (istText(el)) schreibe(el.id, {punkt: [n.x, n.y]}); else if (el) { window.focus(); fokussiere(erstesFeld(el, true)); }
+      const id = echt(n.id), el = id && finde(id).el;
+      if (istText(el) || (el && n.kopf)) schreibe(id, {punkt: [n.x, n.y], kopf: !!n.kopf}); else if (el && el.spalten) waehle(id); else if (el) bearbeite(id);
     }
-    if (n.art === 'frei' && ansicht === 'folien') {
-      if (F) { verlasse(); return; }
-      const l = folie().elemente, letztes = l[l.length - 1];
-      if (letztes && leerText(letztes)) return schreibe(letztes.id);
-      let neu; aendere(() => { neu = K.neuesElement('text'); setzeEin(neu, {liste: l, i: l.length, eltern: null}); }); schreibe(neu.id);
-    }
-    if (n.art === 'dateien') dateienRein(n.dateien.map(f => ({name: f.name, file: f})));
+    if (n.art === 'frei' && ansicht === 'folien') freierKlick(n);
+    if (n.art === 'loesche' && meins && !n.kopf) loescheZurueck(n.id);
+    const stelle = () => n.x != null && ansicht === 'folien' ? E.zielBei(n.x, n.y, 'text', null, true) : null;
+    if (n.art === 'zieht') E.linie(stelle());
+    if (n.art === 'ziehtweg' && !document.body.classList.contains('vonaussen')) E.linie(null);
+    if (n.art === 'dateien') { const ort = stelle(); E.linie(null); if (n.text) textRein(n.text, ort); else if (n.dateien.length) dateienRein(n.dateien.map(f => ({name: f.name, file: f})), ort); }
     if (n.art === 'druck' || n.art === 'hoch') { const e = Object.assign({}, n, {vomFeld: true, preventDefault() {}, stopPropagation() {}}); if (n.art === 'druck') tasteRunter(e); else tasteHoch(e); }
+  }
+  // Ohne Angabe im Kopf der Datei nimmt reveal 960 × 700
+  const verhaeltnis = () => { const k = S.satz.kopf || {}, v = (+k.hoehe || 700) / (+k.breite || 960); return v > 0.2 && v < 3 ? v : 9 / 16; };
+  let rahmenVerhaeltnis = 0;
+  let ueberId = null;
+  let unterwegs = false;            // der Rahmen baut gerade um: Was dabei getippt wird, muss das neue Feld noch bekommen
+  // Läuft im Rahmen neben praesentation-feld.js (als Text eingesetzt, darf nichts von hier benutzen)
+  function imRahmen() {
+    const doc = document;
+    let puffer = null, altesFeld = null, zeit = null, ende = 0, befehle = false;
+    // Beim Tausch des Satzes ({art:'satz', feld:true}) und nach Tab gibt es kurz kein Feld. Was dabei getippt wird, kommt ins neue,
+    // als dieselben Ereignisse, die auch der Browser schickt.
+    const feld = () => doc.querySelector('.pe-feld');
+    const sammle = ms => { puffer = puffer || []; altesFeld = feld(); ende = Date.now() + ms; clearInterval(zeit); zeit = setInterval(warte, 8); };
+    // Nicht über focusin: Firefox meldet es nicht, solange das Fenster nicht vorn ist
+    const warte = () => { const f = feld(); if (Date.now() > ende || (f && f !== altesFeld && doc.activeElement === f)) leeren(); };
+    const leeren = () => {
+      const l = puffer; puffer = null; clearInterval(zeit);
+      (l || []).forEach(t => { const f = feld(); if (f) f.dispatchEvent(new InputEvent('beforeinput', {bubbles: true, cancelable: true, inputType: t === 'Enter' ? 'insertParagraph' : t === 'Backspace' ? 'deleteContentBackward' : 'insertText', data: t.length > 1 ? null : t})); });
+    };
+    addEventListener('message', e => {
+      const n = e.data; if (e.source !== parent || !n) return;
+      if (n.art === 'spielen') doc.body.classList.toggle('bearbeiten', !n.an);
+      if (n.art === 'tasten') befehle = n.an;
+      if (n.art === 'satz' && n.feld) sammle(2000);
+    });
+    addEventListener('keydown', e => {
+      if (!puffer || befehle || e.isComposing || ((e.ctrlKey || e.altKey || e.metaKey) && !e.getModifierState('AltGraph')) || !(e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace')) return;
+      e.preventDefault(); e.stopImmediatePropagation(); puffer.push(e.key);
+    }, true);
+    // Tab, der im Feld selbst nichts bewirkt, führt ins nächste Element
+    let vorTab = '';
+    const stand = () => { const f = feld(), w = getSelection(); return f ? [f.textContent, w.focusOffset, w.focusNode && w.focusNode.textContent].join('\0') : ''; };
+    addEventListener('keydown', e => { vorTab = e.key === 'Tab' && !puffer ? stand() : ''; }, true);
+    // Zeit der Mausbewegung, siehe ueber() in praesentation-ebene.js
+    addEventListener('mousemove', e => parent.postMessage({art: 'maus', zeit: performance.timeOrigin + e.timeStamp}, '*'), {passive: true});
+    // Den Rahmen um die Elemente zeichnet die Ebene. Die Knöpfe des Countdown gibt es erst beim Vorführen, sonst springt seine Breite unter der Maus.
+    addEventListener('DOMContentLoaded', () => {
+      addEventListener('keydown', () => { if (vorTab && vorTab === stand()) sammle(300); }, true);         // nach praesentation-feld.js
+      const s = doc.createElement('style'); s.textContent = '.bearbeiten .slides [data-pe]:hover{outline:0!important}.bearbeiten .countdown button{display:none!important}'; doc.head.append(s);
+    });
   }
   function vorschauNeu() {
     if (rahmen) rahmen.remove();
-    rahmenBereit = false; veraltet = false; F = null; bilderGesendet = S.bilder;
+    rahmenBereit = false; veraltet = false; bilderGesendet = S.bilder; rahmenVerhaeltnis = verhaeltnis(); E.masse(null);
+    $('#folie').style.setProperty('--breit', 1 / rahmenVerhaeltnis);
     // Beim Durchspielen blenden die Elemente ein, beim Schreiben sind alle zu sehen (Klasse bearbeiten)
-    rahmen = mitPlatz(leer => neuerRahmen({folie: S.nr, bearbeiten: true, namen: false},
-      window.PraesentationFeld.skript(leer, 9 / 16, []) + ";addEventListener('message',function(e){if(e.source===parent&&e.data.art==='spielen')document.body.classList.toggle('bearbeiten',!e.data.an)})"));
+    rahmen = mitPlatz(leer => neuerRahmen({folie: S.nr, bearbeiten: true, namen: false}, `(${imRahmen})();` + window.PraesentationFeld.skript(leer, rahmenVerhaeltnis)));
     rahmen.title = 'Vorschau';
-    $('#buehne').append(rahmen);
+    $('#buehne').prepend(rahmen);
   }
   const sende = d => { if (rahmen && rahmenBereit) rahmen.contentWindow.postMessage(d, '*'); };
-  function spiele(an) { if (spielt === an) return; spielt = an; sende({art: 'spielen', an}); }
-  function zeige(s) { spiele(s != null); schritt = s || 0; sende({art: 'zeige', folie: S.nr, schritt}); sende({art: 'markiere', elementId: spielt ? '' : S.aktiv || ''}); zeichneSchritt(); }
+  function spiele(an) { if (spielt === an) return; spielt = an; sende({art: 'spielen', an}); $('#spielEnde').hidden = !an; E.formZu(); E.zeichne(); }
+  function zeige(s) { spiele(s != null); schritt = s || 0; sende({art: 'zeige', folie: S.nr, schritt}); zeichneSchritt(); }
   function vorschauBald(ms) { clearTimeout(vTimer); vTimer = setTimeout(vorschau, ms == null ? 300 : ms); }
-  function vorschau() {
+  function vorschau(mitFeld) {
     clearTimeout(vTimer); vTimer = null;
-    if (!rahmen) return vorschauNeu();
+    if (!rahmen || rahmenVerhaeltnis !== verhaeltnis()) return vorschauNeu();
     if (!rahmenBereit) { vorschauBald(100); return; }
     spiele(false); veraltet = false;
-    const d = {art: 'satz', satz: S.satz, folie: S.nr, schritt: 0};
+    const d = {art: 'satz', satz: S.satz, folie: S.nr, schritt: 0, feld: mitFeld === true || !!F};
     if (bilderGesendet !== S.bilder) { d.bilder = S.bilder; bilderGesendet = S.bilder; }
-    sende({art: 'markiere', elementId: S.aktiv || ''}); mitPlatz(leer => sende(Object.assign(d, {leer}))); if (F) sendeFeld(); zeichneSchritt();
+    mitPlatz(leer => sende(Object.assign(d, {leer}))); unterwegs = true; if (F) sendeFeld(); zeichneSchritt();
   }
   function zeichneSchritt() {
     schrittMax = schritte().reduce((m, x) => Math.max(m, x.bis), 0);
@@ -6270,14 +6901,14 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     const n = e.data;
     if (!n || typeof n !== 'object') return;
     if (rahmen && e.source === rahmen.contentWindow) {
-      if (n.art === 'bereit') { rahmenBereit = true; spielt = vorschauEingabe = false; if (bilderGesendet !== S.bilder || vTimer) vorschauBald(0); zeige(); }
+      if (n.art === 'bereit') { rahmenBereit = true; spielt = vorschauEingabe = false; if (bilderGesendet !== S.bilder || vTimer) vorschauBald(0); zeige(); if (F && ansicht === 'folien') { rahmen.focus(); sendeFeld(); } }
       vomFeld(n);
       if (n.art === 'eingabe') { vorschauEingabe = n.an; if (!n.an) fokusAusVorschau(); }
       if (n.art === 'wahl') {                                     // Klick in die Vorschau setzt den Cursor ins passende Feld
         window.focus();
         if (n.folie !== S.nr) geheZu(n.folie);
-        const el = n.elementId && (finde(n.elementId) || {el: alleElemente(folie()).find(x => x._kopf && (x._kopf.id === n.elementId) || 'kopf' + x.id === n.elementId)}).el;
-        if (el && ansicht === 'folien') fokussiere(erstesFeld(el, true)); else fokusZurueck();
+        const el = n.elementId && (finde(echt(n.elementId)) || {}).el;
+        if (ansicht === 'md') fokusZurueck(); else if (el) bearbeite(el.id); else zeige();
       }
       return;
     }
@@ -6307,7 +6938,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     function m(){parent.postMessage({art:'namen',ort:ort,wert:n[ort]},'*')}Object.defineProperty(window,ort,{value:s,configurable:true})})})(${JSON.stringify(namen).replace(/</g, '\\u003c')})`;
 
   function praesentiere() {
-    fertigZumSpeichern();
+    fertigZumSpeichern(); verlasse(); E.formZu();
     const b = document.createElement('div'); b.className = 'vortrag';
     praes = {folie: S.nr, ort: b};
     vortrag = neuerRahmen({folie: S.nr, namen: true}, S.satz.folien.some(f => alleElemente(f).some(e => e.typ === 'gruppen')) ? namenSpeicher() : '', 'allow-modals');
@@ -6439,32 +7070,59 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     zeichneListe(); zeichneFehlend(); folgen();
     clearTimeout(merkTimer); merkTimer = setTimeout(merke, 700); knoepfe();
   }
+  // Umbruch ohne Text dahinter: die zwei Leerzeichen wieder weg, sobald der Cursor die leere Zeile verlässt
+  let mdOffen = null;
+  function mdRaeume(immer) {
+    const p = mdOffen && mdOffen.find(); if (!p) { mdOffen = null; return; }
+    if (!immer && cm.getCursor().line === p.line + 1) return;
+    mdOffen.clear(); mdOffen = null;
+    if (T.aufraeumen(cm.getValue(), cm.indexFromPos(p)) != null) cm.replaceRange('', p, {line: p.line, ch: p.ch + 2});
+  }
+  // Nur die geänderte Stelle ersetzen, damit Rückgängig und Bildlauf bleiben
+  function mdErsetze(c, v, w) {
+    let i = 0, j = 0;
+    while (i < v.length && v[i] === w[i]) i++;
+    while (j < v.length - i && j < w.length - i && v[v.length - 1 - j] === w[w.length - 1 - j]) j++;
+    c.replaceRange(w.slice(i, w.length - j), c.posFromIndex(i), c.posFromIndex(v.length - j));
+  }
+  // Eingefügter Text bekommt dieselben sichtbaren Umbrüche wie beim Tippen, je nach Stelle (nicht in Code, Tabellen, HTML)
+  function mdEinfuegen(c, x) {
+    if (x.origin !== 'paste' || x.text.length < 2 || !x.update) return;
+    const v = c.getValue(), a = c.indexFromPos(x.from), vor = c.getRange({line: x.from.line, ch: 0}, x.from);
+    // Zellen aus Excel, Aufzählungen aus Word und Zeilen in eine Liste: wie im Feld auf der Folie. Fertiges Markdown bleibt, wie es ist.
+    const text = x.text.join('\n'), hier = T.arten(v, true)[x.from.line];
+    if (!/^(code|zaun|html)$/.test(hier) && (/\t|^[ \t]*[•·◦▪‣\uf0b7\uf0a7][ \t]/m.test(text) || hier === 'liste')) {
+      x.cancel(); const n = T.einfuegen(v, a, c.indexFromPos(x.to), text);
+      setTimeout(() => { mdErsetze(c, v, n.wert); c.setCursor(c.posFromIndex(n.a)); }); return;
+    }
+    const ganz = T.umbrueche(v.slice(0, a) + x.text.join('\n') + v.slice(c.indexFromPos(x.to)), true).split('\n');
+    x.update(x.from, x.to, x.text.map((t, i) => { const z = ganz[x.from.line + i]; return i === x.text.length - 1 || z == null || (!i && !z.startsWith(vor)) ? t : i ? z : z.slice(vor.length); }));
+  }
   // Eingabetaste: sichtbarer Umbruch im Fließtext, Listen gehen weiter
   function mdEnter(c) {
     if (c.somethingSelected()) c.replaceSelection('');
     const v = c.getValue(), p = c.indexFromPos(c.getCursor()), art = T.arten(v, true)[c.getCursor().line];
     if (art === 'tabelle' || art === 'trenn') return CodeMirror.Pass;
-    const x = T.enter(v, p, p, false, true), w = x.wert; let i = 0, j = 0;
-    while (i < v.length && v[i] === w[i]) i++;
-    while (j < v.length - i && j < w.length - i && v[v.length - 1 - j] === w[w.length - 1 - j]) j++;
-    c.replaceRange(w.slice(i, w.length - j), c.posFromIndex(i), c.posFromIndex(v.length - j)); c.setCursor(c.posFromIndex(x.a)); c.scrollIntoView(null);
+    const x = T.enter(v, p, p, false, true); mdErsetze(c, v, x.wert); c.setCursor(c.posFromIndex(x.a)); c.scrollIntoView(null);
+    if (mdOffen) mdOffen.clear(); mdOffen = x.offen == null ? null : c.setBookmark(c.posFromIndex(x.offen));
   }
   function ansichtWechsel(neu) {
     neu = neu || (ansicht === 'md' ? 'folien' : 'md');
     if (neu === ansicht) return;
-    if (ansicht === 'md') mdUebernehmen(); else { zeitFertig(); verlasse(); }
+    if (ansicht === 'md') { mdRaeume(true); mdUebernehmen(); } else { E.formZu(); verlasse(); }
     merkeOffenes();
     ansicht = neu;
-    $('#mitte').hidden = neu === 'md'; $('#mdPane').hidden = neu !== 'md';
+    $('#mdPane').hidden = neu !== 'md'; $('#app').classList.toggle('md', neu === 'md'); E.zeichne();
     $('#ansFolien').classList.toggle('an', neu === 'folien'); $('#ansMd').classList.toggle('an', neu === 'md');
     if (neu === 'md') {
       if (!cm) {
         cm = CodeMirror.fromTextArea($('#mdText'), {mode: 'folien', lineNumbers: true, lineWrapping: true, extraKeys: {Enter: mdEnter, 'Ctrl-Z': () => springe(-1), 'Cmd-Z': () => springe(-1), 'Ctrl-Y': () => springe(1), 'Shift-Ctrl-Z': () => springe(1), 'Shift-Cmd-Z': () => springe(1), Tab: false, 'Shift-Tab': false}});
         cm.on('change', () => { if (mdStill) return; clearTimeout(mdTimer); mdTimer = setTimeout(mdUebernehmen, 400); });
-        cm.on('cursorActivity', () => { if (mdStill || mdTimer) return; const i = mdFolie(); if (i !== S.nr) geheZu(i, {ausMd: true}); });
+        cm.on('beforeChange', mdEinfuegen);
+        cm.on('cursorActivity', () => { if (mdOffen) setTimeout(mdRaeume); if (mdStill || mdTimer) return; const i = mdFolie(); if (i !== S.nr) geheZu(i, {ausMd: true}); });
       }
       zeichneLeiste(); zeichneReihenfolge(); mdFuellen(); cm.refresh(); mdCursor(); cm.focus();
-    } else { zeichne(); fokussiere((folie().elemente[0] || {}).id); }
+    } else { zeichne(); waehle((folie().elemente[0] || {}).id); }
   }
 
   /* ---------- Bilder ---------- */
@@ -6502,9 +7160,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       if (passt) { const url = await alsDataUrl(d.type ? d : new Blob([d], {type: MIME[endung(d.name)]})); S.bilder = Object.assign({}, S.bilder, {[passt]: url}); continue; }
       const pfad = await legeAb(d, d.name === 'image.png' ? 'bild' : d.name);
       const o = ort; ort = null;
-      aendere(() => setzeEin(K.neuesElement('bild', {daten: {quelle: './' + pfad, alt: '', hoehe: null}}), o || undefined));
+      aendere(() => setzeEin(K.neuesElement('bild', {daten: {quelle: './' + pfad, alt: '', hoehe: null}}), o || undefined), 'waehle');
     }
-    zeichneFolie(); zeichneFehlend(); folgen(); merke();
+    E.formNeu(); zeichneFehlend(); folgen(); merke();
   }
 
   /* ---------- Hineinziehen und Einfügen ---------- */
@@ -6545,63 +7203,45 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     } catch (e) { stand('Öffnen fehlgeschlagen: ' + e.message, true); }
   }
 
-  let gezogen = null;           // {art: 'folie', i} oder {art: 'element', id}
-  function ablageOrt(e) {
-    const k = e.target.closest ? e.target.closest('.spalte,.innen') : null;
-    const behaelter = k || $('#elemente'), karte = k && k.closest('.karte'), eltern = karte ? finde(karte.dataset.id).el : null;
-    const liste = !eltern ? folie().elemente : eltern.kinder || eltern.spalten[+k.dataset.spalte].elemente;
-    const karten = $$(':scope > .karte', behaelter);
-    let i = karten.findIndex(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
-    if (i < 0) i = karten.length;
-    return {liste, i, eltern, karten, behaelter};
-  }
-  const marken0 = () => $$('.davor,.danach,.ziel,.drueber').forEach(x => x.classList.remove('davor', 'danach', 'ziel', 'drueber'));
+  let gezogen = null;           // Nummer der Folie, die in der Liste gezogen wird
+  const ohneMarken = () => $$('.davor,.danach').forEach(x => x.classList.remove('davor', 'danach'));
   function ziehen() {
-    const ol = $('#folienliste'), m = $('#mitte');
+    const ol = $('#folienliste'), b = $('#buehne');
     document.addEventListener('dragstart', e => {
-      const li = e.target.closest && e.target.closest('#folienliste li'), k = e.target.closest && e.target.closest('.kopf');
-      gezogen = li ? {art: 'folie', i: +li.dataset.i} : k ? {art: 'element', id: k.parentNode.dataset.id} : null;
-      if (gezogen) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-folien', '1'); (li || k.parentNode).classList.add('zieht'); if (k) e.dataTransfer.setDragImage(k, 10, 10); }
+      const li = e.target.closest && e.target.closest('#folienliste li');
+      gezogen = li ? +li.dataset.i : null;
+      if (li) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-folien', '1'); li.classList.add('zieht'); }
     });
-    document.addEventListener('dragend', () => { gezogen = null; marken0(); $$('.zieht').forEach(x => x.classList.remove('zieht')); });
+    document.addEventListener('dragend', () => { gezogen = null; ohneMarken(); $$('.zieht').forEach(x => x.classList.remove('zieht')); });
     ol.addEventListener('dragover', e => {
-      if (!gezogen || gezogen.art !== 'folie') return;
-      e.preventDefault(); marken0();
+      if (gezogen == null) return;
+      e.preventDefault(); ohneMarken();
       const li = e.target.closest('li'); if (!li) return;
       const r = li.getBoundingClientRect(); li.classList.add(e.clientY < r.top + r.height / 2 ? 'davor' : 'danach');
     });
     ol.addEventListener('drop', e => {
-      if (!gezogen || gezogen.art !== 'folie') return;
+      if (gezogen == null) return;
       e.preventDefault(); e.stopPropagation();
       const li = ol.querySelector('.davor,.danach'); if (!li) return;
-      let z = +li.dataset.i + (li.classList.contains('danach') ? 1 : 0); if (z > gezogen.i) z--;
-      const v = gezogen.i; marken0(); folieNach(v, z);
+      let z = +li.dataset.i + (li.classList.contains('danach') ? 1 : 0); if (z > gezogen) z--;
+      const v = gezogen; ohneMarken(); folieNach(v, z);
     });
+    // Dateien von außen: Der Rahmen ist so lange für die Maus gesperrt, damit die Ablage samt Ordnern hier ankommt.
+    // Text nimmt der Rahmen selbst an und meldet ihn mit {art:'dateien', text}.
+    const zu = () => { document.body.classList.remove('vonaussen'); E.linie(null); };
+    const stelle = e => ansicht === 'folien' && b.contains(e.target) ? E.zielBei(...E.imRahmen(e.clientX, e.clientY), 'text', null, true) : null;
+    const imFeld = e => e.target.closest && e.target.closest('textarea,input,.CodeMirror') && ![...e.dataTransfer.types].includes('Files');
+    document.addEventListener('dragenter', e => { if (gezogen == null && [...e.dataTransfer.types].includes('Files')) document.body.classList.add('vonaussen'); });
     document.addEventListener('dragover', e => {
-      if (gezogen && gezogen.art === 'folie') return;
-      const imFeld = !gezogen && e.target.closest && e.target.closest('textarea,input,.CodeMirror') && ![...e.dataTransfer.types].includes('Files');
-      marken0();
-      if (imFeld) return;                                       // Text in ein Feld ziehen: macht der Browser selbst
-      e.preventDefault();
-      if (ansicht === 'md' || !m.contains(e.target)) return;
-      const z = ablageOrt(e);
-      if (!gezogen) m.classList.add('drueber');
-      if (z.behaelter.id !== 'elemente') z.behaelter.classList.add('ziel');
-      if (z.karten[z.i]) z.karten[z.i].classList.add('davor'); else if (z.karten.length) z.karten[z.karten.length - 1].classList.add('danach');
+      if (gezogen != null || imFeld(e)) return;                 // Text in ein Feld ziehen: macht der Browser selbst
+      e.preventDefault(); E.linie(stelle(e));
     });
-    document.addEventListener('dragleave', e => { if (!e.relatedTarget) marken0(); });
+    document.addEventListener('dragleave', e => { if (!e.relatedTarget) { ohneMarken(); zu(); } });
+    document.addEventListener('pointermove', () => { if (document.body.classList.contains('vonaussen')) zu(); });
     document.addEventListener('drop', async e => {
-      const imFeld = !gezogen && e.target.closest && e.target.closest('textarea,input,.CodeMirror') && !e.dataTransfer.files.length;
-      marken0();
-      if (imFeld) return;
+      ohneMarken(); const ort = stelle(e); zu();
+      if (gezogen != null || imFeld(e)) return;
       e.preventDefault();
-      const z = ansicht === 'folien' && m.contains(e.target) ? ablageOrt(e) : null, ort = z && {liste: z.liste, i: z.i, eltern: z.eltern};
-      if (gezogen) {
-        const a = gezogen.art === 'element' && finde(gezogen.id); gezogen = null;
-        if (!a || !ort || !darfIn(a.el.typ, ort.eltern) || ort.eltern === a.el || (ort.liste === a.liste && (ort.i === a.i || ort.i === a.i + 1))) return;
-        if (listen([a.el], null, []).slice(1).some(l => l.liste === ort.liste)) return;      // nicht in sich selbst
-        return versetze(a, Object.assign(ort, {nachEntfernen: true}));
-      }
       if (e.dataTransfer.files.length) { const l = await ausAblage(e.dataTransfer); return dateienRein(l, ort); }
       const t = e.dataTransfer.getData('text/plain'); if (t.trim()) textRein(t, ort);
     });
@@ -6610,10 +7250,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       const c = e.clipboardData, text = c.getData('text/plain'), dateien = [...c.files];
       const imFeld = e.target.closest && e.target.closest('textarea,input');
       if (dateien.length && !text) { e.preventDefault(); dateienRein(dateien.map(f => ({name: f.name, file: f}))); return; }
-      if (imFeld && e.target.dataset.teil === 'text' && e.target.closest('.karte:not(.html)') && /\n/.test(text.trim())) {
-        const t = e.target, a = t.selectionStart, neu = T.umbrueche(text); e.preventDefault();
-        return setze(t, t.value.slice(0, a) + neu + t.value.slice(t.selectionEnd), a + neu.length);
-      }
       if (imFeld || ansicht === 'md' || !text.trim()) return;
       e.preventDefault(); textRein(text);
     });
@@ -6642,7 +7278,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     return !!w;
   }
   function lade(md, bilder, name, opt) {
-    S.satz = typeof md === 'string' ? K.lesen(md) : md; S.bilder = bilder || {}; S.name = name || 'slides'; S.nr = 0; S.aktiv = null;
+    S.satz = typeof md === 'string' ? K.lesen(md) : md; S.bilder = bilder || {}; S.name = name || 'slides'; S.nr = 0; S.aktiv = null; F = null; fluechtig = null; E.formZu();
     if (!S.satz.folien.length) S.satz.folien = [leereFolie()];
     istBeispiel = !!(opt && opt.beispiel); gespeichert = !(opt && opt.offen);
     $('#beispiel').hidden = !istBeispiel;
@@ -6673,12 +7309,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   function leere() {
     const satz = K.neuerSatz();
     satz.folien = [leereFolie()];
-    lade(satz, {}, 'slides'); if (ansicht === 'folien') fokussiere(folie().elemente[0].id);
+    lade(satz, {}, 'slides'); if (ansicht === 'folien') schreibe(folie().elemente[0].id);
   }
 
   const dateiname = () => (S.name.trim() || 'slides').replace(/[\\/:*?"<>|]+/g, '_');
   function herunter(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
-  function fertigZumSpeichern() { if (ansicht === 'md') mdUebernehmen(); else zeitFertig(); merkeOffenes(); }
+  function fertigZumSpeichern() { if (ansicht === 'md') { mdRaeume(true); mdUebernehmen(); } merkeOffenes(); }
   // Leere Überschriften („##“) sind nur Platzhalter im Editor
   function mdFertig() {
     const leer = S.satz.folien.flatMap(alleElemente).filter(e => e.typ === 'titel' && leerText(e)), alt = leer.map(e => e.text);
@@ -6764,10 +7400,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   };
   const ZEIGEN = [['1 … 9', 'ins Feld'], ['0', 'Notizen'], ['N'], ['V'], ['W'], ['I'], ['↑ ↓', 'Element verschieben'], ['Entf', 'Element löschen'], ['S'], ['R'], ['+ −', 'Schriftgröße'], ['E'], ['O'], ['↵', 'Schritt in der Vorschau'], ['Q'], ['M'], ['P']];
 
+  // Nummern in Lesereihenfolge, Spalten selbst bekommen keine: [{el, nr}]
   function nummern() {
-    const f = $$('#elemente .karte > .nr'), viele = f.length > 9;
-    f.forEach((n, i) => { n.dataset.nr = !viele || i < 8 ? i + 1 : zahl(i - 8); n.textContent = n.dataset.nr.split('').join(' '); });
-    function zahl(k) { return k < 8 ? '9' + (k + 1) : '9' + zahl(k - 8); }
+    const l = lesefolge().filter(e => e.typ !== 'spalten'), viele = l.length > 9, zahl = k => k < 8 ? '9' + (k + 1) : '9' + zahl(k - 8);
+    return l.map((el, i) => ({el, nr: !viele || i < 8 ? String(i + 1) : zahl(i - 8)}));
   }
   function zeigeTasten(m) {
     modus = m; vorsilbe = '';
@@ -6779,13 +7415,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   function endeTasten() { modus = ''; vorsilbe = ''; document.body.classList.remove('tasten'); $('#tastenhilfe').hidden = true; sende({art: 'tasten', an: false}); $$('.nr.weg').forEach(n => n.classList.remove('weg')); }
   function ziffer(z) {
     if (ansicht === 'md') return 'ende';
-    if (z === '0' && !vorsilbe) { $('#notizen').focus(); return 'ende'; }
+    if (z === '0' && !vorsilbe) { notizenAuf(true, true); return 'ende'; }
     vorsilbe += z;
-    const alle = $$('#elemente .nr'), treffer = alle.filter(n => n.dataset.nr.startsWith(vorsilbe));
-    const genau = alle.find(n => n.dataset.nr === vorsilbe);
-    if (genau) { const id = genau.parentNode.dataset.id; if (istText(finde(id).el)) schreibe(id); else { window.focus(); fokussiere(id); } return 'ende'; }
-    if (!treffer.length) return 'ende';
-    alle.forEach(n => n.classList.toggle('weg', !treffer.includes(n)));
+    const alle = nummern(), genau = alle.find(n => n.nr === vorsilbe);
+    if (genau) { bearbeite(genau.el.id); return 'ende'; }
+    if (!alle.some(n => n.nr.startsWith(vorsilbe))) return 'ende';
+    $$('.nr').forEach(n => n.classList.toggle('weg', !n.dataset.nr.startsWith(vorsilbe)));
     return 'bleib';
   }
   // Rückgabe: '' unbekannt, 'ende' erledigt, 'bleib' Anzeige bleibt für weitere Tasten
@@ -6816,6 +7451,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   function tasteRunter(e) {
     if (e.code === 'AltRight') altRechts = true;
     if (praes || $('#dlg').open) return;
+    if (E.zieht()) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') E.abbrechen(); return; }
     if (e.key === 'Alt' && !istAltGr(e) && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
       e.preventDefault();                                       // sonst öffnet Firefox seine Menüleiste
       if (e.repeat) return;
@@ -6844,39 +7480,47 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (strg && ansicht === 'folien') {
       if (k === 'z') { e.preventDefault(); springe(e.shiftKey ? 1 : -1); return; }
       if (k === 'y') { e.preventDefault(); springe(1); return; }
-      if (textFeld() && (F || document.activeElement === textFeld())) { const t = {b: 'fett', i: 'kursiv', k: 'link'}[k]; if (t) { e.preventDefault(); formatiere(t); return; } }
+      if (F && (e.vomFeld || document.activeElement === rahmen)) { const t = {b: 'fett', i: 'kursiv', k: 'link'}[k]; if (t) { e.preventDefault(); formatiere(t); return; } }
     }
     if (!strg) nebenbei(e);
   }
-  // Pfeile, Eingabe, Entf und Esc in Listen und auf Karten; Listen im Text fortsetzen
+  // Zum nächsten oder vorigen Element der Folie: Text zum Schreiben, sonst auswählen; false am Ende
+  function weiter(id, d) {
+    const l = lesefolge().filter(e => e.typ !== 'spalten' || e.id === id), n = l[l.findIndex(e => e.id === id) + d]; if (!n) return false;
+    if (istText(n)) schreibe(n.id); else waehle(n.id); return true;
+  }
+  // Pfeile, Eingabe, Entf, Tab und Esc in Listen, im Formular und am Rahmen des gewählten Elements
   function nebenbei(e) {
     const a = document.activeElement; if (!a) return;
-    if (e.vomFeld) { if (F && (e.key === 'Escape' || e.key === 'Tab')) { const id = F.id; verlasse(); window.focus(); $(`.karte[data-id="${id}"]`).focus(); } return; }
+    if (e.vomFeld) {
+      if (!F) return; const id = F.id;
+      if (e.key === 'Escape') { waehle(id); if (!S.aktiv) window.focus(); }
+      else if (e.key === 'Tab' && !weiter(id, e.shiftKey ? -1 : 1)) { verlasse(); window.focus(); (e.shiftKey ? $('#neueFolie') : $('#notizBtn')).focus(); }
+      return;
+    }
+    if (spielt && e.key === 'Escape') { zeige(); return; }
+    if (E.formTaste(e)) { e.preventDefault(); return; }
+    if (a.classList.contains('kasten')) {
+      const l = lesefolge(), i = l.findIndex(x => x.id === S.aktiv), el = l[i]; if (!el) return;
+      if (/^Arrow/.test(e.key)) { const n = l[i + (/Up|Left/.test(e.key) ? -1 : 1)]; if (n) waehle(n.id); }
+      else if (e.key === 'Enter') bearbeite(el.id);
+      else if (e.key === 'Delete' || e.key === 'Backspace') loesche(el.id);
+      else if (e.key === 'Escape') { const o = finde(el.id).eltern; if (o) waehle(o.id); else { S.aktiv = null; a.blur(); E.zeichne(); zeichneLeiste(); } }
+      else if (e.key === 'Tab') { if (!weiter(el.id, e.shiftKey ? -1 : 1)) return; }
+      else return;
+      e.preventDefault(); return;
+    }
     if (a.closest('#folienliste')) {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { geheZu(S.nr + (e.key === 'ArrowUp' ? -1 : 1)); $('#folienliste li.an').focus(); }
       else if (e.key === 'Delete') { folieWeg(S.nr); $('#folienliste li.an').focus(); }
-      else if (e.key === 'Enter') { const el = folie().elemente[0]; if (el && ansicht === 'folien') fokussiere(erstesFeld(el)); }
+      else if (e.key === 'Enter') { const el = folie().elemente[0]; if (el && ansicht === 'folien') bearbeite(erstesFeld(el)); }
       else return;
       e.preventDefault(); return;
     }
     if (a.closest('#reihenfolge') && a.dataset.id) {
       const n = e.key === 'ArrowUp' ? a.previousElementSibling : e.key === 'ArrowDown' ? a.nextElementSibling : null;
-      if (n) n.focus(); else if (e.key === 'Enter') fokussiere(a.dataset.id); else return;
+      if (n) n.focus(); else if (e.key === 'Enter') bearbeite(a.dataset.id); else return;
       e.preventDefault(); return;
-    }
-    if (a.classList.contains('karte')) {
-      const karten = $$('#elemente .karte'), i = karten.indexOf(a);
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { const n = karten[i + (e.key === 'ArrowUp' ? -1 : 1)]; if (n) n.focus(); }
-      else if (e.key === 'Enter') fokussiere(a.dataset.id, null);
-      else if (e.key === 'Delete' || e.key === 'Backspace') loesche(a.dataset.id);
-      else if (e.key === 'Escape') { const f = finde(a.dataset.id); if (f && f.eltern) $(`.karte[data-id="${f.eltern.id}"]`).focus(); }
-      else return;
-      e.preventDefault(); return;
-    }
-    if (e.key === 'Escape' && a.dataset.feld) { a.closest('.karte').focus(); e.preventDefault(); return; }
-    if (a.tagName === 'TEXTAREA' && a.dataset.teil === 'text' && !a.closest('.karte.html')) {
-      if (e.key === 'Enter') { e.preventDefault(); const x = T.enter(a.value, a.selectionStart, a.selectionEnd, e.shiftKey); setze(a, x.wert, x.a); }
-      else if (e.key === 'Tab') { const x = T.tab(a.value, a.selectionStart, e.shiftKey); if (x) { e.preventDefault(); setze(a, x.wert, x.a, x.e); } }
     }
   }
   window.addEventListener('keydown', tasteRunter, true);
@@ -6891,7 +7535,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   // Ausnahme: beim Durchspielen wird im Countdown gerade eine Zeit eingetippt
   function fokusAusVorschau() { if (!vorschauEingabe && !praes && !F && rahmen && document.activeElement === rahmen) { rahmen.blur(); window.focus(); fokusZurueck(); } }
   window.addEventListener('blur', () => {
-    altRechts = false; if (modus) endeTasten();
+    altRechts = false; if (modus && document.activeElement !== rahmen) endeTasten();
     // Die Vorschau soll die Tasten nicht schlucken: Fokus zurück zum Text
     if (!praes) setTimeout(fokusAusVorschau, spielt ? 150 : 0);
   });
@@ -6913,6 +7557,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     };
   }
   function verdrahte() {
+    E = window.PraesentationEbene({buehne: $('#buehne'), unsichtbar: $('#unsichtbar'), esc, ik, K, namen: NAMEN, folie, finde, darfIn, lesefolge, nummern, schritte, waehle, bearbeite, loesche, getippt,
+      aktiv: () => S.aktiv, feld: () => F, an: () => ansicht === 'folien' && !spielt, versetze: legeHin, plus: ort => auswahl(ort), aendere: fn => aendere(fn, false),
+      hoehe: () => (S.satz.kopf || {}).hoehe || 700, bild: q => S.bilder[bildPfad(q)], bildwahl: id => { bildZiel = {ersetze: id}; $('#bildWahl').value = ''; $('#bildWahl').click(); }});
+    $('#buehne').append(E.ebene);
     $('#rueck').innerHTML = ik('rueck'); $('#vor').innerHTML = ik('vor'); $('#schrittZ').innerHTML = ik('zurueck'); $('#schrittV').innerHTML = ik('weiter');
     baueLeiste(); $('#ansFolien').classList.add('an');
     menue('#mnDatei', [['Neu', neu], ['Öffnen …', () => $('#dateiWahl').click(), 'Strg+O', '.md oder .zip'], ['Ordner öffnen …', () => $('#ordnerWahl').click(), '', 'slides.md mit den Bildern aus assets'], null,
@@ -6926,11 +7574,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     $('#docName').oninput = e => { S.name = e.target.value; entwurfBald(); };
     $('#tastenBtn').onclick = () => modus ? endeTasten() : zeigeTasten('stehen');
     $('#ansFolien').onclick = () => ansichtWechsel('folien'); $('#ansMd').onclick = () => ansichtWechsel('md');
-    $('#praesBtn').onclick = praesentiere; $('#neueFolie').onclick = neueFolie; $('#einfuegen').onclick = () => { S.aktiv = null; auswahl(); }; $('#leeren').onclick = leere;
-    $('#schrittZ').onclick = () => schrittWeiter(-1); $('#schrittV').onclick = () => schrittWeiter(1);
+    $('#praesBtn').onclick = praesentiere; $('#neueFolie').onclick = neueFolie; $('#einfuegen').onclick = () => auswahl(); $('#notizBtn').onclick = () => notizenAuf($('#notizen').hidden, true);
+    $('#notizen').oninput = e => { folie().notizen = e.target.value; wachse(e.target); $('#notiz').classList.toggle('da', !!e.target.value.trim()); getippt(folie()); }; $('#leeren').onclick = leere;
+    $('#schrittZ').onclick = () => schrittWeiter(-1); $('#schrittV').onclick = () => schrittWeiter(1); $('#spielEnde').onclick = () => zeige();
     $('#leiste').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });      // Cursor bleibt im Text
     $('#leiste').addEventListener('click', e => { const b = e.target.closest('[data-tun]'); if (b && !b.disabled) formatiere(b.dataset.tun); });
-    $('#einblenden').onchange = e => einblenden(e.target.value);
+    $('#einblenden').onchange = e => { einblenden(e.target.value); fokusZurueck(); };
     $('#folienliste').addEventListener('click', e => {
       const li = e.target.closest('li'), b = e.target.closest('[data-tun]'); if (!li) return;
       const i = +li.dataset.i;
@@ -6938,31 +7587,14 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       geheZu(i); const n = $('#folienliste li.an'); if (n && ansicht === 'folien') n.focus(); else if (cm) cm.focus();
     });
     $('#folienliste').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'd') { e.preventDefault(); folieDoppelt(S.nr); $('#folienliste li.an').focus(); } });
-    $('#reihenfolge').addEventListener('click', e => { const li = e.target.closest('li'), b = e.target.closest('[data-tun]'); if (!li) return; if (b) schrittNach(li.dataset.id, b.dataset.tun === 'auf' ? -1 : 1); else { S.aktiv = li.dataset.id; markiere(); li.focus(); } });
-    const m = $('#mitte');
-    m.addEventListener('input', e => eingabe(e.target));
-    m.addEventListener('focusin', e => { verlasse(); const k = e.target.closest('.karte'); const id = k ? k.dataset.id : null; if (id && id !== S.aktiv) { S.aktiv = id; markiere(); } });
-    m.addEventListener('focusout', e => { const f = e.target; if (f.dataset.teil === 'zeit') return zeitFertig(f); if (f.classList.contains('falsch')) { const x = finde(f.dataset.id); if (x) { f.value = x.el.daten[f.dataset.teil]; f.classList.remove('falsch'); } } });
-    document.addEventListener('selectionchange', () => { if (!F && textFeld() && document.activeElement === textFeld()) zeichneLeiste(); });
-    m.addEventListener('click', e => {
-      const k = e.target.closest('.karte'), b = e.target.closest('[data-tun]'), s = e.target.closest('[data-seg] button');
-      if (e.target.closest('#assetsWahl')) return $('#ordnerWahl').click();
-      if (!k) return;
-      const a = finde(k.dataset.id); if (!a) return;
-      if (s) return aendere(() => { a.el.daten = Object.assign({}, a.el.daten, {sozialform: s.dataset.wert}); K.geaendert(a.el); }, false);
-      if (!b) { if (e.target.closest('.kopf') === k.querySelector('.kopf')) k.focus(); return; }
-      const t = b.dataset.tun;
-      if (t === 'weg') loesche(a.el.id); else if (t === 'auf' || t === 'ab') verschiebe(a.el.id, t === 'auf' ? -1 : 1);
-      else if (t === 'mischen') { aendere(() => { a.el.daten.seed = wuerfel(); K.geaendert(a.el); }, false); }
-      else if (t === 'bildwahl') { bildZiel = {ersetze: a.el.id}; $('#bildWahl').value = ''; $('#bildWahl').click(); }
-      else if (t === 'plus') { const l = a.el.kinder || a.el.spalten[+b.closest('.spalte').dataset.spalte].elemente; auswahl({liste: l, i: l.length, eltern: a.el}); }
-    });
+    $('#reihenfolge').addEventListener('click', e => { const li = e.target.closest('li'), b = e.target.closest('[data-tun]'); if (!li) return; if (b) schrittNach(li.dataset.id, b.dataset.tun === 'auf' ? -1 : 1); else { verlasse(); S.aktiv = li.dataset.id; E.zeichne(); E.rolle(S.aktiv); zeichneLeiste(); li.focus(); } });
+    $('#fehlend').addEventListener('click', e => { if (e.target.closest('#assetsWahl')) $('#ordnerWahl').click(); });
     $('#dateiWahl').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) dateienRein(f.map(x => ({name: x.name, file: x}))); };
     $('#ordnerWahl').onchange = e => { const f = [...e.target.files].map(x => ({name: x.webkitRelativePath || x.name, file: x})); e.target.value = ''; if (f.length) dateienRein(f); };
     $('#bildWahl').onchange = async e => {
       const f = e.target.files[0], z = bildZiel || {}; if (!f) return;
       if (!z.ersetze) return bilderRein([f], z.ort);
-      const p = await legeAb(f, f.name); aendere(() => { const a = finde(z.ersetze); a.el.daten.quelle = './' + p; K.geaendert(a.el); return a.el.id; }); zeichneFehlend();
+      const p = await legeAb(f, f.name); aendere(() => { const a = finde(z.ersetze); a.el.daten.quelle = './' + p; K.geaendert(a.el); }, false); E.formNeu(); zeichneFehlend();
     };
     ziehen();
   }
@@ -6992,8 +7624,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       if (e.nr) { geheZu(e.nr); verlaufNeu(); }
       stand('Letzter Entwurf geladen.');
     } else beispiel();
-    window.addEventListener('resize', () => $$('#mitte textarea:not(#mdText)').forEach(wachse));
-    window.PRAES_API = {S, K, feld: () => F};                                  // für Tests von außen
+    window.addEventListener('resize', () => { if (!$('#notizen').hidden) wachse($('#notizen')); });
+    window.PRAES_API = {S, K, feld: () => F, ebene: E};                                 // für Tests von außen
   })();
 })();
 

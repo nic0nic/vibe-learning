@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Präsentationen – vibe learning</title>
 <!--
-  Präsentationen-Editor: Folienliste links, daneben die Bausteine, rechts die Folie (reveal.js), auf der man direkt schreibt (praesentation-feld.js).
+  Präsentationen-Editor: links die Folienliste, daneben die Folie (reveal.js), auf der man direkt schreibt (praesentation-feld.js).
+  Rahmen, Griff, Knöpfe, „+“, Nummern und Formulare liegen als Ebene darüber (praesentation-ebene.js).
   Gespeichert wird als slides.md (mkslides), ZIP mit assets/, HTML, PowerPoint oder PDF über Drucken.
   praesentation-kern.js liest und schreibt die Markdown-Datei und baut die Vorschau (window.Praesentation),
   praesentation-pptx.js den PowerPoint-Export (window.PraesentationPptx), praesentation.js die Oberfläche.
@@ -47,13 +48,8 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
       <ol id="folienliste"></ol>
       <button class="btn" id="neueFolie" type="button" data-taste="N">+ Folie</button>
     </nav>
-    <section class="mitte" id="mitte" aria-label="Elemente der Folie">
-      <div id="elemente"></div>
-      <button class="einf" id="einfuegen" type="button" data-taste="I">+ Baustein</button>
-      <label class="notiz"><span class="nr" data-nr="0">0</span><span>Notizen</span><textarea id="notizen" rows="1" placeholder="nur für dich, beim Präsentieren mit Taste S"></textarea></label>
-    </section>
-    <section class="mitte md" id="mdPane" aria-label="Markdown der ganzen Datei" hidden><textarea id="mdText"></textarea></section>
-    <section class="rechts" aria-label="Folie">
+    <section class="mdansicht" id="mdPane" aria-label="Markdown der ganzen Datei" hidden><textarea id="mdText"></textarea></section>
+    <section class="rechts" id="folie" aria-label="Folie">
       <div class="beispiel" id="beispiel" hidden><span>Beispiel zum Ausprobieren</span><button class="btn haupt" type="button" id="leeren">Leer beginnen</button></div>
       <div class="beispiel warn" id="fehlend" hidden></div>
       <div class="buehne" id="buehne"></div>
@@ -61,8 +57,13 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
         <button class="btn" id="schrittZ" type="button" title="Schritt zurück" aria-label="Schritt zurück"></button>
         <button class="btn" id="schrittV" type="button" title="Nächster Schritt" data-taste="↵" aria-label="Nächster Schritt"></button>
         <span id="schrittText"></span>
-        <button class="btn" type="button" id="einfFolie" title="Baustein einfügen (Alt+I)" onclick="document.getElementById('einfuegen').click()">+ Baustein</button>
-        <button class="btn" type="button" id="spalteBtn" title="Liste der Bausteine mit allen Einstellungen fest anzeigen" onclick="document.getElementById('app').classList.toggle('mitliste')">Einstellungen</button>
+        <button class="btn" type="button" id="spielEnde" title="Durchspielen beenden (Esc)" hidden>Weiter schreiben</button>
+        <span id="unsichtbar"></span>
+        <button class="btn" type="button" id="einfuegen" title="Baustein einfügen (Alt+I)" data-taste="I">+ Baustein</button>
+      </div>
+      <div class="notiz" id="notiz">
+        <button type="button" id="notizBtn" aria-expanded="false" aria-controls="notizen"><span class="nr" data-nr="0">0</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><b>Notizen</b><span id="notizStand"></span></button>
+        <textarea id="notizen" rows="1" aria-label="Notizen zur Folie" placeholder="nur für dich, beim Präsentieren mit Taste S" hidden></textarea>
       </div>
       <div class="reihenfolge" id="reihenfolge" data-taste="O"></div>
     </section>
@@ -80,6 +81,7 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
 <script src="praesentation-feld.js"></script>
 <script src="lib/pptxgen.bundle.js"></script>
 <script src="praesentation-pptx.js"></script>
+<script src="praesentation-ebene.js"></script>
 <script src="praesentation.js"></script>
 </body>
 </html>

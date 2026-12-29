@@ -43,7 +43,8 @@ kbd{font:600 11px var(--mono);border:1px solid var(--border);border-bottom-width
 .leiste select{padding:4px 6px;font-size:13px;border-radius:8px}
 
 /* Arbeitsfläche */
-.flaeche{flex:1;min-height:0;display:grid;grid-template-columns:150px minmax(270px,.42fr) minmax(360px,1fr)}
+.flaeche{flex:1;min-height:0;display:grid;grid-template-columns:150px minmax(360px,1fr);overflow:hidden}
+.app.md .flaeche{grid-template-columns:150px minmax(270px,.8fr) minmax(360px,1fr)}
 .folien{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
 #folienliste{list-style:none;margin:0;padding:6px;flex:1;overflow:auto}
 #folienliste li{position:relative;display:grid;grid-template-columns:20px 1fr;gap:4px;padding:6px 6px 6px 4px;border:1px solid transparent;border-radius:8px;cursor:pointer;user-select:none;min-height:42px;align-content:center;outline:0}
@@ -66,66 +67,22 @@ kbd{font:600 11px var(--mono);border:1px solid var(--border);border-bottom-width
 .mini svg{width:15px!important;height:15px!important}
 .mini:hover,.mini:focus-visible{color:var(--text);background:var(--panel2);outline:0}
 
-.mitte{min-width:0;min-height:0;overflow:auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:10px}
-.mitte.md{padding:0;gap:0;overflow:hidden}
-#elemente{display:flex;flex-direction:column;gap:9px}
+.mdansicht{min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .beispiel{display:flex;align-items:center;gap:10px;justify-content:space-between;background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:10px;padding:6px 8px 6px 12px;font-size:13px}
 .beispiel .btn{padding:4px 10px;font-size:13px}
 .beispiel.warn{background:color-mix(in srgb,var(--err) 16%,transparent)}
-.karte{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:10px;outline:0}
-.karte.aktiv{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.karte.zieht{opacity:.4}
-.karte.davor::before,.karte.danach::after{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:var(--accent);z-index:3}
-.karte.davor::before{top:-7px}
-.karte.danach::after{bottom:-7px}
-.kopf{display:flex;align-items:center;gap:6px;padding:3px 6px 0 9px;min-height:25px;color:var(--muted);font-size:12px;cursor:grab}
-.kopf .was{font-weight:600}
-.kopf .marke{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--text);border-radius:6px;padding:0 6px;font-size:11.5px}
-.kopf .tun{margin-left:auto;display:flex;gap:1px;opacity:0}
-.karte:hover>.kopf .tun,.karte.aktiv>.kopf .tun,.kopf .tun:focus-within{opacity:1}
-.karte textarea{display:block;width:100%;border:0;background:none;color:var(--text);font:14.5px/1.5 system-ui,sans-serif;padding:2px 10px 9px;resize:none;overflow:hidden;outline:0;min-height:34px}
-.karte.titel textarea{font-weight:700;font-size:17px}
-.karte.html textarea{font:12.5px/1.5 var(--mono);max-height:300px;overflow:auto}
 textarea::placeholder{color:var(--muted);opacity:.75;font-weight:400}
-.karte.auftrag{background:#ffe699;border-color:#2b2a50;color:#504e45}
-[data-theme=dark] .karte.auftrag{background:color-mix(in srgb,#ffe699 22%,var(--panel));color:var(--text);border-color:#ffe699}
-.karte.auftrag>.kopf{color:inherit}
-.innen{display:flex;flex-direction:column;gap:7px;padding:5px 8px 8px}
-.karte.auftrag .innen .karte{background:color-mix(in srgb,var(--panel) 78%,transparent)}
-.spaltenreihe{display:grid;gap:8px;padding:5px 8px 8px}
-.spalte{min-width:0;border:1px dashed var(--border);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:7px}
-.spalte.ziel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.plus{align-self:flex-start;background:none;border:0;color:inherit;opacity:.65;font:12.5px system-ui,sans-serif;cursor:pointer;padding:2px 5px;border-radius:5px}
-.plus:hover,.plus:focus-visible{opacity:1;background:var(--panel2);outline:0}
-.karte .seg button{padding:1px 8px;font-size:12px}
-.form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:4px 10px 10px}
-.form>span{font-size:12.5px;color:var(--muted)}
-.form .feld{padding:4px 8px;font-size:13.5px;border-radius:7px;width:100%;min-width:0}
-.form .feld.kurz{width:92px}
-.innen .auftragstitel{background:none;border-color:transparent;color:inherit;font-weight:700;font-size:16px;padding:2px 8px;border-radius:7px;width:100%}
-.innen .auftragstitel:hover{border-color:var(--border)}
-.form textarea.feld{border:1px solid var(--border);background:var(--panel);min-height:32px;padding:4px 8px;font-size:13.5px}
-.form .feld.falsch{border-color:var(--err)}
-.form .zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.form label{display:inline-flex;gap:6px;align-items:center}
-.form .btn{padding:3px 9px;font-size:12.5px;border-radius:7px}
-.form small{color:var(--muted);font-size:12px}
-.bildfeld{display:grid;grid-template-columns:110px 1fr;gap:2px 4px;align-items:center;padding:0 0 8px 10px}
-.bildfeld .form{padding-bottom:2px}
-.bildfeld .thumb{height:78px;border:1px solid var(--border);border-radius:7px;background:#fff;display:grid;place-items:center;overflow:hidden;color:#5b6578;font-size:12px;text-align:center}
-.bildfeld img{max-width:100%;max-height:76px;display:block}
-.einf{border:1.5px dashed var(--border);background:none;color:var(--muted);border-radius:10px;padding:7px;font:600 13px system-ui,sans-serif;cursor:pointer}
-.einf:hover,.einf:focus-visible{border-color:var(--accent);color:var(--text);outline:0}
-.notiz{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:8px;color:var(--muted);font-size:12.5px;margin-top:4px;position:relative}
-.notiz>span:not(.nr){padding-top:6px}
-.notiz textarea{font:13.5px/1.45 system-ui,sans-serif;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 9px;resize:none;overflow:hidden}
-.notiz textarea:focus{outline:2px solid var(--accent)}
-.mitte.drueber{outline:3px dashed var(--accent);outline-offset:-6px}
 
 /* Vorschau */
-section.rechts{background:var(--bg);border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px;gap:8px;overflow:auto}
-.buehne{width:100%;aspect-ratio:16/9;position:relative;background:#fdf6e3;border:1px solid var(--border);border-radius:8px;overflow:hidden auto;flex:none}
-.buehne iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+section.rechts{background:var(--bg);display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:12px;gap:8px;overflow:auto;container-type:size;--rest:80px}
+/* Folie so groß, dass Schritte und Notizen darunter noch ins Fenster passen */
+section.rechts:has(>.beispiel:not([hidden])){--rest:126px}
+section.rechts:has(#notizBtn[aria-expanded=true]){--rest:158px}
+section.rechts>*{width:100%;max-width:max(300px,calc((100cqh - var(--rest))*var(--breit,1.7778)));flex:none}
+.app.md section.rechts{border-left:1px solid var(--border)}
+.buehne{width:100%;aspect-ratio:var(--breit,1.7778);position:relative;background:#fdf6e3;border:1px solid var(--border);border-radius:8px;overflow:hidden auto;flex:none}
+.buehne iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
+.greift .buehne iframe,.vonaussen .buehne iframe{pointer-events:none}
 .vortrag{position:fixed;inset:0;z-index:200;background:#fdf6e3}
 .vortrag iframe{width:100%;height:100%;border:0;display:block}
 .vortrag .vknoepfe{position:absolute;right:10px;top:10px;display:flex;gap:8px}
@@ -133,6 +90,18 @@ section.rechts{background:var(--bg);border-left:1px solid var(--border);display:
 iframe.druck{position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;opacity:0;pointer-events:none;z-index:-1}
 .steuer{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
 .steuer .btn{padding:3px 8px;border-radius:7px}
+#unsichtbar{display:flex;gap:6px;margin-left:auto}
+#unsichtbar .btn{position:relative;font-weight:400;font-size:12px;color:var(--muted)}
+.notiz{background:var(--panel);border:1px solid var(--border);border-radius:10px}
+.notiz button{position:relative;display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;color:var(--muted);font:12.5px system-ui,sans-serif;padding:5px 10px;cursor:pointer;text-align:left;border-radius:10px}
+.notiz button:focus-visible{outline:2px solid var(--accent)}
+.notiz button svg{width:14px;height:14px;transition:transform .12s}
+.notiz button[aria-expanded=true] svg{transform:rotate(90deg)}
+.notiz.da b{color:var(--text)}
+.notiz.da b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:6px;vertical-align:1px}
+#notizStand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.notiz textarea{display:block;width:100%;font:13.5px/1.45 system-ui,sans-serif;background:none;color:var(--text);border:0;border-top:1px solid var(--border);padding:7px 11px;resize:none;outline:0;min-height:52px}
+.notiz:focus-within{border-color:var(--accent)}
 .reihenfolge{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;position:relative}
 .reihenfolge h3{margin:0 0 5px;font-size:12.5px;color:var(--muted);font-weight:600}
 .reihenfolge ol{list-style:none;margin:0;padding:0}
@@ -142,6 +111,52 @@ iframe.druck{position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;opa
 .reihenfolge li b{font:600 12px var(--mono);color:var(--muted);text-align:right}
 .reihenfolge li>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reihenfolge .tun{display:flex}
+
+/* Ebene über der Folie (praesentation-ebene.js). Die Folie ist immer hell, deshalb feste Farben */
+.ebene{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;--eb:#1f6fb2;overflow:hidden}
+.eb-rahmen{position:absolute;border-radius:5px;outline:0}
+.eb-rahmen.kasten{box-shadow:0 0 0 2px var(--eb)}
+.eb-rahmen.kasten:focus-visible,.eb-rahmen.kasten:focus{box-shadow:0 0 0 2px var(--eb),0 0 0 5px rgba(31,111,178,.3)}
+.eb-rahmen.kasten.schreibt{box-shadow:0 0 0 1px rgba(31,111,178,.55)}
+.eb-rahmen.ohne{box-shadow:none!important}
+.eb-rahmen.ueber{box-shadow:0 0 0 1px rgba(31,111,178,.7)}
+.eb-rahmen.ueber.weg{background:rgba(253,246,227,.7);box-shadow:none;outline:2px dashed rgba(31,111,178,.6)}
+.eb-knoepfe{position:absolute;display:flex;height:24px;background:var(--eb);border-radius:6px;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.25);white-space:nowrap}
+.eb-knoepfe button,.eb-knoepfe .griff{display:grid;place-items:center;width:26px;height:24px;padding:0;border:0;background:none;color:#fff;cursor:pointer;border-radius:6px}
+.eb-knoepfe .griff{cursor:grab;touch-action:none;width:28px}
+.eb-knoepfe svg{width:15px;height:15px}
+.eb-knoepfe .griff svg{stroke-width:3}
+.eb-knoepfe button:hover,.eb-knoepfe .griff:hover{background:rgba(255,255,255,.25)}
+.eb-plus{position:absolute;width:18px;height:18px;padding:0;border:1.5px solid #fff;border-radius:50%;background:var(--eb);color:#fff;font:700 14px/14px system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.3);opacity:.75}
+.eb-plus:hover{opacity:1;transform:scale(1.15)}
+.eb-linie{position:absolute;background:#d9480f;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.eb-fahne{position:fixed;z-index:120;pointer-events:none;background:#1f6fb2;color:#fff;border-radius:6px;padding:3px 9px;font:600 12.5px system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.eb-ende{position:absolute;width:100%;border-top:1.5px dashed #a8434d}
+.eb-ende span{position:absolute;right:4px;top:0;font:11px system-ui,sans-serif;color:#a8434d;background:rgba(253,246,227,.85);padding:0 4px;border-radius:0 0 4px 4px}
+.schritt{position:absolute;height:16px;min-width:16px;padding:0 4px;border-radius:8px;border:1.5px solid #6c4fa3;background:#fff;color:#6c4fa3;font:700 10.5px/13px system-ui,sans-serif;text-align:center;opacity:.9}
+.tippt .eb-knoepfe,.tippt .eb-plus:not(.immer),.verschiebt .eb-plus,.tasten .eb-knoepfe,.tasten .eb-plus{opacity:0;pointer-events:none}
+.verschiebt .eb-knoepfe{opacity:0}
+.verschiebt,.verschiebt *{cursor:grabbing!important;user-select:none}
+.formular{position:fixed;z-index:80;width:350px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.3);padding:8px 12px 12px;font-size:13.5px}
+.formular.html{width:620px}
+.formular.auftrag{width:430px}
+.fkopf{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.formular svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fform{display:flex;flex-direction:column;gap:8px}
+.fform label,.fform .zeile{display:flex;gap:8px;align-items:center}
+.fform label>span:first-child,.fform .zeile>span:first-child{flex:0 0 82px;color:var(--muted);font-size:12.5px}
+.fform .feld{flex:1;min-width:0;padding:5px 8px;font-size:13.5px;border-radius:7px;resize:vertical}
+.fform .feld[type=number]{flex:0 0 96px}
+.fform label.ganz{flex-direction:column;align-items:stretch}
+.fform label.ganz>span:first-child{flex:none}
+.fform [data-teil=text]{font:12.5px/1.5 var(--mono)}
+.fform .feld.falsch{border-color:var(--err);outline-color:var(--err)}
+.fform .btn{padding:4px 9px;font-size:12.5px;border-radius:7px;white-space:nowrap}
+.fform small{color:var(--muted);font-size:12px}
+.fform .seg button{padding:3px 6px;font-size:12px;white-space:nowrap}
+.fform .bildfeld{display:flex;gap:10px;align-items:center}
+.thumb{width:110px;height:70px;border:1px solid var(--border);border-radius:7px;background:#fff;display:grid;place-items:center;overflow:hidden;color:#5b6578;font-size:12px;text-align:center}
+.thumb img{max-width:100%;max-height:68px;display:block}
 
 /* Markdown-Ansicht */
 .CodeMirror{flex:1;height:auto;min-height:0;font:13.5px/1.55 var(--mono);background:var(--ed-bg);color:var(--text)}
@@ -174,22 +189,14 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog h3{margin:0 0 10px;font-size:17px}
 dialog p{margin:0 0 10px}
 dialog ul{margin:0 0 10px;padding-left:20px}
-dialog .form{padding:0}
+dialog .form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+dialog .form>span{font-size:12.5px;color:var(--muted)}
+dialog .form .feld{padding:4px 8px;font-size:13.5px;border-radius:7px;width:100%;min-width:0}
 dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .wahl{list-style:none;margin:8px 0 0;padding:0;max-height:60vh;overflow:auto}
 .wahl li{padding:6px 10px;border-radius:8px;cursor:pointer;display:flex;gap:10px;justify-content:space-between}
 .wahl li small{color:var(--muted)}
 .wahl li.an{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 #suche{width:100%}
-@media (max-width:1000px){.flaeche{grid-template-columns:130px 1fr;grid-template-rows:1fr auto} section.rechts{grid-column:1/-1;border-top:1px solid var(--border);max-height:45vh}}
+@media (max-width:1000px){.flaeche{grid-template-columns:130px 1fr} .app.md .flaeche{grid-template-columns:130px 1fr;grid-template-rows:1fr auto} .app.md section.rechts{grid-column:1/-1;border-top:1px solid var(--border);max-height:45vh}}
 @media print{.app{display:none}}
-
-/* Bausteinliste: nur sichtbar, wenn fest eingeschaltet oder wenn darin etwas angewählt ist */
-@media (min-width:1001px){
-  .app:not(.mitliste):has(#mdPane[hidden]) .flaeche{grid-template-columns:150px minmax(360px,1fr);position:relative}
-  .app:not(.mitliste) #mitte{position:absolute;left:150px;top:0;bottom:0;width:340px;z-index:20;background:var(--panel);box-shadow:8px 0 24px rgba(0,0,0,.18);transform:translateX(-520px);visibility:visible;opacity:0;pointer-events:none}
-  body.tasten .app:not(.mitliste) #mitte,.app:not(.mitliste) #mitte:focus-within{transform:none;opacity:1;pointer-events:auto}
-  .flaeche{overflow:hidden}
-  #einfFolie{margin-left:auto}
-}
-@media (min-width:1001px){.app:not(.mitliste) #buehne,.app:not(.mitliste) section.rechts .steuer{width:100%;max-width:calc((100vh - 215px)*16/9);margin-left:auto;margin-right:auto}}

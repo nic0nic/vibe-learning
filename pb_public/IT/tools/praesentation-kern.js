@@ -737,10 +737,19 @@ function fabrik(global) {
   function ohneTrenner(t) {                                 // --- im Inhalt darf keine neue Folie beginnen
     return t.replace(/(^|\n)(---?)(?=\r?\n|$)/g, '$1$2 ');
   }
+  // Ein Codeblock ohne Ende würde beim nächsten Öffnen alle folgenden Folien schlucken
+  function zaunSchliessen(t) {
+    const z = zeilen(t), zaun = zaeune(z);
+    for (let i = 0; i < z.length; i++) {
+      const m = !zaun[i] && /^(\s*)(?:([-*+]|\d+[.)])\s+)?(`{3,}|~{3,})([^`]*)$/.exec(z[i].t);
+      if (m) return t + '\n' + m[1] + (m[2] ? '  ' : '') + m[3];
+    }
+    return t;
+  }
   function textSchreiben(e) {
     let t = String(e.text || '').replace(/\r\n?/g, '\n').replace(/^(?:[ \t]*\n)+/, '').trimEnd();
     if (!t) return '';
-    t = ohneTrenner(t);
+    t = ohneTrenner(zaunSchliessen(t));
     const o = optsNormal(e.opts);
     if (o.einblenden && o.einblenden.art === 'punkte' && e.typ === 'text' && mehrere(t)) { t = punkteSetzen(t, o.einblenden); o.einblenden = null; }
     if (optsLeer(o)) return t;
@@ -771,7 +780,7 @@ function fabrik(global) {
     }
     return auf + e.spalten.map(function (s) {
       const vor = s._vor === undefined ? '\n' : s._vor;
-      if (s._auf === '' && nurBild(s) && !s.breite && !optsNormal(s.elemente[0].opts).ausrichtung) return vor + (k.marken ? marke(s.elemente[0]) : '') + elementSchreiben(s.elemente[0], k);
+      if (s._auf === '' && nurBild(s) && !s.breite && !optsNormal(s.elemente[0].opts).ausrichtung) return vor + (k.marken ? marke(s.elemente[0]) : '') + elementSchreiben(s.elemente[0], k) + (k.marken ? '<!--pe:-->' : '');
       let a = s._auf;
       if (!a) a = raster ? '<div>' : '<div style="flex:' + zahl(s.breite || 1) + '; min-width:0;">';
       else if (!raster && (s.breite || null) !== (s._altBreite || null)) {
@@ -787,7 +796,7 @@ function fabrik(global) {
     const liste = e.kinder.slice();
     if (titel) {
       const alt = e._kopf, gleich = alt && alt._alt === JSON.stringify([sozial, titel]);
-      const kopf = Object.assign({ id: 'kopf' + e.id, _neben: 'kopf' }, alt, {
+      const kopf = Object.assign({ id: 'kopf' + e.id, _neben: 'kopf' }, alt, { _von: e.id,
         roh: gleich ? alt.roh : '## ' + titel + ({ einzel: ' :bust_in_silhouette:', partner: ' :busts_in_silhouette:', gruppe: ' :busts_in_silhouette: :busts_in_silhouette:' }[sozial] || '') });
       let n = alt && alt._vg ? liste.findIndex(function (x) { return x.id === alt._vg; }) + 1 : 0;
       if (!n) while (n < liste.length && liste[n].typ === 'countdown' && !(alt && liste[n]._vg === alt.id)) n++;
@@ -811,7 +820,8 @@ function fabrik(global) {
     if (e.typ === 'countdown') t = '<!-- COUNTDOWN: ' + (d.ton === false ? jsonText({ zeit: String(zeit), ton: false }) : zeit) + ' -->';
     return !t || optsLeer(o) ? t : huelle(t, o, e.typ === 'html');
   }
-  function marke(e) { return '<!--pe:' + e.id + '-->'; }
+  // Marken für den Rahmen beim Bearbeiten: <!--pe:id typ-->, bei der Überschrift eines Auftrags dessen id und typ kopf
+  function marke(e) { return '<!--pe:' + (e._neben ? e._von + ' kopf' : e.id + ' ' + e.typ) + '-->'; }
   function neu(e) { return e._neben ? false : e.typ === 'auftrag' || e.typ === 'spalten' ? !e._auf : e.roh === undefined || e._alt !== abdruck(e); }
 
   // Glieder hintereinander; der alte Zwischenraum gilt nur, wenn noch dasselbe Glied davor steht
@@ -824,7 +834,7 @@ function fabrik(global) {
       let vor = e._vg !== undefined && e._vg === (davor ? davor.id : '') && (davor || alt._letztes !== undefined) ? e._vor : davor ? '\n\n' : anfang;
       if ((davorNeu || (neu(e) && !(e._html && t[0] === '<') && (davor || e.typ !== 'countdown'))) && (davor || alt._letztes !== undefined) && !leerzeile(vor) && !(!davor && k.folie)) vor = '\n\n';
       if (!t) return;
-      r += vor + (k.marken && !e._neben ? marke(e) + (e._html && t[0] === '<' ? '' : '\n\n') : '') + t;
+      r += vor + (k.marken && e._neben !== 'attribute' ? marke(e) + (e._html && t[0] === '<' ? '' : '\n\n') : '') + t;
       davor = e; davorNeu = neu(e);
     });
     let schluss = alt._letztes !== undefined && alt._letztes === (davor ? davor.id : '') ? alt._ende : ende;
@@ -1128,8 +1138,8 @@ function fabrik(global) {
     return CD_CSS + '<div class="countdown" data-s="' + sek + '" data-start="' + start + '" data-ton="' + (ton ? 1 : 0) + '">' +
       '<input class="cd-zeit" value="' + start + '" readonly tabindex="-1" autocomplete="off" title="Klick, um die Zeit zu ändern" ' +
       'style="width:' + Math.max(4, start.length) + 'ch" onfocus="' + CD_FOKUS + '" onclick="' + CD_KLICK + '" onkeydown="' + CD_TASTE + '" onblur="' + CD_ENDE + '">' +
-      '<button type="button" class="cd-start" title="Start/Pause" aria-label="Start oder Pause" onclick="' + CD_START + '"></button>' +
-      '<button type="button" class="cd-reset" title="Zurücksetzen" onclick="' + CD_RESET + '">↺</button></div>';
+      '<button type="button" class="cd-start" onmousedown="event.preventDefault()" title="Start/Pause" aria-label="Start oder Pause" onclick="' + CD_START + '"></button>' +
+      '<button type="button" class="cd-reset" onmousedown="event.preventDefault()" title="Zurücksetzen" onclick="' + CD_RESET + '">↺</button></div>';
   }
   // Countdown: wörtlich aus build_stunde.py, damit Vorschau und fertige Folien gleich aussehen
   const CD_CSS = "<style>div.arbeitsauftrag{position:relative}.countdown{position:absolute;top:24px;right:30px;z-index:10;display:flex;align-items:center;gap:8px;backgr" +
@@ -1138,13 +1148,15 @@ function fabrik(global) {
     "radius:8px;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;outline:none}.countdown .cd-zeit:hover{background:rgba(43,42,80" +
     ",.1)}.countdown.eingabe .cd-zeit{background:#fff;color:#2b2a50;cursor:text;box-shadow:0 0 0 3px #268bd2}.countdown button{display:flex;align-items:cen" +
     "ter;justify-content:center;width:54px;height:54px;margin:0;padding:0;border:0;border-radius:10px;background:rgba(43,42,80,.12);color:inherit;font:bold" +
-    " 38px/1 sans-serif;cursor:pointer}.countdown button:hover{background:rgba(43,42,80,.25)}.countdown .cd-start::before{content:'';width:26px;height:30px" +
+    " 38px/1 sans-serif;cursor:pointer}.countdown button:hover{background:rgba(43,42,80,.25)}" +
+    ".countdown button{order:-1}@media (hover:hover){.countdown:not(:hover):not(:focus-within) button{position:absolute;opacity:0;pointer-events:none}}" +
+    ".countdown .cd-start::before{content:'';width:26px;height:30px" +
     ";background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}.countdown.laeuft .cd-start::before{clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65" +
     "% 0,100% 0,100% 100%,65% 100%,65% 0)}.countdown.pausiert .cd-zeit{opacity:.6}.countdown.eingabe .cd-zeit{opacity:1}.countdown.knapp{color:#c0392b;bord" +
     "er-color:#c0392b}.countdown.abgelaufen{color:#fff;background:#c0392b;border-color:#c0392b;animation:cd-blink 1s step-start infinite}.countdown.abgelau" +
     "fen.eingabe{animation:none}@media print{.countdown button{display:none}}@keyframes cd-blink{50%{opacity:.35}}</style>";
   // Knopf Start/Pause
-  const CD_START = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');if(e.t){clearInterval(e.t);e.t=0;e.r=Math.max(1,e.z-Date.now()" +
+  const CD_START = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');d.blur();if(e.t){clearInterval(e.t);e.t=0;e.r=Math.max(1,e.z-Date.now()" +
     ");e.classList.remove('laeuft');e.classList.add('pausiert');return}if(!(e.r>0)){e.r=e.dataset.s*1000;e.classList.remove('knapp','abgelaufen')}if(e.data" +
     "set.ton=='1'){if(!e.ac){try{e.ac=new(window.AudioContext||window.webkitAudioContext)()}catch(x){}}if(e.ac){e.ac.resume()}}e.z=Date.now()+e.r;e.classLi" +
     "st.remove('pausiert');e.classList.add('laeuft');var f=function(){var r=Math.max(0,Math.ceil((e.z-Date.now())/1000));d.value=Math.floor(r/60)+String.fr" +
@@ -1153,7 +1165,7 @@ function fabrik(global) {
     "Gain();s.frequency.value=880;s.connect(g);g.connect(c.destination);var t=c.currentTime+o;g.gain.setValueAtTime(0.4,t);g.gain.exponentialRampToValueAtT" +
     "ime(0.001,t+0.4);s.start(t);s.stop(t+0.4)})}}d.style.width=Math.max(4,d.value.length)+'ch'};f();e.t=setInterval(f,250)";
   // Knopf ↺
-  const CD_RESET = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');clearInterval(e.t);e.t=0;e.r=0;e.classList.remove('laeuft','pa" +
+  const CD_RESET = "event.stopPropagation();this.blur();var e=this.parentNode,d=e.querySelector('.cd-zeit');d.blur();clearInterval(e.t);e.t=0;e.r=0;e.classList.remove('laeuft','pa" +
     "usiert','knapp','abgelaufen');d.value=e.dataset.start;d.style.width=Math.max(4,d.value.length)+'ch'";
   // Zeit angeklickt: anhalten, Feld freigeben
   const CD_FOKUS = "var i=this,e=i.parentNode;if(e.ed){return}if(e.t){clearInterval(e.t);e.t=0;e.r=Math.max(1,e.z-Date.now());e.classList.remove('laeuft');e.classList.add" +
@@ -1183,12 +1195,12 @@ function fabrik(global) {
     "dialog.klasse textarea { width:100%; box-sizing:border-box; font:inherit; }\n" +
     ".kl-weg { display:flex; flex-wrap:wrap; gap:4px 16px; }\n" +
     "html, body { width:100%; height:100%; margin:0; overflow:hidden; }\n" +
-    ".bearbeiten .reveal .slides section .fragment { opacity:1; visibility:inherit; transform:none; }\n" +
+    "@media print { .gruppen-leiste { display:none; } html, body { overflow:visible; height:auto; } }\n";
+  const BEARBEITEN_CSS = ".bearbeiten .reveal .slides section .fragment { opacity:1; visibility:inherit; transform:none; }\n" +
     ".bearbeiten .countdown > * { pointer-events:none; }\n" +
     ".bearbeiten .slides [data-pe] { cursor:pointer; }\n" +
     ".bearbeiten .slides [data-pe]:hover { outline:2px dashed #268bd2; outline-offset:6px; }\n" +
-    ".bearbeiten .slides .pe-markiert { outline:3px solid #268bd2 !important; outline-offset:6px; }\n" +
-    "@media print { .gruppen-leiste { display:none; } html, body { overflow:visible; height:auto; } }\n";
+    ".bearbeiten .slides .pe-markiert { outline:3px solid #268bd2 !important; outline-offset:6px; }\n";
 
   // Alles, was der Rahmen braucht: Markdown je Folie und Einstellungen von reveal
   function vorbereiten(satz, bearbeiten) {
@@ -1224,7 +1236,7 @@ function fabrik(global) {
     });
     return '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>' + attrSicher(v.titel) +
       '</title>\n<!-- Enthält reveal.js (MIT), marked (MIT), highlight.js (BSD-3-Clause) und die Schriften Lato und League Gothic (OFL 1.1) -->\n<style>' +
-      [paket.css, paket.thema, paket.codestil, RAHMEN_CSS].filter(Boolean).join('\n') + '</style>\n</head>\n<body>\n<div class="reveal"><div class="slides"></div></div>\n' +
+      [paket.css, paket.thema, paket.codestil, RAHMEN_CSS, o.bearbeiten && BEARBEITEN_CSS].filter(Boolean).join('\n') + '</style>\n</head>\n<body>\n<div class="reveal"><div class="slides"></div></div>\n' +
       '<noscript>Die Präsentation braucht JavaScript.</noscript>\n' + lauf + skript('(0,eval)(' + js('window.Praesentation=(' + fabrik.toString() + ')(window)') + ')') +
       skript('Praesentation._anzeigen(' + js({ inhalt: v, bilder: bilder, folie: o.folie || 0, namen: o.namen !== false, bearbeiten: !!o.bearbeiten, drucken: !!o.drucken }) + ')') + '</body>\n</html>\n';
   }
@@ -1359,10 +1371,17 @@ function fabrik(global) {
       });
       const gang = doc.createTreeWalker($('.slides'), 128 /* Kommentare */), marken = [];
       while (gang.nextNode()) if (/^pe:/.test(gang.currentNode.data)) marken.push(gang.currentNode);
+      // Jedes Element bekommt data-pe (id) und data-pe-art (typ), die Überschrift eines Auftrags nur data-pe-kopf
       marken.forEach(function (k) {
+        const teil = k.data.slice(3).split(' '), id = teil[0], art = teil[1];
+        let da = false;
+        if (!id) return;
+        const merke = function (g) { da = true; if (art === 'kopf') g.setAttribute('data-pe-kopf', id); else { g.setAttribute('data-pe', id); g.setAttribute('data-pe-art', art); } };
         for (let g = k.nextSibling; g && !(g.nodeType === 8 && /^pe:/.test(g.data)); g = g.nextSibling) {
-          if (g.nodeType === 1 && g.tagName !== 'STYLE') g.setAttribute('data-pe', k.data.slice(3));
+          if (g.nodeType === 3 && g.data.trim()) { const s = el('span'); g.replaceWith(s); s.append(g); g = s; }   // Text ohne Element
+          if (g.nodeType === 1 && g.tagName !== 'STYLE') merke(g);
         }
+        if (!da) { const s = el('div'); k.after(s); merke(s); }                                                  // z. B. nur ein Kommentar
       });
       doc.querySelectorAll('.gruppen[data-spec]').forEach(gruppenZeichnen);
       if (markiert) markieren(markiert);
