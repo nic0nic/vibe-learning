@@ -1672,6 +1672,16 @@ dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px
 @media (max-width:1000px){.flaeche{grid-template-columns:130px 1fr;grid-template-rows:1fr auto} section.rechts{grid-column:1/-1;border-top:1px solid var(--border);max-height:45vh}}
 @media print{.app{display:none}}
 
+/* Bausteinliste: nur sichtbar, wenn fest eingeschaltet oder wenn darin etwas angewählt ist */
+@media (min-width:1001px){
+  .app:not(.mitliste):has(#mdPane[hidden]) .flaeche{grid-template-columns:150px minmax(360px,1fr);position:relative}
+  .app:not(.mitliste) #mitte{position:absolute;left:150px;top:0;bottom:0;width:340px;z-index:20;background:var(--panel);box-shadow:8px 0 24px rgba(0,0,0,.18);transform:translateX(-520px);visibility:visible;opacity:0;pointer-events:none}
+  body.tasten .app:not(.mitliste) #mitte,.app:not(.mitliste) #mitte:focus-within{transform:none;opacity:1;pointer-events:auto}
+  .flaeche{overflow:hidden}
+  #einfFolie{margin-left:auto}
+}
+@media (min-width:1001px){.app:not(.mitliste) #buehne,.app:not(.mitliste) section.rechts .steuer{width:100%;max-width:calc((100vh - 215px)*16/9);margin-left:auto;margin-right:auto}}
+
 </style>
 </head>
 <body>
@@ -1700,19 +1710,21 @@ dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px
       <button class="btn" id="neueFolie" type="button" data-taste="N">+ Folie</button>
     </nav>
     <section class="mitte" id="mitte" aria-label="Elemente der Folie">
-      <div class="beispiel" id="beispiel" hidden><span>Beispiel zum Ausprobieren</span><button class="btn haupt" type="button" id="leeren">Leer beginnen</button></div>
-      <div class="beispiel warn" id="fehlend" hidden></div>
       <div id="elemente"></div>
       <button class="einf" id="einfuegen" type="button" data-taste="I">+ Baustein</button>
       <label class="notiz"><span class="nr" data-nr="0">0</span><span>Notizen</span><textarea id="notizen" rows="1" placeholder="nur für dich, beim Präsentieren mit Taste S"></textarea></label>
     </section>
     <section class="mitte md" id="mdPane" aria-label="Markdown der ganzen Datei" hidden><textarea id="mdText"></textarea></section>
     <section class="rechts" aria-label="Folie">
+      <div class="beispiel" id="beispiel" hidden><span>Beispiel zum Ausprobieren</span><button class="btn haupt" type="button" id="leeren">Leer beginnen</button></div>
+      <div class="beispiel warn" id="fehlend" hidden></div>
       <div class="buehne" id="buehne"></div>
       <div class="steuer">
         <button class="btn" id="schrittZ" type="button" title="Schritt zurück" aria-label="Schritt zurück"></button>
         <button class="btn" id="schrittV" type="button" title="Nächster Schritt" data-taste="↵" aria-label="Nächster Schritt"></button>
         <span id="schrittText"></span>
+        <button class="btn" type="button" id="einfFolie" title="Baustein einfügen (Alt+I)" onclick="document.getElementById('einfuegen').click()">+ Baustein</button>
+        <button class="btn" type="button" id="spalteBtn" title="Liste der Bausteine mit allen Einstellungen fest anzeigen" onclick="document.getElementById('app').classList.toggle('mitliste')">Einstellungen</button>
       </div>
       <div class="reihenfolge" id="reihenfolge" data-taste="O"></div>
     </section>

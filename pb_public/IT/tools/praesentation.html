@@ -48,19 +48,21 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
       <button class="btn" id="neueFolie" type="button" data-taste="N">+ Folie</button>
     </nav>
     <section class="mitte" id="mitte" aria-label="Elemente der Folie">
-      <div class="beispiel" id="beispiel" hidden><span>Beispiel zum Ausprobieren</span><button class="btn haupt" type="button" id="leeren">Leer beginnen</button></div>
-      <div class="beispiel warn" id="fehlend" hidden></div>
       <div id="elemente"></div>
       <button class="einf" id="einfuegen" type="button" data-taste="I">+ Baustein</button>
       <label class="notiz"><span class="nr" data-nr="0">0</span><span>Notizen</span><textarea id="notizen" rows="1" placeholder="nur für dich, beim Präsentieren mit Taste S"></textarea></label>
     </section>
     <section class="mitte md" id="mdPane" aria-label="Markdown der ganzen Datei" hidden><textarea id="mdText"></textarea></section>
     <section class="rechts" aria-label="Folie">
+      <div class="beispiel" id="beispiel" hidden><span>Beispiel zum Ausprobieren</span><button class="btn haupt" type="button" id="leeren">Leer beginnen</button></div>
+      <div class="beispiel warn" id="fehlend" hidden></div>
       <div class="buehne" id="buehne"></div>
       <div class="steuer">
         <button class="btn" id="schrittZ" type="button" title="Schritt zurück" aria-label="Schritt zurück"></button>
         <button class="btn" id="schrittV" type="button" title="Nächster Schritt" data-taste="↵" aria-label="Nächster Schritt"></button>
         <span id="schrittText"></span>
+        <button class="btn" type="button" id="einfFolie" title="Baustein einfügen (Alt+I)" onclick="document.getElementById('einfuegen').click()">+ Baustein</button>
+        <button class="btn" type="button" id="spalteBtn" title="Liste der Bausteine mit allen Einstellungen fest anzeigen" onclick="document.getElementById('app').classList.toggle('mitliste')">Einstellungen</button>
       </div>
       <div class="reihenfolge" id="reihenfolge" data-taste="O"></div>
     </section>

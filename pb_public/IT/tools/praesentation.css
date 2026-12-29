@@ -183,3 +183,13 @@ dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px
 #suche{width:100%}
 @media (max-width:1000px){.flaeche{grid-template-columns:130px 1fr;grid-template-rows:1fr auto} section.rechts{grid-column:1/-1;border-top:1px solid var(--border);max-height:45vh}}
 @media print{.app{display:none}}
+
+/* Bausteinliste: nur sichtbar, wenn fest eingeschaltet oder wenn darin etwas angewählt ist */
+@media (min-width:1001px){
+  .app:not(.mitliste):has(#mdPane[hidden]) .flaeche{grid-template-columns:150px minmax(360px,1fr);position:relative}
+  .app:not(.mitliste) #mitte{position:absolute;left:150px;top:0;bottom:0;width:340px;z-index:20;background:var(--panel);box-shadow:8px 0 24px rgba(0,0,0,.18);transform:translateX(-520px);visibility:visible;opacity:0;pointer-events:none}
+  body.tasten .app:not(.mitliste) #mitte,.app:not(.mitliste) #mitte:focus-within{transform:none;opacity:1;pointer-events:auto}
+  .flaeche{overflow:hidden}
+  #einfFolie{margin-left:auto}
+}
+@media (min-width:1001px){.app:not(.mitliste) #buehne,.app:not(.mitliste) section.rechts .steuer{width:100%;max-width:calc((100vh - 215px)*16/9);margin-left:auto;margin-right:auto}}
