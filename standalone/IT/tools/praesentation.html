@@ -1920,6 +1920,14 @@ function(e){"object"==typeof exports&&"object"==typeof module?e(require("../../l
  *                        {art:'markiere', elementId}               Rahmen um ein Element (nur bearbeiten)
  *   Nachrichten heraus:  {art:'bereit'}, {art:'folie', folie, schritt, schritte}, {art:'notizen'} nach Taste S und
  *                        {art:'eingabe', an} beim Ändern der Countdown-Zeit (notizen nicht bei bearbeiten)
+ *     Klassen vom Server (nur wenn namen gilt und die Seite sie schickt, der Rahmen selbst hat keinen Netzzugriff):
+ *       hinein: {art:'klassen', stand:'da'|'abgemeldet'|'fehler', text?, klassen:[{id, name, anzahl, lehrer?}]}
+ *               {art:'klasse', id, name, schueler:[{k, name}], merk?, wahl?, text?}  k = Kennung, name '' = nicht hinterlegt,
+ *                 wahl oder ungefragt = gemerkte Klasse, gilt für alle Folien; text = Fehlermeldung statt schueler
+ *       heraus: {art:'klasseHolen', id}, {art:'klasseWahl', id} ('' = Eingabe von Hand), {art:'klasseName', k, name},
+ *               {art:'klasseStand', id, merk:{wurf, weg:[k]}} nach Auslosen und Abwesenden, kommt als merk zurück,
+ *               {art:'klasseAnmelden'}, {art:'eingabe', an} auch beim Öffnen und Schließen des Fensters „Klasse“
+ *       Ohne eigene Wahl lädt der Rahmen die eigene Klasse, die in GRUPPEN steht. Namen vom Server werden nicht gespeichert.
  *     nur bearbeiten:    {art:'wahl', folie, elementId, doppelt}, {art:'taste', taste, alt, strg, umschalt}
  *                        {art:'lage', folie, elemente: [{elementId, x, y, b, h}]} in Pixeln des Rahmens
  */
@@ -3065,6 +3073,9 @@ function fabrik(global) {
     "dialog.klasse button, dialog.klasse input { font:inherit; }\n" +
     "dialog.klasse textarea { width:100%; box-sizing:border-box; font:inherit; }\n" +
     ".kl-weg { display:flex; flex-wrap:wrap; gap:4px 16px; }\n" +
+    ".kl-namen { display:grid; grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)); gap:6px 16px; }\n" +
+    ".kl-namen label { display:flex; justify-content:space-between; align-items:center; gap:8px; }\n" +
+    ".kl-namen input { width:9rem; }\n" +
     "html, body { width:100%; height:100%; margin:0; overflow:hidden; }\n" +
     "@media print { .gruppen-leiste { display:none; } html, body { overflow:visible; height:auto; } }\n";
   const BEARBEITEN_CSS = ".bearbeiten .reveal .slides section .fragment { opacity:1; visibility:inherit; transform:none; }\n" +
@@ -3271,20 +3282,70 @@ function fabrik(global) {
       ['localStorage', 'sessionStorage'].forEach(function (w) { speicher(w, function (s) { s.removeItem(SCHLUESSEL); }); });
       if (Object.keys(daten.klassen).length) speicher(gemerkt ? 'localStorage' : 'sessionStorage', function (s) { s.setItem(SCHLUESSEL, JSON.stringify(daten)); });
     }
+    // Klassen aus der Schülerverwaltung: die Seite schickt sie, sie bleiben nur im Arbeitsspeicher
+    const server = { stand: '', text: '', klassen: [], geladen: {}, gefragt: {}, je: {}, wahl: '', fehler: {} };   // gefragt = Antwort steht aus, je = irgendwann gefragt
+    let handJetzt = false, fenster = null;
+    const kurzName = function (n) { return String(n || '').trim().toLowerCase().replace(/^klasse\s+/, '').replace(/\s+/g, ''); };
+    const eigene = function (spec) {
+      const s = kurzName(spec.klasse);
+      return s ? server.klassen.find(function (k) { return !k.lehrer && kurzName(k.name) === s; }) : null;
+    };
+    function klasseHolen(id) { server.gefragt[id] = server.je[id] = true; senden({ art: 'klasseHolen', id: id }); }
+    function passendeHolen() {
+      if (server.wahl || !mitNamen) return;
+      doc.querySelectorAll('.gruppen[data-spec]').forEach(function (feld) {
+        const k = eigene(JSON.parse(decodeURIComponent(feld.dataset.spec)));
+        if (k && !server.geladen[k.id] && !server.gefragt[k.id] && !server.fehler[k.id]) klasseHolen(k.id);
+      });
+    }
+    // Welche Klasse gilt? Selbst gewählt vor der Klasse aus GRUPPEN vor früher gemerkten Eingaben
+    function klasseFuer(spec) {
+      const vomServer = function (id) { const k = server.geladen[id]; return k && { id: id, name: k.name, namen: k.schueler.map(function (s) { return s.k; }), wurf: k.wurf, weg: k.weg, zeige: function (x) { return k.schueler.find(function (s) { return s.k === x; }).name || x; } }; };
+      const vonHand = function (name) { const k = daten.klassen[name]; if (!k) return null; k.wurf = k.wurf || {}; return { id: '', name: name, namen: k.namen, wurf: k.wurf, weg: abwesend[name] || [], zeige: function (x) { return x; } }; };
+      if (!mitNamen) return null;                           // PDF und Vorschau bleiben ohne Namen, damit man sie weitergeben kann
+      const e = server.wahl ? null : eigene(spec);
+      return (server.wahl && vomServer(server.wahl)) || ((handJetzt || !gemerkt) && vonHand(daten.aktiv)) || (e && vomServer(e.id)) || vonHand(daten.aktiv) || vonHand(spec.klasse) || null;
+    }
+    function klassenNachricht(n) {
+      if (!mitNamen) return;
+      const text = function (x) { return x === undefined || x === null ? '' : String(x); };
+      if (n.art === 'klassen') {
+        server.stand = text(n.stand); server.text = text(n.text); server.gefragt = {}; server.fehler = {};
+        server.klassen = server.stand === 'da' ? (n.klassen || []).map(function (k) { return { id: text(k.id), name: text(k.name), anzahl: Number(k.anzahl) || 0, lehrer: text(k.lehrer) }; }) : [];
+        const da = function (id) { return server.klassen.some(function (k) { return k.id === id; }); };
+        Object.keys(server.geladen).forEach(function (id) { if (!da(id)) delete server.geladen[id]; });
+        if (!da(server.wahl)) server.wahl = '';
+        passendeHolen(); alleGruppen();
+        if (fenster && fenster.neu) fenster.neu();
+      }
+      if (n.art === 'klasse') {
+        const id = text(n.id), k = server.klassen.find(function (x) { return x.id === id; });
+        delete server.gefragt[id];
+        if (!k) return;
+        if (n.schueler && !n.text) {
+          const alt = server.geladen[id], m = alt || n.merk || {};
+          delete server.fehler[id];
+          server.geladen[id] = { name: text(n.name) || k.name, wurf: Object.assign({}, m.wurf), weg: (m.weg || []).map(text),
+            schueler: n.schueler.map(function (s) { return { k: text(s.k), name: text(s.name).trim() }; }) };
+          if (n.wahl || !server.je[id]) server.wahl = id;
+        } else server.fehler[id] = text(n.text) || 'Die Klasse konnte nicht geladen werden.';
+        alleGruppen();
+        if (fenster && fenster.klasse) fenster.klasse(id);
+      }
+    }
+    function merkeStand(id) { const k = server.geladen[id]; if (k) senden({ art: 'klasseStand', id: id, merk: { wurf: k.wurf, weg: k.weg } }); }
     function gruppenZeichnen(feld) {
       const spec = JSON.parse(decodeURIComponent(feld.dataset.spec));
-      const name = daten.klassen[daten.aktiv] ? daten.aktiv : daten.klassen[spec.klasse] ? spec.klasse : '';
-      const k = mitNamen ? daten.klassen[name] : null;     // PDF und Vorschau bleiben ohne Namen, damit man sie weitergeben kann
-      const weg = abwesend[name] || [], da = k ? k.namen.filter(function (n) { return !weg.includes(n); }) : [];
+      const k = klasseFuer(spec), name = k ? k.name : '';
+      const weg = k ? k.weg : [], da = k ? k.namen.filter(function (n) { return !weg.includes(n); }) : [];
       const n = Math.min(60, spec.namen && spec.namen.length ? spec.namen.length : spec.gruppen ? Number(spec.gruppen) || 1 : k ? Math.max(1, Math.floor(da.length / (spec.groesse || 4))) : 4);
       const schluessel = 'wurf:' + spec.seed + ':' + n;
-      k && (k.wurf = k.wurf || {});
       const teile = k && da.length >= n ? gruppenZuteilen(da, n, Number(spec.seed) + 1000003 * (k.wurf[schluessel] || 0)) : Array.from({ length: n }, function () { return []; });
       feld.textContent = '';
       const kasten = el('div', '', 'gruppen-container');
       teile.forEach(function (mitglieder, i) {
         const box = el('div', '', 'gruppenbox'), ul = el('ul');
-        mitglieder.forEach(function (m) { ul.append(el('li', m)); });
+        mitglieder.forEach(function (m) { ul.append(el('li', k.zeige(m))); });
         box.append(el('h3', (spec.namen || [])[i] || 'Gruppe ' + (i + 1)), ul);
         kasten.append(box);
       });
@@ -3295,14 +3356,111 @@ function fabrik(global) {
         const b = el('button', text);
         b.type = 'button';
         b.addEventListener('click', function () { b.blur(); tun(); });
+        b.addEventListener('keydown', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') ev.stopPropagation(); });   // nicht weiterblättern
         leiste.append(b);
       };
-      knopf(!k ? 'Namen eingeben' : name === 'Klasse' ? 'Namen ändern' : /^klasse\b/i.test(name) ? name : 'Klasse ' + name, function () { dialog(name || (/ANPASSEN/.test(spec.klasse || '') ? '' : spec.klasse || '')); });
+      knopf(!k ? (server.stand ? 'Klasse wählen' : 'Namen eingeben') : name === 'Klasse' ? 'Namen ändern' : /^klasse\b/i.test(name) ? name : 'Klasse ' + name, function () {
+        const vonHand = (k && !k.id && name) || (/ANPASSEN/.test(spec.klasse || '') ? '' : spec.klasse || '');
+        if (server.stand) klassenFenster(k ? k.id : '', vonHand); else dialog(vonHand);
+      });
       if (k && da.length < n) leiste.append(el('span', 'Nur ' + da.length + ' Anwesende für ' + n + ' Gruppen'));
-      if (k) knopf('Neu auslosen', function () { k.wurf[schluessel] = (k.wurf[schluessel] || 0) + 1; sichern(); alleGruppen(); });
+      if (k) knopf('Neu auslosen', function () { k.wurf[schluessel] = (k.wurf[schluessel] || 0) + 1; if (k.id) merkeStand(k.id); else sichern(); alleGruppen(); });
       feld.append(leiste);
     }
     function alleGruppen() { doc.querySelectorAll('.gruppen[data-spec]').forEach(gruppenZeichnen); global.Reveal.layout(); }
+    // Fenster zeigen: Tasten bleiben darin, die Seite erfährt davon (Esc im Vollbild, siehe 'verwerfen')
+    function oeffneFenster(d) {
+      d.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+      d.addEventListener('close', function () { d.remove(); if (fenster && fenster.d === d) fenster = null; if (!doc.querySelector('dialog.klasse')) senden({ art: 'eingabe', an: false }); });
+      doc.body.append(d);
+      d.showModal();
+      senden({ art: 'eingabe', an: true });
+    }
+    // Auswahl der Klassen aus der Schülerverwaltung
+    function klassenFenster(id, vonHand) {
+      const d = el('dialog', '', 'klasse'), form = el('form'), inhaltF = el('div'), zeile = el('p');
+      const knopf = function (text, klasse, tun) { const b = el('button', text, klasse); b.type = 'button'; b.addEventListener('click', tun); zeile.append(b, ' '); return b; };
+      const meldung = el('p', '', 'kl-meldung');
+      let wahl = null, ok = null;
+      meldung.setAttribute('role', 'status');
+      form.append(el('h2', 'Klasse'), inhaltF, meldung, zeile);
+      d.append(form);
+      const klasseZeigen = function () {
+        const k = server.geladen[wahl.value];
+        inhaltF.querySelectorAll('fieldset').forEach(function (x) { x.remove(); });
+        ok.disabled = !k || !k.schueler.length;
+        meldung.textContent = server.fehler[wahl.value] || (!wahl.value ? '' : !k ? 'Die Klasse wird geladen …' : k.schueler.length ? '' : 'In dieser Klasse gibt es noch keine Zugänge.');
+        if (!k || !k.schueler.length) return;
+        const abw = el('fieldset'), l1 = el('div', '', 'kl-weg');
+        abw.append(el('legend', 'Heute abwesend'), l1);
+        k.schueler.forEach(function (s) {
+          const l = el('label'), c = el('input');
+          c.type = 'checkbox'; c.value = s.k; c.checked = k.weg.includes(s.k);
+          l.append(c, ' ' + (s.name || s.k));
+          l1.append(l);
+        });
+        inhaltF.append(abw);
+        const ohne = k.schueler.filter(function (s) { return !s.name; });
+        if (!ohne.length) return;
+        const fehlt = el('fieldset'), l2 = el('div', '', 'kl-namen');
+        fehlt.append(el('legend', 'Zugänge ohne Namen'), l2, el('p', 'Die Namen bleiben in diesem Browser und stehen auch in der Schülerverwaltung. Leere Felder zeigen den Zugang.'));
+        ohne.forEach(function (s) {
+          const l = el('label', s.k), c = el('input');
+          c.maxLength = 80; c.autocomplete = 'off'; c.dataset.k = s.k;
+          l.append(c);
+          l2.append(l);
+        });
+        inhaltF.append(fehlt);
+      };
+      const waehlen = function () {
+        if (wahl.value && !server.geladen[wahl.value]) { delete server.fehler[wahl.value]; if (!server.gefragt[wahl.value]) klasseHolen(wahl.value); }
+        klasseZeigen();
+      };
+      const aufbauen = function () {
+        const bisher = wahl ? wahl.value : id, imFenster = d.contains(doc.activeElement);
+        inhaltF.textContent = ''; zeile.textContent = ''; meldung.textContent = ''; wahl = null; ok = null;
+        if (server.stand === 'da' && server.klassen.length) {
+          const l = el('label', 'Klasse '), p = el('p');
+          wahl = el('select', '', 'kl-wahl');
+          wahl.append(new global.Option('Bitte wählen', ''));
+          server.klassen.forEach(function (k) { wahl.append(new global.Option(k.name + (k.lehrer ? ', ' + k.lehrer : '') + ' (' + k.anzahl + ')', k.id)); });
+          wahl.value = server.klassen.some(function (k) { return k.id === bisher; }) ? bisher : server.klassen.length === 1 ? server.klassen[0].id : '';
+          wahl.addEventListener('change', waehlen);
+          l.append(wahl); p.append(l); inhaltF.append(p);
+          ok = knopf('Übernehmen', 'kl-ok', uebernehmen);
+          waehlen();
+        } else {
+          inhaltF.append(el('p', server.text || (server.stand === 'da' ? 'In der Schülerverwaltung gibt es noch keine Klasse.' : server.stand === 'abgemeldet' ? 'Nach der Anmeldung stehen hier die Klassen aus der Schülerverwaltung.' : 'Die Klassen konnten nicht geladen werden.')));
+          if (server.stand === 'abgemeldet') knopf('Als Lehrkraft anmelden', 'kl-anmelden', function () { d.close(); senden({ art: 'klasseAnmelden' }); });
+        }
+        knopf(server.klassen.length ? 'Andere Klasse von Hand eingeben' : 'Namen von Hand eingeben', 'kl-hand', function () { dialog(vonHand); d.close(); });
+        knopf('Abbrechen', 'kl-zu', function () { d.close(); });
+        if (imFenster) (wahl || zeile.firstChild).focus();
+      };
+      form.addEventListener('keydown', function (ev) {      // Enter im Namensfeld geht zum nächsten, am Ende zu „Übernehmen“
+        if (ev.key !== 'Enter' || !ev.target.dataset.k) return;
+        const l = Array.from(form.querySelectorAll('input[data-k]'));
+        ev.preventDefault();
+        (l[l.indexOf(ev.target) + 1] || ok).focus();
+      });
+      form.addEventListener('submit', function (ev) { ev.preventDefault(); });
+      function uebernehmen() {                              // kein submit: der Rahmen darf keine Formulare absenden
+        const k = wahl && server.geladen[wahl.value];
+        if (!k || !k.schueler.length) return;
+        form.querySelectorAll('input[data-k]').forEach(function (c) {
+          const name = c.value.trim(), s = k.schueler.find(function (x) { return x.k === c.dataset.k; });
+          if (name && s) { s.name = name; senden({ art: 'klasseName', k: s.k, name: name }); }
+        });
+        k.weg = Array.from(form.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.value; });
+        server.wahl = wahl.value; handJetzt = false;
+        senden({ art: 'klasseWahl', id: wahl.value });
+        merkeStand(wahl.value);
+        d.close(); alleGruppen();
+      }
+      aufbauen();
+      fenster = { d: d, neu: aufbauen, klasse: function (x) { if (wahl && wahl.value === x && !form.querySelector('fieldset')) klasseZeigen(); } };
+      oeffneFenster(d);
+    }
     function dialog(name) {
       const d = el('dialog', '', 'klasse'), k = daten.klassen[name], id = 'kl' + (++nr);
       d.innerHTML = '<form method="dialog"><h2>Klasse</h2><p><label>Bezeichnung <input class="kl-name" maxlength="30" autocomplete="off"></label></p>' +
@@ -3310,7 +3468,7 @@ function fabrik(global) {
         '<p><label>CSV- oder Textdatei öffnen <input type="file" accept=".csv,.txt,.tsv"></label></p>' +
         '<p><label><input type="checkbox" class="kl-merken"> Auf diesem Gerät merken. Bitte nicht an gemeinsam genutzten Rechnern.</label></p>' +
         '<fieldset><legend>Heute abwesend</legend><div class="kl-weg"></div></fieldset><p>Die Namen bleiben in diesem Browser. Sie stehen nicht in der Präsentation.</p>' +
-        '<p><button type="button" class="kl-ok">Übernehmen</button> <button type="button" class="kl-loeschen">Alle Namen löschen</button> <button>Abbrechen</button></p></form>';
+        '<p><button type="button" class="kl-ok">Übernehmen</button> <button type="button" class="kl-loeschen">Alle Namen löschen</button> <button type="button" class="kl-zu">Abbrechen</button></p></form>';
       const f = function (s) { return d.querySelector(s); };
       f('.kl-name').value = name;
       f('.kl-text').value = k ? k.namen.join('\n') : '';
@@ -3331,21 +3489,21 @@ function fabrik(global) {
           f('.kl-text').value = namenLesen(t).join('\n');
         });
       });
+      f('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
+      f('.kl-zu').addEventListener('click', function () { d.close(); });
       f('.kl-ok').addEventListener('click', function () {
         const neu = f('.kl-name').value.trim() || 'Klasse', namen = namenLesen(f('.kl-text').value);
         if (namen.length) {
           daten.klassen[neu] = { namen: namen, wurf: (daten.klassen[neu] || {}).wurf || {} };
           abwesend[neu] = Array.from(d.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.value; });
-          daten.aktiv = neu;
+          daten.aktiv = neu; handJetzt = true;
+          if (server.stand) { server.wahl = ''; senden({ art: 'klasseWahl', id: '' }); }
         }
         gemerkt = f('.kl-merken').checked;
         sichern(); d.close(); alleGruppen();
       });
       f('.kl-loeschen').addEventListener('click', function () { daten = { aktiv: '', klassen: {} }; gemerkt = false; sichern(); d.close(); alleGruppen(); });
-      d.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
-      d.addEventListener('close', function () { d.remove(); });
-      doc.body.append(d);
-      d.showModal();
+      oeffneFenster(d);
     }
 
     // ---- Steuerung ----
@@ -3422,6 +3580,8 @@ function fabrik(global) {
       if (n.art === 'verwerfen' && doc.activeElement && doc.activeElement.classList.contains('cd-zeit')) {
         doc.activeElement.parentNode.ab = 1; doc.activeElement.blur();
       }
+      if (n.art === 'verwerfen') doc.querySelectorAll('dialog.klasse').forEach(function (d) { d.close(); });
+      if (n.art === 'klassen' || n.art === 'klasse') laeuft.then(function () { klassenNachricht(n); });
       if (n.art === 'weiter') global.Reveal.next();
       if (n.art === 'zurueck') global.Reveal.prev();
       if (n.art === 'satz') tauschen(n);
@@ -4148,7 +4308,7 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       if (e.code === 'AltRight') altR = true;
       if (altGr(e)) { if (tasten) melde('druck', {key: 'Escape', code: 'Escape'}); return; }
       if (komp || e.isComposing) return;
-      const befehl = e.key === 'Alt' || (e.altKey && !strg && (/^(Digit\d|Key[NVWISREOMPQ])$/.test(e.code) || /^(Arrow(Up|Down)|Page(Up|Down)|Enter|Delete|[+\-−])$/.test(e.key)));
+      const befehl = e.key === 'Alt' || (e.altKey && !strg && (/^(Digit\d|Key[NVWISREOMPQD])$/.test(e.code) || /^(Arrow(Up|Down)|Page(Up|Down)|Enter|Delete|[+\-−])$/.test(e.key)));
       if (befehl || e.key === 'Escape' || (tasten && !strg && !/^(Shift|Control|Meta|CapsLock)$/.test(e.key)) || (strg && !e.altKey && /^[sozybik]$/.test(k))) { e.preventDefault(); melde('druck', e); return; }
       if (strg && k === 'a' && !e.altKey && ed && ed.contains(e.target)) {              // auch das versteckte "- " vor dem ersten Punkt, bei Titeln ohne ##
         e.preventDefault();
@@ -5926,7 +6086,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
         l.dataset.art = art; l.dataset.id = el.id;
         const n = nameVon(el);
         l.innerHTML = `<span class="griff" data-tun="griff" title="${n} verschieben (Alt+↑ ↓)" aria-hidden="true">${ik('griff')}</span>` + (hatFormular(el) ? knopf('form', 'form', n + ' bearbeiten (Eingabe)') : '') +
-          (eltern ? knopf('eltern', 'eltern', nameVon(eltern) + ' auswählen (Esc)') : '') + knopf('weg', 'weg', n + ' löschen (Entf)');
+          (eltern ? knopf('eltern', 'eltern', nameVon(eltern) + ' auswählen (Esc)') : '') + knopf('weg', 'weg', n + ' löschen (Alt+D)');
       }
       const w = l.offsetWidth, innenOben = b[1] < 27;
       setze(l, Math.max(2, Math.min(b[0] + (b[2] > 2 * w + 60 ? rand(b) + 6 : 0), ebene.clientWidth - w - 2)), innenOben ? Math.max(1, b[1] - 4) : b[1] - 25);
@@ -6552,16 +6712,33 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       return id;
     }, 'waehle');
   }
-  function loesche(id) {
-    const a = finde(id); if (!a) return;
-    aendere(() => {
-      a.liste.splice(a.i, 1);
-      if (a.eltern) K.geaendert(a.eltern);
-      K.geaendert(folie());
-      const n = a.liste[a.i] || a.liste[a.i - 1] || a.eltern;
-      S.aktiv = n ? n.id : null;
-      return n && n.id;
-    }, 'waehle');
+  function loesche(id) { if (finde(id)) aendere(() => (S.aktiv = entferne(id)), 'waehle'); }
+  // Nimmt das Element heraus und gibt die id des Nachbarn zurück. Das letzte Element einer Spalte oder eines Arbeitsauftrags hinterlässt
+  // ein leeres Textfeld, erst wenn auch das gelöscht wird, verschwindet die Spalte bzw. der Arbeitsauftrag.
+  function entferne(id) {
+    const a = finde(id), sp = a.eltern && a.eltern.spalten, allein = a.eltern && a.liste.length === 1;
+    const fertig = n => { if (a.eltern) K.geaendert(a.eltern); K.geaendert(folie()); return n ? n.id : null; };
+    if (allein && !leerText(a.el)) { a.liste[0] = K.neuesElement('text'); return fertig(a.liste[0]); }
+    if (allein && !sp) return entferne(a.eltern.id);
+    if (allein) {
+      const i = sp.findIndex(s => s.elemente === a.liste); sp.splice(i, 1); sp.forEach(s => { delete s.breite; });
+      const l = (sp[i] || sp[i - 1] || {elemente: []}).elemente; if (!l.length) l.push(K.neuesElement('text'));
+      const n = sp[i] ? l[0] : l[l.length - 1], q = finde(a.eltern.id);
+      if (sp.length < 2) q.liste.splice(q.i, 1, ...l);                       // eine Spalte allein ist keine
+      return fertig(n);
+    }
+    a.liste.splice(a.i, 1);
+    // Ein ganzer Spaltenblock wird nie von selbst gewählt, sonst träfe das nächste Löschen alle Spalten
+    const danach = a.liste[a.i], n = danach || a.liste[a.i - 1], s = n && n.spalten;
+    if (!s) return fertig(n);
+    const l = s.flatMap(x => x.elemente); return fertig(danach ? l[0] : l[l.length - 1]);
+  }
+  // Alt+D und Alt+Entf: das Element, in dem man schreibt oder das gewählt ist
+  function elementWeg() {
+    if (ansicht !== 'folien' || [$('#notizen'), $('#docName')].includes(document.activeElement)) return;
+    const a = aktiv(); if (!a) return stand('Kein Element ausgewählt.');
+    const spalte = a.eltern && a.eltern.spalten && a.liste.length === 1 && leerText(a.el);
+    loesche(a.el.id); stand((spalte ? 'Leere Spalte' : NAMEN[a.el.typ]) + ' gelöscht, Strg+Z macht es rückgängig.');
   }
   // Rücktaste im leeren Feld: Element weg, Cursor ans Ende des Textes davor
   function loescheZurueck(id) {
@@ -6572,33 +6749,46 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     aendere(() => { a.liste.splice(a.i, 1); if (a.eltern) K.geaendert(a.eltern); K.geaendert(folie()); return vor.id; });
   }
 
-  /* ---------- Spalten der Folie ---------- */
-  const spaltenEl = () => folie().elemente.find(e => e.typ === 'spalten');
+  /* ---------- Spalten des Blocks, in dem man gerade ist ---------- */
+  // Block = Element direkt auf der Folie, auch wenn man in einer Spalte oder einem Arbeitsauftrag darin ist
+  const block = () => { let a = aktiv(); while (a && a.eltern) a = finde(a.eltern.id); return a ? a.el : null; };
+  const ersteSpalten = () => folie().elemente.find(e => e.typ === 'spalten');
+  const spaltenEl = () => { const b = block(); return b ? (b.typ === 'spalten' ? b : undefined) : ersteSpalten(); };
+  const spaltenZahl = () => { const s = spaltenEl(); return s ? s.spalten.length : 1; };
   function setzeSpalten(n) {
-    const f = folie(), sp = spaltenEl(), alt = sp ? sp.spalten.length : 1;
-    if (n === alt) return;
+    const f = folie(), sp = spaltenEl(), b = block();
+    if (n === spaltenZahl()) return;
+    const nurBlock = !sp && b && ersteSpalten();              // es gibt schon Spalten, aber in einem anderen Block: die bleiben, wie sie sind
+    if (nurBlock && b.typ === 'countdown') return stand('Ein Countdown lässt sich nicht in Spalten teilen.');
     const fuell = l => { if (!l.length) l.push(K.neuesElement('text')); return l; };
     aendere(() => {
-      const vorher = S.aktiv;
-      if (!sp) {
+      const vorher = S.aktiv; let dann = vorher;
+      if (nurBlock) {
+        const neu = K.neuesElement('spalten', {spalten: Array.from({length: n}, (_, i) => ({elemente: fuell(i ? [] : [b])}))});
+        f.elemente.splice(f.elemente.indexOf(b), 1, neu);
+        K.geaendert(neu);
+      } else if (!sp) {
         const oben = f.elemente.filter(e => e.typ === 'titel'), rest = f.elemente.filter(e => e.typ !== 'titel' && darfIn(e.typ, {typ: 'spalten'}));
         // Je Spalte ein Element, überzählige bleiben links: Text, Text, Bild → links die Texte, rechts das Bild
         const teile = Array.from({length: n}, () => []), links = Math.max(0, rest.length - n);
         rest.forEach((e, i) => teile[Math.max(0, i - links)].push(e));
         const neu = K.neuesElement('spalten', {spalten: teile.map(t => ({elemente: fuell(t)}))});
         f.elemente = [...oben, neu];
+        if (!vorher || oben.some(e => e.id === vorher)) dann = neu.spalten[0].elemente[0].id;      // in die neuen Spalten, damit die Leiste deren Anzahl zeigt
         K.geaendert(neu);
       } else if (n === 1) {
         const i = f.elemente.indexOf(sp), inhalt = sp.spalten.flatMap(s => s.elemente), voll = inhalt.filter(e => !leerText(e));
         f.elemente.splice(i, 1, ...(voll.length ? voll : inhalt.slice(0, 1)));
+        if (!finde(vorher)) dann = f.elemente[i] && f.elemente[i].id;
       } else {
         while (sp.spalten.length < n) sp.spalten.push({elemente: fuell([])});
         while (sp.spalten.length > n) { const l = sp.spalten.pop().elemente.filter(e => !leerText(e)); sp.spalten[sp.spalten.length - 1].elemente.push(...l); }
+        if (!finde(vorher)) { const l = sp.spalten[sp.spalten.length - 1].elemente; dann = l[l.length - 1].id; }
         sp.spalten.forEach(s => { delete s.breite; });
         K.geaendert(sp);
       }
       K.geaendert(f);
-      return finde(vorher) ? vorher : f.elemente[0] && f.elemente[0].id;
+      return finde(dann) ? dann : f.elemente[0] && f.elemente[0].id;
     }, 'waehle');
   }
 
@@ -6630,7 +6820,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       if (t === 'nummern') k.classList.toggle('an', /^\s*\d+[.)]\s/.test(zeile));
       if (/^a-/.test(t)) { k.disabled = !gestaltbar(el); k.classList.toggle('an', o.ausrichtung === t.slice(2)); }
       if (/^(kleiner|groesser)$/.test(t)) k.disabled = !gestaltbar(el);
-      if (/^s\d$/.test(t)) { const s = spaltenEl(); k.classList.toggle('an', (s ? s.spalten.length : 1) === +t[1]); }
+      if (/^s\d$/.test(t)) k.classList.toggle('an', spaltenZahl() === +t[1]);
     });
     $('#groesse').textContent = Math.round((o.groesse || 1) * 100) + ' %';
     const s = $('#einblenden');
@@ -6918,6 +7108,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       if (n.art === 'eingabe' && praes) praes.eingabe = n.an;                  // Countdown-Zeit wird gerade geändert
       if (n.art === 'bereit') { vortrag.blur(); vortrag.focus(); }           // erst jetzt nimmt der Rahmen Tasten an
       if (n.art === 'namen') merkeNamen(n);
+      if (praes) ausVortrag(n, praes);
     }
     if (druck && e.source === druck.contentWindow && n.art === 'gedruckt') { druck.remove(); druck = null; stand(''); }
   });
@@ -6937,11 +7128,86 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const namenSpeicher = () => `(function(n){Object.keys(n).forEach(function(ort){var s={getItem:function(){return n[ort]},setItem:function(k,w){n[ort]=w;m()},removeItem:function(){n[ort]=null;m()}};
     function m(){parent.postMessage({art:'namen',ort:ort,wert:n[ort]},'*')}Object.defineProperty(window,ort,{value:s,configurable:true})})})(${JSON.stringify(namen).replace(/</g, '\\u003c')})`;
 
+  /* Klassen aus der Schülerverwaltung (lehrer.html), sobald eine Präsentation mit Gruppen startet. Der Server kennt nur Codes und
+   * Benutzernamen; die Namen dazu liegen in diesem Browser (lehrer-namen) und gehen nie an den Server und nie in eine Datei.
+   * Der Rahmen bekommt nur Klassen und Anzeigenamen, nie die Anmeldung. Ohne Server bleibt es bei der Eingabe von Hand. */
+  // Bis zum Schließen des Browsers: {wer, wahl: id, stand: {id: merk}}, also gewählte Klasse, Auslosung und Abwesende (nur Kennungen).
+  // Gilt nur für dieselbe Lehrkraft, nach dem Abmelden ist es weg.
+  const KLASSE_ORT = 'praes-klassen';
+  const wer = () => { const L = mitServer() && window.TrainerSync.lehrer; return L ? L.rolle + '|' + L.name : ''; };
+  function klasseGemerkt() {
+    let m = null; try { m = JSON.parse(sessionStorage.getItem(KLASSE_ORT)); } catch (e) {}
+    return m && m.wer && m.wer === wer() ? m : {wer: wer(), wahl: '', stand: {}};
+  }
+  const merkeKlasse = fn => { const m = klasseGemerkt(); fn(m); try { sessionStorage.setItem(KLASSE_ORT, JSON.stringify(m)); } catch (e) {} };
+  const hatGruppen = () => S.satz.folien.some(f => alleElemente(f).some(e => e.typ === 'gruppen' || (e.typ === 'html' && /<!--\s*GRUPPEN:/.test(e.text || ''))));
+  const lehrerNamen = () => { try { return JSON.parse(localStorage.getItem('lehrer-namen')) || {}; } catch (e) { return {}; } };
+  const mitServer = () => /^https?:$/.test(location.protocol) && !window.PF_EINZELDATEI && !!window.TrainerSync && !window.TrainerSync.bycs;
+  async function hole(pfad) {
+    const L = window.TrainerSync.lehrer, weg = t => Object.assign(new Error(t), {abgemeldet: true});
+    if (!L) throw weg('');
+    let r, j;
+    try {
+      r = await fetch('/api/trainer' + pfad, {cache: 'no-store', signal: AbortSignal.timeout(10000), headers: L.rolle === 'admin' ? {Authorization: L.token} : {'X-Lehrer-Token': L.token}});
+      j = await r.json().catch(() => null);
+    } catch (e) { throw new Error('Der Server ist gerade nicht erreichbar.'); }
+    if (r.status === 401) { sessionStorage.removeItem('ts-lehrer'); throw weg('Deine Anmeldung ist abgelaufen. Bitte neu anmelden.'); }
+    if (!r.ok || !j) throw new Error((j && j.message) || 'Der Server meldet Fehler ' + r.status + '.');
+    return j;
+  }
+  async function holeKlassen() {
+    if (!window.TrainerSync.lehrer) {                         // ohne Anmeldung: nur fragen, ob es den Server gibt
+      const da = await fetch('/api/health', {cache: 'no-store', signal: AbortSignal.timeout(10000)}).then(r => r.ok, () => false);
+      return da ? {art: 'klassen', stand: 'abgemeldet', klassen: []} : null;
+    }
+    try {
+      const u = await hole('/uebersicht'), eigen = k => !u.admin || !k.lehrer, besitzer = k => { const l = (u.lehrer || []).find(x => x.id === k.lehrer); return l ? l.anzeigename || l.benutzername : '?'; };
+      const klassen = (u.klassen || []).map(k => Object.assign({id: k.id, name: k.name, anzahl: k.anzahl}, eigen(k) ? null : {lehrer: besitzer(k)}));
+      const vgl = (a, b) => a.localeCompare(b, 'de', {numeric: true});
+      klassen.sort((a, b) => !!a.lehrer - !!b.lehrer || vgl(a.lehrer || '', b.lehrer || '') || vgl(a.name, b.name));
+      return {art: 'klassen', stand: 'da', klassen};
+    } catch (e) { return klassenFehler(e); }
+  }
+  const klassenFehler = e => ({art: 'klassen', stand: e.abgemeldet ? 'abgemeldet' : 'fehler', text: e.message, klassen: []});
+  // Nachrichten aus dem Vortrag. p = die laufende Präsentation: Antworten, die erst nach ihrem Ende kommen, verfallen.
+  async function ausVortrag(n, p) {
+    const an = d => { if (praes === p && vortrag) vortrag.contentWindow.postMessage(d, '*'); };
+    if (n.art === 'bereit' && p.klassen) {
+      const d = await p.klassen; if (!d || praes !== p) return;
+      p.liste = d.klassen; an(d);
+      const id = klasseGemerkt().wahl; if (id) ausVortrag({art: 'klasseHolen', id, wahl: true}, p);
+    }
+    const k = p.liste && p.liste.find(x => x.id === n.id);    // nur Klassen aus der Liste, der Rahmen kann fremde Skripte enthalten
+    if (n.art === 'klasseHolen' && k) {
+      try {
+        const r = await hole('/schueler?klasse=' + encodeURIComponent(k.id)), namen = lehrerNamen();
+        const schueler = (r.schueler || []).map(s => s.code || s.benutzername).filter(Boolean).map(x => ({k: x, name: String(namen[x] || '')}));
+        p.kennungen = new Set([...(p.kennungen || []), ...schueler.map(s => s.k)]);
+        an({art: 'klasse', id: k.id, name: k.name, schueler, merk: klasseGemerkt().stand[k.id], wahl: n.wahl === true});
+      } catch (e) { an({art: 'klasse', id: k.id, name: k.name, text: e.message}); if (e.abgemeldet) { p.liste = []; an(klassenFehler(e)); } }
+    }
+    if (n.art === 'klasseWahl' && p.liste) merkeKlasse(m => { m.wahl = k ? k.id : ''; });
+    if (n.art === 'klasseStand' && k) merkeKlasse(m => { m.stand[k.id] = n.merk; });
+    if (n.art === 'klasseName' && p.kennungen && p.kennungen.has(n.k)) {           // wie setName in lehrer.html
+      const m = lehrerNamen(), name = String(n.name || '').trim().slice(0, 80); if (name) m[n.k] = name; else delete m[n.k];
+      try { localStorage.setItem('lehrer-namen', JSON.stringify(m)); } catch (e) {}
+    }
+    if (n.art === 'klasseAnmelden' && p.klassen) {            // nach dem Anmelden lädt TrainerSync die Seite neu, der Entwurf muss vorher sitzen
+      praesEnde(); await sichere();
+      if (!entwurfGeht && !gespeichert) {
+        const w = await fenster('<h3>Erst speichern</h3><p>Nach dem Anmelden lädt die Seite neu. Der Browser sichert hier keinen Entwurf.</p>', [['', 'Abbrechen'], ['sichern', 'Speichern', true]]);
+        if (!w) return;
+        await speichere();
+      }
+      window.TrainerSync.anmelden();
+    }
+  }
   function praesentiere() {
     fertigZumSpeichern(); verlasse(); E.formZu();
+    const gruppen = hatGruppen();
     const b = document.createElement('div'); b.className = 'vortrag';
-    praes = {folie: S.nr, ort: b};
-    vortrag = neuerRahmen({folie: S.nr, namen: true}, S.satz.folien.some(f => alleElemente(f).some(e => e.typ === 'gruppen')) ? namenSpeicher() : '', 'allow-modals');
+    praes = {folie: S.nr, ort: b, klassen: gruppen && mitServer() ? holeKlassen() : null};
+    vortrag = neuerRahmen({folie: S.nr, namen: true}, gruppen ? namenSpeicher() : '', 'allow-modals');
     vortrag.title = 'Präsentation';
     b.append(vortrag); document.body.append(b);
     vollbild();
@@ -7392,13 +7658,14 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
   const istAltGr = e => altRechts || e.key === 'AltGraph' || (e.getModifierState && e.getModifierState('AltGraph'));
   const BEFEHLE = {
     n: ['neue Folie', () => neueFolie()], v: ['vorige Folie', () => geheZu(S.nr - 1), 1], w: ['nächste Folie', () => geheZu(S.nr + 1), 1],
-    i: ['Baustein einfügen', () => auswahl()], s: ['Spalten 1, 2, 3', () => { const s = spaltenEl(); setzeSpalten(((s ? s.spalten.length : 1) % 3) + 1); }, 1],
+    i: ['Baustein einfügen', () => auswahl()], s: ['Spalten 1, 2, 3', () => setzeSpalten(spaltenZahl() % 3 + 1), 1],
+    d: ['Element löschen', () => elementWeg()],
     r: ['Ausrichtung', () => { const a = aktiv(), o = a && a.el.opts && a.el.opts.ausrichtung; const w = ['', 'links', 'mitte', 'rechts']; const n = w[(w.indexOf(o || '') + 1) % 4]; opts(x => { x.ausrichtung = n; }); }, 1],
     e: ['Einblenden', () => { const a = aktiv(); if (!a) return; const w = a.el.typ === 'text' ? ['', 'ganz', 'punkte'] : ['', 'ganz']; const o = (a.el.opts || {}).einblenden; einblenden(w[(w.indexOf(o ? o.art : '') + 1) % w.length]); }, 1],
     o: ['Reihenfolge', () => { const li = $('#reihenfolge li'); if (li) li.focus(); else stand('Auf dieser Folie wird nichts nacheinander eingeblendet.'); }],
     m: ['Folien / Markdown', () => ansichtWechsel()], p: ['Präsentieren', () => praesentiere()], q: ['Folienliste', () => { const li = $('#folienliste li.an'); if (li) li.focus(); }]
   };
-  const ZEIGEN = [['1 … 9', 'ins Feld'], ['0', 'Notizen'], ['N'], ['V'], ['W'], ['I'], ['↑ ↓', 'Element verschieben'], ['Entf', 'Element löschen'], ['S'], ['R'], ['+ −', 'Schriftgröße'], ['E'], ['O'], ['↵', 'Schritt in der Vorschau'], ['Q'], ['M'], ['P']];
+  const ZEIGEN = [['1 … 9', 'ins Feld'], ['0', 'Notizen'], ['N'], ['V'], ['W'], ['I'], ['↑ ↓', 'Element verschieben'], ['D'], ['S'], ['R'], ['+ −', 'Schriftgröße'], ['E'], ['O'], ['↵', 'Schritt in der Vorschau'], ['Q'], ['M'], ['P']];
 
   // Nummern in Lesereihenfolge, Spalten selbst bekommen keine: [{el, nr}]
   function nummern() {
@@ -7437,7 +7704,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       case 'PageUp': geheZu(S.nr - 1); return 'bleib';
       case 'PageDown': geheZu(S.nr + 1); return 'bleib';
       case 'Enter': schrittWeiter(e.shiftKey ? -1 : 1); return 'bleib';
-      case 'Delete': if (S.aktiv && ansicht === 'folien') loesche(S.aktiv); return 'ende';
+      case 'Delete': elementWeg(); return 'ende';
       case '+': groesse(1); return 'bleib';
       case '-': case '−': groesse(-1); return 'bleib';
     }
@@ -7462,11 +7729,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (['Shift', 'Control', 'Meta', 'CapsLock'].includes(e.key)) return;
     if (e.altKey && !e.ctrlKey && !e.metaKey) {
       altAllein = false;
+      if (e.repeat && (e.code === 'KeyD' || e.key === 'Delete')) { e.preventDefault(); e.stopPropagation(); return; }   // gehalten: nur ein Element löschen
       const w = befehl(e, true);
       if (w) { e.preventDefault(); e.stopPropagation(); if (w === 'ende') endeTasten(); }
       return;
     }
     if (modus === 'stehen') {
+      if (e.repeat && (e.key === 'd' || e.key === 'Delete')) { e.preventDefault(); return; }
       if (e.ctrlKey || e.metaKey) { endeTasten(); return; }
       if (e.key === 'Escape') { endeTasten(); e.preventDefault(); e.stopPropagation(); return; }
       const w = befehl(e, false);
@@ -7504,7 +7773,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       const l = lesefolge(), i = l.findIndex(x => x.id === S.aktiv), el = l[i]; if (!el) return;
       if (/^Arrow/.test(e.key)) { const n = l[i + (/Up|Left/.test(e.key) ? -1 : 1)]; if (n) waehle(n.id); }
       else if (e.key === 'Enter') bearbeite(el.id);
-      else if (e.key === 'Delete' || e.key === 'Backspace') loesche(el.id);
+      else if (e.key === 'Delete' || e.key === 'Backspace') { if (!e.repeat) loesche(el.id); }
       else if (e.key === 'Escape') { const o = finde(el.id).eltern; if (o) waehle(o.id); else { S.aktiv = null; a.blur(); E.zeichne(); zeichneLeiste(); } }
       else if (e.key === 'Tab') { if (!weiter(el.id, e.shiftKey ? -1 : 1)) return; }
       else return;
@@ -7617,6 +7886,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
 
   (async function () {
     verdrahte();
+    if (!wer()) try { sessionStorage.removeItem(KLASSE_ORT); } catch (x) {}
     let e = null, b = null;
     try { e = await dbTun('readonly', s => s.get('satz')); b = e && await dbTun('readonly', s => s.get('bilder')); } catch (x) { entwurfGeht = false; }
     if (e && e.md && !e.beispiel) {

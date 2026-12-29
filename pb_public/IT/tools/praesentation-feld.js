@@ -655,7 +655,7 @@ body,body.reveal-viewport{height:${v * 100}vw!important;overflow:visible!importa
       if (e.code === 'AltRight') altR = true;
       if (altGr(e)) { if (tasten) melde('druck', {key: 'Escape', code: 'Escape'}); return; }
       if (komp || e.isComposing) return;
-      const befehl = e.key === 'Alt' || (e.altKey && !strg && (/^(Digit\d|Key[NVWISREOMPQ])$/.test(e.code) || /^(Arrow(Up|Down)|Page(Up|Down)|Enter|Delete|[+\-−])$/.test(e.key)));
+      const befehl = e.key === 'Alt' || (e.altKey && !strg && (/^(Digit\d|Key[NVWISREOMPQD])$/.test(e.code) || /^(Arrow(Up|Down)|Page(Up|Down)|Enter|Delete|[+\-−])$/.test(e.key)));
       if (befehl || e.key === 'Escape' || (tasten && !strg && !/^(Shift|Control|Meta|CapsLock)$/.test(e.key)) || (strg && !e.altKey && /^[sozybik]$/.test(k))) { e.preventDefault(); melde('druck', e); return; }
       if (strg && k === 'a' && !e.altKey && ed && ed.contains(e.target)) {              // auch das versteckte "- " vor dem ersten Punkt, bei Titeln ohne ##
         e.preventDefault();

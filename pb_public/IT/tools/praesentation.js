@@ -382,16 +382,33 @@
       return id;
     }, 'waehle');
   }
-  function loesche(id) {
-    const a = finde(id); if (!a) return;
-    aendere(() => {
-      a.liste.splice(a.i, 1);
-      if (a.eltern) K.geaendert(a.eltern);
-      K.geaendert(folie());
-      const n = a.liste[a.i] || a.liste[a.i - 1] || a.eltern;
-      S.aktiv = n ? n.id : null;
-      return n && n.id;
-    }, 'waehle');
+  function loesche(id) { if (finde(id)) aendere(() => (S.aktiv = entferne(id)), 'waehle'); }
+  // Nimmt das Element heraus und gibt die id des Nachbarn zurück. Das letzte Element einer Spalte oder eines Arbeitsauftrags hinterlässt
+  // ein leeres Textfeld, erst wenn auch das gelöscht wird, verschwindet die Spalte bzw. der Arbeitsauftrag.
+  function entferne(id) {
+    const a = finde(id), sp = a.eltern && a.eltern.spalten, allein = a.eltern && a.liste.length === 1;
+    const fertig = n => { if (a.eltern) K.geaendert(a.eltern); K.geaendert(folie()); return n ? n.id : null; };
+    if (allein && !leerText(a.el)) { a.liste[0] = K.neuesElement('text'); return fertig(a.liste[0]); }
+    if (allein && !sp) return entferne(a.eltern.id);
+    if (allein) {
+      const i = sp.findIndex(s => s.elemente === a.liste); sp.splice(i, 1); sp.forEach(s => { delete s.breite; });
+      const l = (sp[i] || sp[i - 1] || {elemente: []}).elemente; if (!l.length) l.push(K.neuesElement('text'));
+      const n = sp[i] ? l[0] : l[l.length - 1], q = finde(a.eltern.id);
+      if (sp.length < 2) q.liste.splice(q.i, 1, ...l);                       // eine Spalte allein ist keine
+      return fertig(n);
+    }
+    a.liste.splice(a.i, 1);
+    // Ein ganzer Spaltenblock wird nie von selbst gewählt, sonst träfe das nächste Löschen alle Spalten
+    const danach = a.liste[a.i], n = danach || a.liste[a.i - 1], s = n && n.spalten;
+    if (!s) return fertig(n);
+    const l = s.flatMap(x => x.elemente); return fertig(danach ? l[0] : l[l.length - 1]);
+  }
+  // Alt+D und Alt+Entf: das Element, in dem man schreibt oder das gewählt ist
+  function elementWeg() {
+    if (ansicht !== 'folien' || [$('#notizen'), $('#docName')].includes(document.activeElement)) return;
+    const a = aktiv(); if (!a) return stand('Kein Element ausgewählt.');
+    const spalte = a.eltern && a.eltern.spalten && a.liste.length === 1 && leerText(a.el);
+    loesche(a.el.id); stand((spalte ? 'Leere Spalte' : NAMEN[a.el.typ]) + ' gelöscht, Strg+Z macht es rückgängig.');
   }
   // Rücktaste im leeren Feld: Element weg, Cursor ans Ende des Textes davor
   function loescheZurueck(id) {
@@ -402,33 +419,46 @@
     aendere(() => { a.liste.splice(a.i, 1); if (a.eltern) K.geaendert(a.eltern); K.geaendert(folie()); return vor.id; });
   }
 
-  /* ---------- Spalten der Folie ---------- */
-  const spaltenEl = () => folie().elemente.find(e => e.typ === 'spalten');
+  /* ---------- Spalten des Blocks, in dem man gerade ist ---------- */
+  // Block = Element direkt auf der Folie, auch wenn man in einer Spalte oder einem Arbeitsauftrag darin ist
+  const block = () => { let a = aktiv(); while (a && a.eltern) a = finde(a.eltern.id); return a ? a.el : null; };
+  const ersteSpalten = () => folie().elemente.find(e => e.typ === 'spalten');
+  const spaltenEl = () => { const b = block(); return b ? (b.typ === 'spalten' ? b : undefined) : ersteSpalten(); };
+  const spaltenZahl = () => { const s = spaltenEl(); return s ? s.spalten.length : 1; };
   function setzeSpalten(n) {
-    const f = folie(), sp = spaltenEl(), alt = sp ? sp.spalten.length : 1;
-    if (n === alt) return;
+    const f = folie(), sp = spaltenEl(), b = block();
+    if (n === spaltenZahl()) return;
+    const nurBlock = !sp && b && ersteSpalten();              // es gibt schon Spalten, aber in einem anderen Block: die bleiben, wie sie sind
+    if (nurBlock && b.typ === 'countdown') return stand('Ein Countdown lässt sich nicht in Spalten teilen.');
     const fuell = l => { if (!l.length) l.push(K.neuesElement('text')); return l; };
     aendere(() => {
-      const vorher = S.aktiv;
-      if (!sp) {
+      const vorher = S.aktiv; let dann = vorher;
+      if (nurBlock) {
+        const neu = K.neuesElement('spalten', {spalten: Array.from({length: n}, (_, i) => ({elemente: fuell(i ? [] : [b])}))});
+        f.elemente.splice(f.elemente.indexOf(b), 1, neu);
+        K.geaendert(neu);
+      } else if (!sp) {
         const oben = f.elemente.filter(e => e.typ === 'titel'), rest = f.elemente.filter(e => e.typ !== 'titel' && darfIn(e.typ, {typ: 'spalten'}));
         // Je Spalte ein Element, überzählige bleiben links: Text, Text, Bild → links die Texte, rechts das Bild
         const teile = Array.from({length: n}, () => []), links = Math.max(0, rest.length - n);
         rest.forEach((e, i) => teile[Math.max(0, i - links)].push(e));
         const neu = K.neuesElement('spalten', {spalten: teile.map(t => ({elemente: fuell(t)}))});
         f.elemente = [...oben, neu];
+        if (!vorher || oben.some(e => e.id === vorher)) dann = neu.spalten[0].elemente[0].id;      // in die neuen Spalten, damit die Leiste deren Anzahl zeigt
         K.geaendert(neu);
       } else if (n === 1) {
         const i = f.elemente.indexOf(sp), inhalt = sp.spalten.flatMap(s => s.elemente), voll = inhalt.filter(e => !leerText(e));
         f.elemente.splice(i, 1, ...(voll.length ? voll : inhalt.slice(0, 1)));
+        if (!finde(vorher)) dann = f.elemente[i] && f.elemente[i].id;
       } else {
         while (sp.spalten.length < n) sp.spalten.push({elemente: fuell([])});
         while (sp.spalten.length > n) { const l = sp.spalten.pop().elemente.filter(e => !leerText(e)); sp.spalten[sp.spalten.length - 1].elemente.push(...l); }
+        if (!finde(vorher)) { const l = sp.spalten[sp.spalten.length - 1].elemente; dann = l[l.length - 1].id; }
         sp.spalten.forEach(s => { delete s.breite; });
         K.geaendert(sp);
       }
       K.geaendert(f);
-      return finde(vorher) ? vorher : f.elemente[0] && f.elemente[0].id;
+      return finde(dann) ? dann : f.elemente[0] && f.elemente[0].id;
     }, 'waehle');
   }
 
@@ -460,7 +490,7 @@
       if (t === 'nummern') k.classList.toggle('an', /^\s*\d+[.)]\s/.test(zeile));
       if (/^a-/.test(t)) { k.disabled = !gestaltbar(el); k.classList.toggle('an', o.ausrichtung === t.slice(2)); }
       if (/^(kleiner|groesser)$/.test(t)) k.disabled = !gestaltbar(el);
-      if (/^s\d$/.test(t)) { const s = spaltenEl(); k.classList.toggle('an', (s ? s.spalten.length : 1) === +t[1]); }
+      if (/^s\d$/.test(t)) k.classList.toggle('an', spaltenZahl() === +t[1]);
     });
     $('#groesse').textContent = Math.round((o.groesse || 1) * 100) + ' %';
     const s = $('#einblenden');
@@ -748,6 +778,7 @@
       if (n.art === 'eingabe' && praes) praes.eingabe = n.an;                  // Countdown-Zeit wird gerade geändert
       if (n.art === 'bereit') { vortrag.blur(); vortrag.focus(); }           // erst jetzt nimmt der Rahmen Tasten an
       if (n.art === 'namen') merkeNamen(n);
+      if (praes) ausVortrag(n, praes);
     }
     if (druck && e.source === druck.contentWindow && n.art === 'gedruckt') { druck.remove(); druck = null; stand(''); }
   });
@@ -767,11 +798,86 @@
   const namenSpeicher = () => `(function(n){Object.keys(n).forEach(function(ort){var s={getItem:function(){return n[ort]},setItem:function(k,w){n[ort]=w;m()},removeItem:function(){n[ort]=null;m()}};
     function m(){parent.postMessage({art:'namen',ort:ort,wert:n[ort]},'*')}Object.defineProperty(window,ort,{value:s,configurable:true})})})(${JSON.stringify(namen).replace(/</g, '\\u003c')})`;
 
+  /* Klassen aus der Schülerverwaltung (lehrer.html), sobald eine Präsentation mit Gruppen startet. Der Server kennt nur Codes und
+   * Benutzernamen; die Namen dazu liegen in diesem Browser (lehrer-namen) und gehen nie an den Server und nie in eine Datei.
+   * Der Rahmen bekommt nur Klassen und Anzeigenamen, nie die Anmeldung. Ohne Server bleibt es bei der Eingabe von Hand. */
+  // Bis zum Schließen des Browsers: {wer, wahl: id, stand: {id: merk}}, also gewählte Klasse, Auslosung und Abwesende (nur Kennungen).
+  // Gilt nur für dieselbe Lehrkraft, nach dem Abmelden ist es weg.
+  const KLASSE_ORT = 'praes-klassen';
+  const wer = () => { const L = mitServer() && window.TrainerSync.lehrer; return L ? L.rolle + '|' + L.name : ''; };
+  function klasseGemerkt() {
+    let m = null; try { m = JSON.parse(sessionStorage.getItem(KLASSE_ORT)); } catch (e) {}
+    return m && m.wer && m.wer === wer() ? m : {wer: wer(), wahl: '', stand: {}};
+  }
+  const merkeKlasse = fn => { const m = klasseGemerkt(); fn(m); try { sessionStorage.setItem(KLASSE_ORT, JSON.stringify(m)); } catch (e) {} };
+  const hatGruppen = () => S.satz.folien.some(f => alleElemente(f).some(e => e.typ === 'gruppen' || (e.typ === 'html' && /<!--\s*GRUPPEN:/.test(e.text || ''))));
+  const lehrerNamen = () => { try { return JSON.parse(localStorage.getItem('lehrer-namen')) || {}; } catch (e) { return {}; } };
+  const mitServer = () => /^https?:$/.test(location.protocol) && !window.PF_EINZELDATEI && !!window.TrainerSync && !window.TrainerSync.bycs;
+  async function hole(pfad) {
+    const L = window.TrainerSync.lehrer, weg = t => Object.assign(new Error(t), {abgemeldet: true});
+    if (!L) throw weg('');
+    let r, j;
+    try {
+      r = await fetch('/api/trainer' + pfad, {cache: 'no-store', signal: AbortSignal.timeout(10000), headers: L.rolle === 'admin' ? {Authorization: L.token} : {'X-Lehrer-Token': L.token}});
+      j = await r.json().catch(() => null);
+    } catch (e) { throw new Error('Der Server ist gerade nicht erreichbar.'); }
+    if (r.status === 401) { sessionStorage.removeItem('ts-lehrer'); throw weg('Deine Anmeldung ist abgelaufen. Bitte neu anmelden.'); }
+    if (!r.ok || !j) throw new Error((j && j.message) || 'Der Server meldet Fehler ' + r.status + '.');
+    return j;
+  }
+  async function holeKlassen() {
+    if (!window.TrainerSync.lehrer) {                         // ohne Anmeldung: nur fragen, ob es den Server gibt
+      const da = await fetch('/api/health', {cache: 'no-store', signal: AbortSignal.timeout(10000)}).then(r => r.ok, () => false);
+      return da ? {art: 'klassen', stand: 'abgemeldet', klassen: []} : null;
+    }
+    try {
+      const u = await hole('/uebersicht'), eigen = k => !u.admin || !k.lehrer, besitzer = k => { const l = (u.lehrer || []).find(x => x.id === k.lehrer); return l ? l.anzeigename || l.benutzername : '?'; };
+      const klassen = (u.klassen || []).map(k => Object.assign({id: k.id, name: k.name, anzahl: k.anzahl}, eigen(k) ? null : {lehrer: besitzer(k)}));
+      const vgl = (a, b) => a.localeCompare(b, 'de', {numeric: true});
+      klassen.sort((a, b) => !!a.lehrer - !!b.lehrer || vgl(a.lehrer || '', b.lehrer || '') || vgl(a.name, b.name));
+      return {art: 'klassen', stand: 'da', klassen};
+    } catch (e) { return klassenFehler(e); }
+  }
+  const klassenFehler = e => ({art: 'klassen', stand: e.abgemeldet ? 'abgemeldet' : 'fehler', text: e.message, klassen: []});
+  // Nachrichten aus dem Vortrag. p = die laufende Präsentation: Antworten, die erst nach ihrem Ende kommen, verfallen.
+  async function ausVortrag(n, p) {
+    const an = d => { if (praes === p && vortrag) vortrag.contentWindow.postMessage(d, '*'); };
+    if (n.art === 'bereit' && p.klassen) {
+      const d = await p.klassen; if (!d || praes !== p) return;
+      p.liste = d.klassen; an(d);
+      const id = klasseGemerkt().wahl; if (id) ausVortrag({art: 'klasseHolen', id, wahl: true}, p);
+    }
+    const k = p.liste && p.liste.find(x => x.id === n.id);    // nur Klassen aus der Liste, der Rahmen kann fremde Skripte enthalten
+    if (n.art === 'klasseHolen' && k) {
+      try {
+        const r = await hole('/schueler?klasse=' + encodeURIComponent(k.id)), namen = lehrerNamen();
+        const schueler = (r.schueler || []).map(s => s.code || s.benutzername).filter(Boolean).map(x => ({k: x, name: String(namen[x] || '')}));
+        p.kennungen = new Set([...(p.kennungen || []), ...schueler.map(s => s.k)]);
+        an({art: 'klasse', id: k.id, name: k.name, schueler, merk: klasseGemerkt().stand[k.id], wahl: n.wahl === true});
+      } catch (e) { an({art: 'klasse', id: k.id, name: k.name, text: e.message}); if (e.abgemeldet) { p.liste = []; an(klassenFehler(e)); } }
+    }
+    if (n.art === 'klasseWahl' && p.liste) merkeKlasse(m => { m.wahl = k ? k.id : ''; });
+    if (n.art === 'klasseStand' && k) merkeKlasse(m => { m.stand[k.id] = n.merk; });
+    if (n.art === 'klasseName' && p.kennungen && p.kennungen.has(n.k)) {           // wie setName in lehrer.html
+      const m = lehrerNamen(), name = String(n.name || '').trim().slice(0, 80); if (name) m[n.k] = name; else delete m[n.k];
+      try { localStorage.setItem('lehrer-namen', JSON.stringify(m)); } catch (e) {}
+    }
+    if (n.art === 'klasseAnmelden' && p.klassen) {            // nach dem Anmelden lädt TrainerSync die Seite neu, der Entwurf muss vorher sitzen
+      praesEnde(); await sichere();
+      if (!entwurfGeht && !gespeichert) {
+        const w = await fenster('<h3>Erst speichern</h3><p>Nach dem Anmelden lädt die Seite neu. Der Browser sichert hier keinen Entwurf.</p>', [['', 'Abbrechen'], ['sichern', 'Speichern', true]]);
+        if (!w) return;
+        await speichere();
+      }
+      window.TrainerSync.anmelden();
+    }
+  }
   function praesentiere() {
     fertigZumSpeichern(); verlasse(); E.formZu();
+    const gruppen = hatGruppen();
     const b = document.createElement('div'); b.className = 'vortrag';
-    praes = {folie: S.nr, ort: b};
-    vortrag = neuerRahmen({folie: S.nr, namen: true}, S.satz.folien.some(f => alleElemente(f).some(e => e.typ === 'gruppen')) ? namenSpeicher() : '', 'allow-modals');
+    praes = {folie: S.nr, ort: b, klassen: gruppen && mitServer() ? holeKlassen() : null};
+    vortrag = neuerRahmen({folie: S.nr, namen: true}, gruppen ? namenSpeicher() : '', 'allow-modals');
     vortrag.title = 'Präsentation';
     b.append(vortrag); document.body.append(b);
     vollbild();
@@ -1222,13 +1328,14 @@
   const istAltGr = e => altRechts || e.key === 'AltGraph' || (e.getModifierState && e.getModifierState('AltGraph'));
   const BEFEHLE = {
     n: ['neue Folie', () => neueFolie()], v: ['vorige Folie', () => geheZu(S.nr - 1), 1], w: ['nächste Folie', () => geheZu(S.nr + 1), 1],
-    i: ['Baustein einfügen', () => auswahl()], s: ['Spalten 1, 2, 3', () => { const s = spaltenEl(); setzeSpalten(((s ? s.spalten.length : 1) % 3) + 1); }, 1],
+    i: ['Baustein einfügen', () => auswahl()], s: ['Spalten 1, 2, 3', () => setzeSpalten(spaltenZahl() % 3 + 1), 1],
+    d: ['Element löschen', () => elementWeg()],
     r: ['Ausrichtung', () => { const a = aktiv(), o = a && a.el.opts && a.el.opts.ausrichtung; const w = ['', 'links', 'mitte', 'rechts']; const n = w[(w.indexOf(o || '') + 1) % 4]; opts(x => { x.ausrichtung = n; }); }, 1],
     e: ['Einblenden', () => { const a = aktiv(); if (!a) return; const w = a.el.typ === 'text' ? ['', 'ganz', 'punkte'] : ['', 'ganz']; const o = (a.el.opts || {}).einblenden; einblenden(w[(w.indexOf(o ? o.art : '') + 1) % w.length]); }, 1],
     o: ['Reihenfolge', () => { const li = $('#reihenfolge li'); if (li) li.focus(); else stand('Auf dieser Folie wird nichts nacheinander eingeblendet.'); }],
     m: ['Folien / Markdown', () => ansichtWechsel()], p: ['Präsentieren', () => praesentiere()], q: ['Folienliste', () => { const li = $('#folienliste li.an'); if (li) li.focus(); }]
   };
-  const ZEIGEN = [['1 … 9', 'ins Feld'], ['0', 'Notizen'], ['N'], ['V'], ['W'], ['I'], ['↑ ↓', 'Element verschieben'], ['Entf', 'Element löschen'], ['S'], ['R'], ['+ −', 'Schriftgröße'], ['E'], ['O'], ['↵', 'Schritt in der Vorschau'], ['Q'], ['M'], ['P']];
+  const ZEIGEN = [['1 … 9', 'ins Feld'], ['0', 'Notizen'], ['N'], ['V'], ['W'], ['I'], ['↑ ↓', 'Element verschieben'], ['D'], ['S'], ['R'], ['+ −', 'Schriftgröße'], ['E'], ['O'], ['↵', 'Schritt in der Vorschau'], ['Q'], ['M'], ['P']];
 
   // Nummern in Lesereihenfolge, Spalten selbst bekommen keine: [{el, nr}]
   function nummern() {
@@ -1267,7 +1374,7 @@
       case 'PageUp': geheZu(S.nr - 1); return 'bleib';
       case 'PageDown': geheZu(S.nr + 1); return 'bleib';
       case 'Enter': schrittWeiter(e.shiftKey ? -1 : 1); return 'bleib';
-      case 'Delete': if (S.aktiv && ansicht === 'folien') loesche(S.aktiv); return 'ende';
+      case 'Delete': elementWeg(); return 'ende';
       case '+': groesse(1); return 'bleib';
       case '-': case '−': groesse(-1); return 'bleib';
     }
@@ -1292,11 +1399,13 @@
     if (['Shift', 'Control', 'Meta', 'CapsLock'].includes(e.key)) return;
     if (e.altKey && !e.ctrlKey && !e.metaKey) {
       altAllein = false;
+      if (e.repeat && (e.code === 'KeyD' || e.key === 'Delete')) { e.preventDefault(); e.stopPropagation(); return; }   // gehalten: nur ein Element löschen
       const w = befehl(e, true);
       if (w) { e.preventDefault(); e.stopPropagation(); if (w === 'ende') endeTasten(); }
       return;
     }
     if (modus === 'stehen') {
+      if (e.repeat && (e.key === 'd' || e.key === 'Delete')) { e.preventDefault(); return; }
       if (e.ctrlKey || e.metaKey) { endeTasten(); return; }
       if (e.key === 'Escape') { endeTasten(); e.preventDefault(); e.stopPropagation(); return; }
       const w = befehl(e, false);
@@ -1334,7 +1443,7 @@
       const l = lesefolge(), i = l.findIndex(x => x.id === S.aktiv), el = l[i]; if (!el) return;
       if (/^Arrow/.test(e.key)) { const n = l[i + (/Up|Left/.test(e.key) ? -1 : 1)]; if (n) waehle(n.id); }
       else if (e.key === 'Enter') bearbeite(el.id);
-      else if (e.key === 'Delete' || e.key === 'Backspace') loesche(el.id);
+      else if (e.key === 'Delete' || e.key === 'Backspace') { if (!e.repeat) loesche(el.id); }
       else if (e.key === 'Escape') { const o = finde(el.id).eltern; if (o) waehle(o.id); else { S.aktiv = null; a.blur(); E.zeichne(); zeichneLeiste(); } }
       else if (e.key === 'Tab') { if (!weiter(el.id, e.shiftKey ? -1 : 1)) return; }
       else return;
@@ -1447,6 +1556,7 @@
 
   (async function () {
     verdrahte();
+    if (!wer()) try { sessionStorage.removeItem(KLASSE_ORT); } catch (x) {}
     let e = null, b = null;
     try { e = await dbTun('readonly', s => s.get('satz')); b = e && await dbTun('readonly', s => s.get('bilder')); } catch (x) { entwurfGeht = false; }
     if (e && e.md && !e.beispiel) {

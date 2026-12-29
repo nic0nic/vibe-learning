@@ -49,6 +49,14 @@
  *                        {art:'markiere', elementId}               Rahmen um ein Element (nur bearbeiten)
  *   Nachrichten heraus:  {art:'bereit'}, {art:'folie', folie, schritt, schritte}, {art:'notizen'} nach Taste S und
  *                        {art:'eingabe', an} beim Ändern der Countdown-Zeit (notizen nicht bei bearbeiten)
+ *     Klassen vom Server (nur wenn namen gilt und die Seite sie schickt, der Rahmen selbst hat keinen Netzzugriff):
+ *       hinein: {art:'klassen', stand:'da'|'abgemeldet'|'fehler', text?, klassen:[{id, name, anzahl, lehrer?}]}
+ *               {art:'klasse', id, name, schueler:[{k, name}], merk?, wahl?, text?}  k = Kennung, name '' = nicht hinterlegt,
+ *                 wahl oder ungefragt = gemerkte Klasse, gilt für alle Folien; text = Fehlermeldung statt schueler
+ *       heraus: {art:'klasseHolen', id}, {art:'klasseWahl', id} ('' = Eingabe von Hand), {art:'klasseName', k, name},
+ *               {art:'klasseStand', id, merk:{wurf, weg:[k]}} nach Auslosen und Abwesenden, kommt als merk zurück,
+ *               {art:'klasseAnmelden'}, {art:'eingabe', an} auch beim Öffnen und Schließen des Fensters „Klasse“
+ *       Ohne eigene Wahl lädt der Rahmen die eigene Klasse, die in GRUPPEN steht. Namen vom Server werden nicht gespeichert.
  *     nur bearbeiten:    {art:'wahl', folie, elementId, doppelt}, {art:'taste', taste, alt, strg, umschalt}
  *                        {art:'lage', folie, elemente: [{elementId, x, y, b, h}]} in Pixeln des Rahmens
  */
@@ -1194,6 +1202,9 @@ function fabrik(global) {
     "dialog.klasse button, dialog.klasse input { font:inherit; }\n" +
     "dialog.klasse textarea { width:100%; box-sizing:border-box; font:inherit; }\n" +
     ".kl-weg { display:flex; flex-wrap:wrap; gap:4px 16px; }\n" +
+    ".kl-namen { display:grid; grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)); gap:6px 16px; }\n" +
+    ".kl-namen label { display:flex; justify-content:space-between; align-items:center; gap:8px; }\n" +
+    ".kl-namen input { width:9rem; }\n" +
     "html, body { width:100%; height:100%; margin:0; overflow:hidden; }\n" +
     "@media print { .gruppen-leiste { display:none; } html, body { overflow:visible; height:auto; } }\n";
   const BEARBEITEN_CSS = ".bearbeiten .reveal .slides section .fragment { opacity:1; visibility:inherit; transform:none; }\n" +
@@ -1400,20 +1411,70 @@ function fabrik(global) {
       ['localStorage', 'sessionStorage'].forEach(function (w) { speicher(w, function (s) { s.removeItem(SCHLUESSEL); }); });
       if (Object.keys(daten.klassen).length) speicher(gemerkt ? 'localStorage' : 'sessionStorage', function (s) { s.setItem(SCHLUESSEL, JSON.stringify(daten)); });
     }
+    // Klassen aus der Schülerverwaltung: die Seite schickt sie, sie bleiben nur im Arbeitsspeicher
+    const server = { stand: '', text: '', klassen: [], geladen: {}, gefragt: {}, je: {}, wahl: '', fehler: {} };   // gefragt = Antwort steht aus, je = irgendwann gefragt
+    let handJetzt = false, fenster = null;
+    const kurzName = function (n) { return String(n || '').trim().toLowerCase().replace(/^klasse\s+/, '').replace(/\s+/g, ''); };
+    const eigene = function (spec) {
+      const s = kurzName(spec.klasse);
+      return s ? server.klassen.find(function (k) { return !k.lehrer && kurzName(k.name) === s; }) : null;
+    };
+    function klasseHolen(id) { server.gefragt[id] = server.je[id] = true; senden({ art: 'klasseHolen', id: id }); }
+    function passendeHolen() {
+      if (server.wahl || !mitNamen) return;
+      doc.querySelectorAll('.gruppen[data-spec]').forEach(function (feld) {
+        const k = eigene(JSON.parse(decodeURIComponent(feld.dataset.spec)));
+        if (k && !server.geladen[k.id] && !server.gefragt[k.id] && !server.fehler[k.id]) klasseHolen(k.id);
+      });
+    }
+    // Welche Klasse gilt? Selbst gewählt vor der Klasse aus GRUPPEN vor früher gemerkten Eingaben
+    function klasseFuer(spec) {
+      const vomServer = function (id) { const k = server.geladen[id]; return k && { id: id, name: k.name, namen: k.schueler.map(function (s) { return s.k; }), wurf: k.wurf, weg: k.weg, zeige: function (x) { return k.schueler.find(function (s) { return s.k === x; }).name || x; } }; };
+      const vonHand = function (name) { const k = daten.klassen[name]; if (!k) return null; k.wurf = k.wurf || {}; return { id: '', name: name, namen: k.namen, wurf: k.wurf, weg: abwesend[name] || [], zeige: function (x) { return x; } }; };
+      if (!mitNamen) return null;                           // PDF und Vorschau bleiben ohne Namen, damit man sie weitergeben kann
+      const e = server.wahl ? null : eigene(spec);
+      return (server.wahl && vomServer(server.wahl)) || ((handJetzt || !gemerkt) && vonHand(daten.aktiv)) || (e && vomServer(e.id)) || vonHand(daten.aktiv) || vonHand(spec.klasse) || null;
+    }
+    function klassenNachricht(n) {
+      if (!mitNamen) return;
+      const text = function (x) { return x === undefined || x === null ? '' : String(x); };
+      if (n.art === 'klassen') {
+        server.stand = text(n.stand); server.text = text(n.text); server.gefragt = {}; server.fehler = {};
+        server.klassen = server.stand === 'da' ? (n.klassen || []).map(function (k) { return { id: text(k.id), name: text(k.name), anzahl: Number(k.anzahl) || 0, lehrer: text(k.lehrer) }; }) : [];
+        const da = function (id) { return server.klassen.some(function (k) { return k.id === id; }); };
+        Object.keys(server.geladen).forEach(function (id) { if (!da(id)) delete server.geladen[id]; });
+        if (!da(server.wahl)) server.wahl = '';
+        passendeHolen(); alleGruppen();
+        if (fenster && fenster.neu) fenster.neu();
+      }
+      if (n.art === 'klasse') {
+        const id = text(n.id), k = server.klassen.find(function (x) { return x.id === id; });
+        delete server.gefragt[id];
+        if (!k) return;
+        if (n.schueler && !n.text) {
+          const alt = server.geladen[id], m = alt || n.merk || {};
+          delete server.fehler[id];
+          server.geladen[id] = { name: text(n.name) || k.name, wurf: Object.assign({}, m.wurf), weg: (m.weg || []).map(text),
+            schueler: n.schueler.map(function (s) { return { k: text(s.k), name: text(s.name).trim() }; }) };
+          if (n.wahl || !server.je[id]) server.wahl = id;
+        } else server.fehler[id] = text(n.text) || 'Die Klasse konnte nicht geladen werden.';
+        alleGruppen();
+        if (fenster && fenster.klasse) fenster.klasse(id);
+      }
+    }
+    function merkeStand(id) { const k = server.geladen[id]; if (k) senden({ art: 'klasseStand', id: id, merk: { wurf: k.wurf, weg: k.weg } }); }
     function gruppenZeichnen(feld) {
       const spec = JSON.parse(decodeURIComponent(feld.dataset.spec));
-      const name = daten.klassen[daten.aktiv] ? daten.aktiv : daten.klassen[spec.klasse] ? spec.klasse : '';
-      const k = mitNamen ? daten.klassen[name] : null;     // PDF und Vorschau bleiben ohne Namen, damit man sie weitergeben kann
-      const weg = abwesend[name] || [], da = k ? k.namen.filter(function (n) { return !weg.includes(n); }) : [];
+      const k = klasseFuer(spec), name = k ? k.name : '';
+      const weg = k ? k.weg : [], da = k ? k.namen.filter(function (n) { return !weg.includes(n); }) : [];
       const n = Math.min(60, spec.namen && spec.namen.length ? spec.namen.length : spec.gruppen ? Number(spec.gruppen) || 1 : k ? Math.max(1, Math.floor(da.length / (spec.groesse || 4))) : 4);
       const schluessel = 'wurf:' + spec.seed + ':' + n;
-      k && (k.wurf = k.wurf || {});
       const teile = k && da.length >= n ? gruppenZuteilen(da, n, Number(spec.seed) + 1000003 * (k.wurf[schluessel] || 0)) : Array.from({ length: n }, function () { return []; });
       feld.textContent = '';
       const kasten = el('div', '', 'gruppen-container');
       teile.forEach(function (mitglieder, i) {
         const box = el('div', '', 'gruppenbox'), ul = el('ul');
-        mitglieder.forEach(function (m) { ul.append(el('li', m)); });
+        mitglieder.forEach(function (m) { ul.append(el('li', k.zeige(m))); });
         box.append(el('h3', (spec.namen || [])[i] || 'Gruppe ' + (i + 1)), ul);
         kasten.append(box);
       });
@@ -1424,14 +1485,111 @@ function fabrik(global) {
         const b = el('button', text);
         b.type = 'button';
         b.addEventListener('click', function () { b.blur(); tun(); });
+        b.addEventListener('keydown', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') ev.stopPropagation(); });   // nicht weiterblättern
         leiste.append(b);
       };
-      knopf(!k ? 'Namen eingeben' : name === 'Klasse' ? 'Namen ändern' : /^klasse\b/i.test(name) ? name : 'Klasse ' + name, function () { dialog(name || (/ANPASSEN/.test(spec.klasse || '') ? '' : spec.klasse || '')); });
+      knopf(!k ? (server.stand ? 'Klasse wählen' : 'Namen eingeben') : name === 'Klasse' ? 'Namen ändern' : /^klasse\b/i.test(name) ? name : 'Klasse ' + name, function () {
+        const vonHand = (k && !k.id && name) || (/ANPASSEN/.test(spec.klasse || '') ? '' : spec.klasse || '');
+        if (server.stand) klassenFenster(k ? k.id : '', vonHand); else dialog(vonHand);
+      });
       if (k && da.length < n) leiste.append(el('span', 'Nur ' + da.length + ' Anwesende für ' + n + ' Gruppen'));
-      if (k) knopf('Neu auslosen', function () { k.wurf[schluessel] = (k.wurf[schluessel] || 0) + 1; sichern(); alleGruppen(); });
+      if (k) knopf('Neu auslosen', function () { k.wurf[schluessel] = (k.wurf[schluessel] || 0) + 1; if (k.id) merkeStand(k.id); else sichern(); alleGruppen(); });
       feld.append(leiste);
     }
     function alleGruppen() { doc.querySelectorAll('.gruppen[data-spec]').forEach(gruppenZeichnen); global.Reveal.layout(); }
+    // Fenster zeigen: Tasten bleiben darin, die Seite erfährt davon (Esc im Vollbild, siehe 'verwerfen')
+    function oeffneFenster(d) {
+      d.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
+      d.addEventListener('close', function () { d.remove(); if (fenster && fenster.d === d) fenster = null; if (!doc.querySelector('dialog.klasse')) senden({ art: 'eingabe', an: false }); });
+      doc.body.append(d);
+      d.showModal();
+      senden({ art: 'eingabe', an: true });
+    }
+    // Auswahl der Klassen aus der Schülerverwaltung
+    function klassenFenster(id, vonHand) {
+      const d = el('dialog', '', 'klasse'), form = el('form'), inhaltF = el('div'), zeile = el('p');
+      const knopf = function (text, klasse, tun) { const b = el('button', text, klasse); b.type = 'button'; b.addEventListener('click', tun); zeile.append(b, ' '); return b; };
+      const meldung = el('p', '', 'kl-meldung');
+      let wahl = null, ok = null;
+      meldung.setAttribute('role', 'status');
+      form.append(el('h2', 'Klasse'), inhaltF, meldung, zeile);
+      d.append(form);
+      const klasseZeigen = function () {
+        const k = server.geladen[wahl.value];
+        inhaltF.querySelectorAll('fieldset').forEach(function (x) { x.remove(); });
+        ok.disabled = !k || !k.schueler.length;
+        meldung.textContent = server.fehler[wahl.value] || (!wahl.value ? '' : !k ? 'Die Klasse wird geladen …' : k.schueler.length ? '' : 'In dieser Klasse gibt es noch keine Zugänge.');
+        if (!k || !k.schueler.length) return;
+        const abw = el('fieldset'), l1 = el('div', '', 'kl-weg');
+        abw.append(el('legend', 'Heute abwesend'), l1);
+        k.schueler.forEach(function (s) {
+          const l = el('label'), c = el('input');
+          c.type = 'checkbox'; c.value = s.k; c.checked = k.weg.includes(s.k);
+          l.append(c, ' ' + (s.name || s.k));
+          l1.append(l);
+        });
+        inhaltF.append(abw);
+        const ohne = k.schueler.filter(function (s) { return !s.name; });
+        if (!ohne.length) return;
+        const fehlt = el('fieldset'), l2 = el('div', '', 'kl-namen');
+        fehlt.append(el('legend', 'Zugänge ohne Namen'), l2, el('p', 'Die Namen bleiben in diesem Browser und stehen auch in der Schülerverwaltung. Leere Felder zeigen den Zugang.'));
+        ohne.forEach(function (s) {
+          const l = el('label', s.k), c = el('input');
+          c.maxLength = 80; c.autocomplete = 'off'; c.dataset.k = s.k;
+          l.append(c);
+          l2.append(l);
+        });
+        inhaltF.append(fehlt);
+      };
+      const waehlen = function () {
+        if (wahl.value && !server.geladen[wahl.value]) { delete server.fehler[wahl.value]; if (!server.gefragt[wahl.value]) klasseHolen(wahl.value); }
+        klasseZeigen();
+      };
+      const aufbauen = function () {
+        const bisher = wahl ? wahl.value : id, imFenster = d.contains(doc.activeElement);
+        inhaltF.textContent = ''; zeile.textContent = ''; meldung.textContent = ''; wahl = null; ok = null;
+        if (server.stand === 'da' && server.klassen.length) {
+          const l = el('label', 'Klasse '), p = el('p');
+          wahl = el('select', '', 'kl-wahl');
+          wahl.append(new global.Option('Bitte wählen', ''));
+          server.klassen.forEach(function (k) { wahl.append(new global.Option(k.name + (k.lehrer ? ', ' + k.lehrer : '') + ' (' + k.anzahl + ')', k.id)); });
+          wahl.value = server.klassen.some(function (k) { return k.id === bisher; }) ? bisher : server.klassen.length === 1 ? server.klassen[0].id : '';
+          wahl.addEventListener('change', waehlen);
+          l.append(wahl); p.append(l); inhaltF.append(p);
+          ok = knopf('Übernehmen', 'kl-ok', uebernehmen);
+          waehlen();
+        } else {
+          inhaltF.append(el('p', server.text || (server.stand === 'da' ? 'In der Schülerverwaltung gibt es noch keine Klasse.' : server.stand === 'abgemeldet' ? 'Nach der Anmeldung stehen hier die Klassen aus der Schülerverwaltung.' : 'Die Klassen konnten nicht geladen werden.')));
+          if (server.stand === 'abgemeldet') knopf('Als Lehrkraft anmelden', 'kl-anmelden', function () { d.close(); senden({ art: 'klasseAnmelden' }); });
+        }
+        knopf(server.klassen.length ? 'Andere Klasse von Hand eingeben' : 'Namen von Hand eingeben', 'kl-hand', function () { dialog(vonHand); d.close(); });
+        knopf('Abbrechen', 'kl-zu', function () { d.close(); });
+        if (imFenster) (wahl || zeile.firstChild).focus();
+      };
+      form.addEventListener('keydown', function (ev) {      // Enter im Namensfeld geht zum nächsten, am Ende zu „Übernehmen“
+        if (ev.key !== 'Enter' || !ev.target.dataset.k) return;
+        const l = Array.from(form.querySelectorAll('input[data-k]'));
+        ev.preventDefault();
+        (l[l.indexOf(ev.target) + 1] || ok).focus();
+      });
+      form.addEventListener('submit', function (ev) { ev.preventDefault(); });
+      function uebernehmen() {                              // kein submit: der Rahmen darf keine Formulare absenden
+        const k = wahl && server.geladen[wahl.value];
+        if (!k || !k.schueler.length) return;
+        form.querySelectorAll('input[data-k]').forEach(function (c) {
+          const name = c.value.trim(), s = k.schueler.find(function (x) { return x.k === c.dataset.k; });
+          if (name && s) { s.name = name; senden({ art: 'klasseName', k: s.k, name: name }); }
+        });
+        k.weg = Array.from(form.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.value; });
+        server.wahl = wahl.value; handJetzt = false;
+        senden({ art: 'klasseWahl', id: wahl.value });
+        merkeStand(wahl.value);
+        d.close(); alleGruppen();
+      }
+      aufbauen();
+      fenster = { d: d, neu: aufbauen, klasse: function (x) { if (wahl && wahl.value === x && !form.querySelector('fieldset')) klasseZeigen(); } };
+      oeffneFenster(d);
+    }
     function dialog(name) {
       const d = el('dialog', '', 'klasse'), k = daten.klassen[name], id = 'kl' + (++nr);
       d.innerHTML = '<form method="dialog"><h2>Klasse</h2><p><label>Bezeichnung <input class="kl-name" maxlength="30" autocomplete="off"></label></p>' +
@@ -1439,7 +1597,7 @@ function fabrik(global) {
         '<p><label>CSV- oder Textdatei öffnen <input type="file" accept=".csv,.txt,.tsv"></label></p>' +
         '<p><label><input type="checkbox" class="kl-merken"> Auf diesem Gerät merken. Bitte nicht an gemeinsam genutzten Rechnern.</label></p>' +
         '<fieldset><legend>Heute abwesend</legend><div class="kl-weg"></div></fieldset><p>Die Namen bleiben in diesem Browser. Sie stehen nicht in der Präsentation.</p>' +
-        '<p><button type="button" class="kl-ok">Übernehmen</button> <button type="button" class="kl-loeschen">Alle Namen löschen</button> <button>Abbrechen</button></p></form>';
+        '<p><button type="button" class="kl-ok">Übernehmen</button> <button type="button" class="kl-loeschen">Alle Namen löschen</button> <button type="button" class="kl-zu">Abbrechen</button></p></form>';
       const f = function (s) { return d.querySelector(s); };
       f('.kl-name').value = name;
       f('.kl-text').value = k ? k.namen.join('\n') : '';
@@ -1460,21 +1618,21 @@ function fabrik(global) {
           f('.kl-text').value = namenLesen(t).join('\n');
         });
       });
+      f('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
+      f('.kl-zu').addEventListener('click', function () { d.close(); });
       f('.kl-ok').addEventListener('click', function () {
         const neu = f('.kl-name').value.trim() || 'Klasse', namen = namenLesen(f('.kl-text').value);
         if (namen.length) {
           daten.klassen[neu] = { namen: namen, wurf: (daten.klassen[neu] || {}).wurf || {} };
           abwesend[neu] = Array.from(d.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.value; });
-          daten.aktiv = neu;
+          daten.aktiv = neu; handJetzt = true;
+          if (server.stand) { server.wahl = ''; senden({ art: 'klasseWahl', id: '' }); }
         }
         gemerkt = f('.kl-merken').checked;
         sichern(); d.close(); alleGruppen();
       });
       f('.kl-loeschen').addEventListener('click', function () { daten = { aktiv: '', klassen: {} }; gemerkt = false; sichern(); d.close(); alleGruppen(); });
-      d.addEventListener('keydown', function (ev) { ev.stopPropagation(); });
-      d.addEventListener('close', function () { d.remove(); });
-      doc.body.append(d);
-      d.showModal();
+      oeffneFenster(d);
     }
 
     // ---- Steuerung ----
@@ -1551,6 +1709,8 @@ function fabrik(global) {
       if (n.art === 'verwerfen' && doc.activeElement && doc.activeElement.classList.contains('cd-zeit')) {
         doc.activeElement.parentNode.ab = 1; doc.activeElement.blur();
       }
+      if (n.art === 'verwerfen') doc.querySelectorAll('dialog.klasse').forEach(function (d) { d.close(); });
+      if (n.art === 'klassen' || n.art === 'klasse') laeuft.then(function () { klassenNachricht(n); });
       if (n.art === 'weiter') global.Reveal.next();
       if (n.art === 'zurueck') global.Reveal.prev();
       if (n.art === 'satz') tauschen(n);

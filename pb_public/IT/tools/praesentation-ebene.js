@@ -123,7 +123,7 @@
         l.dataset.art = art; l.dataset.id = el.id;
         const n = nameVon(el);
         l.innerHTML = `<span class="griff" data-tun="griff" title="${n} verschieben (Alt+↑ ↓)" aria-hidden="true">${ik('griff')}</span>` + (hatFormular(el) ? knopf('form', 'form', n + ' bearbeiten (Eingabe)') : '') +
-          (eltern ? knopf('eltern', 'eltern', nameVon(eltern) + ' auswählen (Esc)') : '') + knopf('weg', 'weg', n + ' löschen (Entf)');
+          (eltern ? knopf('eltern', 'eltern', nameVon(eltern) + ' auswählen (Esc)') : '') + knopf('weg', 'weg', n + ' löschen (Alt+D)');
       }
       const w = l.offsetWidth, innenOben = b[1] < 27;
       setze(l, Math.max(2, Math.min(b[0] + (b[2] > 2 * w + 60 ? rand(b) + 6 : 0), ebene.clientWidth - w - 2)), innenOben ? Math.max(1, b[1] - 4) : b[1] - 25);
