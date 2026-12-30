@@ -1190,6 +1190,13 @@ function fabrik(global) {
     "st(q[1]))){var t=Math.pow(10,q[1].length);s=q[0]*60+Math.floor((q[1]*120+t)/(2*t))}}e.ab=0;i.value=e.alt;if(s>0){e.dataset.s=s;e.dataset.start=Math.fl" +
     "oor(s/60)+k+String(s%60).padStart(2,'0');e.r=0;e.classList.remove('pausiert','knapp','abgelaufen');i.value=e.dataset.start}i.style.width=Math.max(4,i." +
     "value.length)+'ch';i.blur()";
+  const CD_EIGEN = [CD_START, CD_RESET, CD_FOKUS, CD_KLICK, CD_TASTE, CD_ENDE, 'event.preventDefault()'];
+  // Sperre für Vorträge mit Schülernamen: Es laufen nur Skripte mit der Zufallszahl dieses Starts, also die eigenen. Bilder, Videos und
+  // eingebettete Seiten aus dem Internet bleiben erlaubt. unsafe-eval brauchen nur die eigenen Skripte (siehe lauf in html()).
+  const SPERRE = function (zahl) {
+    return "default-src 'none'; script-src 'nonce-" + zahl + "' 'unsafe-eval'; style-src 'unsafe-inline'; img-src * data: blob:; media-src * data: blob:; " +
+      "font-src data:; frame-src * data: blob:; form-action 'none'; base-uri 'none'";
+  };
   const RAHMEN_CSS = ".gruppen-container { display:flex; gap:24px; flex-wrap:wrap; justify-content:center; }\n" +
     ".gruppenbox { background:#fff8e1; border:2px solid #2b2a50; border-radius:12px;\n" +
     "  padding:16px 22px; min-width:180px; }\n" +
@@ -1238,18 +1245,20 @@ function fabrik(global) {
     if (!paket) throw new Error('lib/reveal-paket.js fehlt');
     const v = vorbereiten(satz, o.bearbeiten);
     const js = function (w) { return JSON.stringify(w).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); };
-    const skript = function (inhalt) { return '<' + 'script>' + inhalt + '</' + 'script>\n'; };
+    // sicher: true oder die Zufallszahl der Seite; mit ihr laufen alle Nachrichten über einen eigenen Kanal
+    const eigene = typeof o.sicher === 'string', zahl = eigene ? o.sicher.replace(/\W/g, '') : o.sicher ? Array.from(global.crypto.getRandomValues(new Uint8Array(16)), function (b) { return b.toString(16).padStart(2, '0'); }).join('') : '';
+    const skript = function (inhalt) { return '<' + 'script' + (zahl && ' nonce="' + zahl + '"') + '>' + inhalt + '</' + 'script>\n'; };
     const lauf = [paket.reveal, paket.markdown, paket.highlight].filter(Boolean).map(function (q) { return skript('(0,eval)(' + js(q) + ')'); }).join('');
     const bilder = {};
     const alles = v.folien.map(function (f) { return f.md; }).join('\n');
     Object.keys(o.bilder || {}).forEach(function (p) {      // nur mitgeben, was vorkommt
       if (o.bearbeiten || alles.includes(p.replace(/^\.\//, '')) || alles.includes(encodeURI(p.replace(/^\.\//, '')))) bilder[p] = o.bilder[p];
     });
-    return '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>' + attrSicher(v.titel) +
+    return '<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n' + (zahl && '<meta http-equiv="Content-Security-Policy" content="' + SPERRE(zahl) + '">\n') + '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>' + attrSicher(v.titel) +
       '</title>\n<!-- Enthält reveal.js (MIT), marked (MIT), highlight.js (BSD-3-Clause) und die Schriften Lato und League Gothic (OFL 1.1) -->\n<style>' +
       [paket.css, paket.thema, paket.codestil, RAHMEN_CSS, o.bearbeiten && BEARBEITEN_CSS].filter(Boolean).join('\n') + '</style>\n</head>\n<body>\n<div class="reveal"><div class="slides"></div></div>\n' +
       '<noscript>Die Präsentation braucht JavaScript.</noscript>\n' + lauf + skript('(0,eval)(' + js('window.Praesentation=(' + fabrik.toString() + ')(window)') + ')') +
-      skript('Praesentation._anzeigen(' + js({ inhalt: v, bilder: bilder, folie: o.folie || 0, namen: o.namen !== false, bearbeiten: !!o.bearbeiten, drucken: !!o.drucken }) + ')') + '</body>\n</html>\n';
+      skript('Praesentation._anzeigen(' + js({ inhalt: v, bilder: bilder, folie: o.folie || 0, namen: o.namen !== false, bearbeiten: !!o.bearbeiten, drucken: !!o.drucken, sicher: !!zahl, kanal: eigene ? zahl : '' }) + ')') + '</body>\n</html>\n';
   }
   // ---------- Schülergruppen: gleiche Auslosung wie build_stunde.py ----------
   // Python random.Random(seed).shuffle: Mersenne-Twister MT19937
@@ -1320,7 +1329,11 @@ function fabrik(global) {
   function anzeigen(start) {
     const doc = global.document, $ = function (s) { return doc.querySelector(s); };
     const eltern = global.parent !== global ? global.parent : null;
-    const senden = function (n) { if (eltern) eltern.postMessage(n, '*'); };
+    // Mit Schülernamen spricht der Vortrag nur über einen eigenen Kanal mit der Seite. Leitet ein Link oder die Datei den Rahmen auf eine
+    // fremde Seite um, reißt der Kanal ab: Die fremde Seite kennt start.kanal nicht und bekommt keine Namen.
+    const kanal = eltern && start.kanal ? new global.MessageChannel() : null;
+    const senden = function (n) { if (kanal) kanal.port1.postMessage(n); else if (eltern) eltern.postMessage(n, '*'); };
+    if (kanal) { global.PraesSenden = senden; eltern.postMessage({ art: 'kanal', zahl: start.kanal }, '*', [kanal.port2]); }
     const adressen = new Map();                             // Daten-URL → kurze blob:-Adresse
     let bilder = {}, inhalt = start.inhalt, markiert = '', bereit = false, nr = 0;
     const el = function (tag, text, klasse) {
@@ -1362,6 +1375,65 @@ function fabrik(global) {
         .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, function (m, q, p) { const u = finde(p); return u ? 'url(' + u + ')' : m; });
     }
 
+    // ---- Vortrag mit Schülernamen: alles Ausführbare entfernen, das nicht vom Editor stammt (die Sperre in html() ist die zweite Sicherung) ----
+    const RAUS = /^(?:script|noscript|object|embed|applet|base|meta|link|portal|frameset|frame)$/;
+    // Leerzeichen und Steuerzeichen vor und in „javascript:“ überliest der Browser
+    const ausfuehrbar = function (w) { return /^(?:javascript|vbscript):/i.test(w.replace(/[\u0000-\u0020]/g, '')); };
+    function ohneSchriften(regeln) {
+      for (let i = regeln.cssRules.length - 1; i >= 0; i--) {
+        const x = regeln.cssRules[i];
+        if (x instanceof global.CSSFontFaceRule) regeln.deleteRule(i); else if (x.cssRules && x.deleteRule) ohneSchriften(x);
+      }
+    }
+    function saeubern(wurzel) {
+      wurzel.querySelectorAll('*').forEach(function (e) {
+        const name = e.localName.toLowerCase();
+        if (RAUS.test(name)) { e.remove(); return; }
+        Array.from(e.attributes).forEach(function (a) {
+          const art = a.localName.toLowerCase(), eigen = CD_EIGEN.indexOf(a.value);
+          if (/^on/.test(art)) { if (eigen >= 0) e.setAttribute('data-cd-' + art, eigen); e.removeAttributeNode(a); }
+          else if (art === 'srcdoc') { const t = doc.createElement('template'); t.innerHTML = a.value; saeubern(t.content); a.value = t.innerHTML; }
+          else if (ausfuehrbar(a.value)) e.removeAttributeNode(a);
+          else if (art === 'href' && /MathML/.test(e.namespaceURI)) e.removeAttributeNode(a);
+        });
+        // Links öffnen einen neuen Tab, sonst ersetzt die fremde Seite den Vortrag
+        if ((name === 'a' || name === 'area') && Array.from(e.attributes).some(function (a) { return a.localName === 'href' && !/^\s*#/.test(a.value); })) {
+          e.setAttribute('target', '_blank'); e.setAttribute('rel', 'noopener noreferrer');
+        }
+        // <animate>/<set> können Links und Ereignisse nachträglich setzen
+        if (/^(?:animate|set)/.test(name) && /^(?:.*:)?(?:href|on.*)$/i.test((e.getAttribute('attributeName') || '').trim())) { e.remove(); return; }
+        // Eigene Schriften könnten über die Breite einzelner Buchstaben Namen verraten
+        if (name === 'style' && /font-face/i.test(e.textContent.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\\([0-9a-f]{1,6})\s?|\\/gi, function (m, h) { return h ? String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)) : ''; }))) {
+          try { const b = new global.CSSStyleSheet(); b.replaceSync(e.textContent); ohneSchriften(b); e.textContent = Array.from(b.cssRules, function (x) { return x.cssText; }).join('\n'); }
+          catch (f) { e.textContent = ''; }
+        }
+        if (name === 'template') saeubern(e.content);
+      });
+    }
+    if (start.sicher) {
+      // Die Sperre gilt weiter, aber fremdes CSS kann ihre Zufallszahl nicht mehr über meta[content*=…] oder script[nonce*=…] erraten
+      doc.querySelectorAll('meta[http-equiv]').forEach(function (m) { m.remove(); });
+      doc.querySelectorAll('script[nonce]').forEach(function (x) { x.removeAttribute('nonce'); });
+      // Markdown-Plugin und reveal (Folien, Notizen, Fußzeilen) setzen Inhalte über innerHTML ein: vorher in einer Vorlage säubern, dort läuft und lädt noch nichts
+      const alt = Object.getOwnPropertyDescriptor(global.Element.prototype, 'innerHTML');
+      Object.defineProperty(global.Element.prototype, 'innerHTML', { configurable: true, enumerable: alt.enumerable, get: alt.get, set: function (w) {
+        if (/^(?:style|textarea|title)$/.test(this.localName)) { alt.set.call(this, w); return; }
+        const t = this.localName === 'template' ? this : doc.createElement('template');
+        alt.set.call(t, w); saeubern(t.content);
+        if (t !== this) this.replaceChildren(t.content);
+      } });
+    }
+    // Nach dem Plugin noch einmal, denn <!-- .element: … --> setzt Attribute erst danach. Dann den eigenen Countdown wieder anschließen.
+    function absichern() {
+      saeubern($('.slides'));
+      doc.querySelectorAll('.slides .countdown *').forEach(function (e) {
+        Array.from(e.attributes).forEach(function (a) {
+          const m = /^data-cd-(on(?:mousedown|click|focus|keydown|blur))$/.exec(a.name), code = m && CD_EIGEN[a.value];
+          if (code) e[m[1]] = new global.Function('event', code);
+        });
+      });
+    }
+
     // Folien in den Rahmen setzen; das Markdown wandelt dasselbe reveal-Plugin um wie bei mkslides
     function folienSetzen() {
       let r = '', offen = false;
@@ -1374,6 +1446,7 @@ function fabrik(global) {
       $('.reveal .slides').innerHTML = r + (offen ? '</section>' : '');
     }
     function nachbereiten() {
+      if (start.sicher) absichern();
       doc.querySelectorAll('.slides pre code').forEach(function (c) {
         c.parentNode.classList.add('code-wrapper');
         const sprache = c.className.replace(/^language-/, '').trim().split(/\s+/)[0];
@@ -1400,6 +1473,7 @@ function fabrik(global) {
     }
 
     // ---- Schülernamen: nur im Speicher des Browsers, nie im Dokument selbst ----
+    // Im Klassenfenster stehen Namen und Kennungen nie in Attributen (c.wer ist keins): Die könnte fremdes CSS auslesen.
     const SCHLUESSEL = 'stunde-klassen';
     const speicher = function (welcher, tun) { try { return tun(global[welcher]); } catch (f) { return null; } };
     const holen = function (w) { return speicher(w, function (s) { return JSON.parse(s.getItem(SCHLUESSEL)); }); };
@@ -1524,7 +1598,7 @@ function fabrik(global) {
         abw.append(el('legend', 'Heute abwesend'), l1);
         k.schueler.forEach(function (s) {
           const l = el('label'), c = el('input');
-          c.type = 'checkbox'; c.value = s.k; c.checked = k.weg.includes(s.k);
+          c.type = 'checkbox'; c.wer = s.k; c.checked = k.weg.includes(s.k);
           l.append(c, ' ' + (s.name || s.k));
           l1.append(l);
         });
@@ -1535,7 +1609,7 @@ function fabrik(global) {
         fehlt.append(el('legend', 'Zugänge ohne Namen'), l2, el('p', 'Die Namen bleiben in diesem Browser und stehen auch in der Schülerverwaltung. Leere Felder zeigen den Zugang.'));
         ohne.forEach(function (s) {
           const l = el('label', s.k), c = el('input');
-          c.maxLength = 80; c.autocomplete = 'off'; c.dataset.k = s.k;
+          c.maxLength = 80; c.autocomplete = 'off'; c.wer = s.k; c.className = 'kl-fehlt';
           l.append(c);
           l2.append(l);
         });
@@ -1567,8 +1641,8 @@ function fabrik(global) {
         if (imFenster) (wahl || zeile.firstChild).focus();
       };
       form.addEventListener('keydown', function (ev) {      // Enter im Namensfeld geht zum nächsten, am Ende zu „Übernehmen“
-        if (ev.key !== 'Enter' || !ev.target.dataset.k) return;
-        const l = Array.from(form.querySelectorAll('input[data-k]'));
+        if (ev.key !== 'Enter' || !ev.target.classList.contains('kl-fehlt')) return;
+        const l = Array.from(form.querySelectorAll('input.kl-fehlt'));
         ev.preventDefault();
         (l[l.indexOf(ev.target) + 1] || ok).focus();
       });
@@ -1576,11 +1650,11 @@ function fabrik(global) {
       function uebernehmen() {                              // kein submit: der Rahmen darf keine Formulare absenden
         const k = wahl && server.geladen[wahl.value];
         if (!k || !k.schueler.length) return;
-        form.querySelectorAll('input[data-k]').forEach(function (c) {
-          const name = c.value.trim(), s = k.schueler.find(function (x) { return x.k === c.dataset.k; });
+        form.querySelectorAll('input.kl-fehlt').forEach(function (c) {
+          const name = c.value.trim(), s = k.schueler.find(function (x) { return x.k === c.wer; });
           if (name && s) { s.name = name; senden({ art: 'klasseName', k: s.k, name: name }); }
         });
-        k.weg = Array.from(form.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.value; });
+        k.weg = Array.from(form.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.wer; });
         server.wahl = wahl.value; handJetzt = false;
         senden({ art: 'klasseWahl', id: wahl.value });
         merkeStand(wahl.value);
@@ -1605,7 +1679,7 @@ function fabrik(global) {
       f('fieldset').hidden = !k;
       (k ? k.namen : []).forEach(function (n) {
         const l = el('label'), c = el('input');
-        c.type = 'checkbox'; c.value = n; c.checked = (abwesend[name] || []).includes(n);
+        c.type = 'checkbox'; c.wer = n; c.checked = (abwesend[name] || []).includes(n);
         l.append(c, ' ' + n);
         f('.kl-weg').append(l);
       });
@@ -1624,7 +1698,7 @@ function fabrik(global) {
         const neu = f('.kl-name').value.trim() || 'Klasse', namen = namenLesen(f('.kl-text').value);
         if (namen.length) {
           daten.klassen[neu] = { namen: namen, wurf: (daten.klassen[neu] || {}).wurf || {} };
-          abwesend[neu] = Array.from(d.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.value; });
+          abwesend[neu] = Array.from(d.querySelectorAll('.kl-weg input:checked')).map(function (c) { return c.wer; });
           daten.aktiv = neu; handJetzt = true;
           if (server.stand) { server.wahl = ''; senden({ art: 'klasseWahl', id: '' }); }
         }
@@ -1702,9 +1776,10 @@ function fabrik(global) {
       });
     }
 
-    global.addEventListener('message', function (ev) {
-      const n = ev.data;
-      if (!eltern || ev.source !== eltern || !n || typeof n !== 'object') return;
+    global.addEventListener('message', function (ev) { if (eltern && ev.source === eltern) nachricht(ev.data); });
+    if (kanal) kanal.port1.onmessage = function (ev) { nachricht(ev.data); };
+    function nachricht(n) {
+      if (!n || typeof n !== 'object') return;
       if (n.art === 'zeige') laeuft.then(function () { zeige(n.folie, n.schritt); melden(); });
       if (n.art === 'verwerfen' && doc.activeElement && doc.activeElement.classList.contains('cd-zeit')) {
         doc.activeElement.parentNode.ab = 1; doc.activeElement.blur();
@@ -1715,7 +1790,7 @@ function fabrik(global) {
       if (n.art === 'zurueck') global.Reveal.prev();
       if (n.art === 'satz') tauschen(n);
       if (n.art === 'markiere') markieren(n.elementId);
-    });
+    }
     if (eltern) {
       ['focusin', 'focusout'].forEach(function (art) {      // im Vollbild nimmt der Browser die Taste Esc selbst, siehe 'verwerfen'
         doc.addEventListener(art, function (ev) { if (ev.target.classList.contains('cd-zeit')) senden({ art: 'eingabe', an: art === 'focusin' }); });
@@ -1754,6 +1829,7 @@ function fabrik(global) {
     const fest = { history: false, hash: eigen, plugins: [global.RevealMarkdown] };
     if (druck) { fest.view = 'print'; fest.pdfSeparateFragments = false; fest.pdfMaxPagesPerSlide = 1; }
     if (start.bearbeiten) fest.transition = 'none';
+    if (start.sicher) fest.postMessage = false;             // sonst nimmt reveal Befehle von eingebetteten Seiten an
     bilderSetzen(start.bilder);
     folienSetzen();
     global.Reveal.initialize(Object.assign({}, inhalt.config, fest)).then(function () {

@@ -772,16 +772,23 @@
       }
       return;
     }
-    if (vortrag && e.source === vortrag.contentWindow) {
-      if (n.art === 'folie') { praes.folie = n.folie; praes.stand = n; zeichneSprecher(); }
-      if (n.art === 'notizen') oeffneSprecher();
-      if (n.art === 'eingabe' && praes) praes.eingabe = n.an;                  // Countdown-Zeit wird gerade geändert
-      if (n.art === 'bereit') { vortrag.blur(); vortrag.focus(); }           // erst jetzt nimmt der Rahmen Tasten an
-      if (n.art === 'namen') merkeNamen(n);
-      if (praes) ausVortrag(n, praes);
+    if (vortrag && praes && e.source === vortrag.contentWindow) {
+      if (!praes.zahl) vomVortrag(n);
+      else if (n.art === 'kanal' && n.zahl === praes.zahl && !praes.kanal && e.ports[0]) {
+        const p = praes; p.kanal = e.ports[0];
+        p.kanal.onmessage = ev => { if (praes === p && ev.data) vomVortrag(ev.data); };
+      }
     }
     if (druck && e.source === druck.contentWindow && n.art === 'gedruckt') { druck.remove(); druck = null; stand(''); }
   });
+  function vomVortrag(n) {
+    if (n.art === 'folie') { praes.folie = n.folie; praes.stand = n; zeichneSprecher(); }
+    if (n.art === 'notizen') oeffneSprecher();
+    if (n.art === 'eingabe' && praes) praes.eingabe = n.an;                  // Countdown-Zeit wird gerade geändert
+    if (n.art === 'bereit') { vortrag.blur(); vortrag.focus(); }           // erst jetzt nimmt der Rahmen Tasten an
+    if (n.art === 'namen') merkeNamen(n);
+    if (praes) ausVortrag(n, praes);
+  }
 
   /* ---------- Präsentieren und Drucken ---------- */
   let vortrag = null, druck = null;
@@ -796,7 +803,7 @@
     if (n.ort === 'localStorage') try { if (n.wert == null) localStorage.removeItem(NAMEN_ORT); else localStorage.setItem(NAMEN_ORT, n.wert); } catch (e) {}
   }
   const namenSpeicher = () => `(function(n){Object.keys(n).forEach(function(ort){var s={getItem:function(){return n[ort]},setItem:function(k,w){n[ort]=w;m()},removeItem:function(){n[ort]=null;m()}};
-    function m(){parent.postMessage({art:'namen',ort:ort,wert:n[ort]},'*')}Object.defineProperty(window,ort,{value:s,configurable:true})})})(${JSON.stringify(namen).replace(/</g, '\\u003c')})`;
+    function m(){window.PraesSenden({art:'namen',ort:ort,wert:n[ort]})}Object.defineProperty(window,ort,{value:s,configurable:true})})})(${JSON.stringify(namen).replace(/</g, '\\u003c')})`;
 
   /* Klassen aus der Schülerverwaltung (lehrer.html), sobald eine Präsentation mit Gruppen startet. Der Server kennt nur Codes und
    * Benutzernamen; die Namen dazu liegen in diesem Browser (lehrer-namen) und gehen nie an den Server und nie in eine Datei.
@@ -810,7 +817,7 @@
     return m && m.wer && m.wer === wer() ? m : {wer: wer(), wahl: '', stand: {}};
   }
   const merkeKlasse = fn => { const m = klasseGemerkt(); fn(m); try { sessionStorage.setItem(KLASSE_ORT, JSON.stringify(m)); } catch (e) {} };
-  const hatGruppen = () => S.satz.folien.some(f => alleElemente(f).some(e => e.typ === 'gruppen' || (e.typ === 'html' && /<!--\s*GRUPPEN:/.test(e.text || ''))));
+  const hatGruppen = () => /<!--\s*GRUPPEN:/.test(K.schreiben(S.satz));
   const lehrerNamen = () => { try { return JSON.parse(localStorage.getItem('lehrer-namen')) || {}; } catch (e) { return {}; } };
   const mitServer = () => /^https?:$/.test(location.protocol) && !window.PF_EINZELDATEI && !!window.TrainerSync && !window.TrainerSync.bycs;
   async function hole(pfad) {
@@ -841,7 +848,7 @@
   const klassenFehler = e => ({art: 'klassen', stand: e.abgemeldet ? 'abgemeldet' : 'fehler', text: e.message, klassen: []});
   // Nachrichten aus dem Vortrag. p = die laufende Präsentation: Antworten, die erst nach ihrem Ende kommen, verfallen.
   async function ausVortrag(n, p) {
-    const an = d => { if (praes === p && vortrag) vortrag.contentWindow.postMessage(d, '*'); };
+    const an = d => { if (praes === p && p.kanal) p.kanal.postMessage(d); };   // nie an das Fenster: dort kann inzwischen eine fremde Seite sein
     if (n.art === 'bereit' && p.klassen) {
       const d = await p.klassen; if (!d || praes !== p) return;
       p.liste = d.klassen; an(d);
@@ -876,9 +883,15 @@
     fertigZumSpeichern(); verlasse(); E.formZu();
     const gruppen = hatGruppen();
     const b = document.createElement('div'); b.className = 'vortrag';
-    praes = {folie: S.nr, ort: b, klassen: gruppen && mitServer() ? holeKlassen() : null};
-    vortrag = neuerRahmen({folie: S.nr, namen: true}, gruppen ? namenSpeicher() : '', 'allow-modals');
+    praes = {folie: S.nr, ort: b, klassen: gruppen && mitServer() ? holeKlassen() : null,
+      zahl: gruppen ? Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('') : ''};
+    // Mit Gruppen kommen Schülernamen in den Rahmen: sicher = fremde Skripte raus. Ohne Gruppen gibt es dort keine Namen.
+    vortrag = neuerRahmen({folie: S.nr, namen: gruppen, sicher: praes.zahl}, gruppen ? namenSpeicher() : '', 'allow-modals');
     vortrag.title = 'Präsentation';
+    if (gruppen) {                                            // Der Rahmen lädt genau einmal. Ein zweites Mal heißt: Er zeigt eine andere Seite
+      const p = praes; let n = 0;
+      vortrag.addEventListener('load', () => { if (++n > 1 && praes === p) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); praesEnde(); stand('Präsentation beendet: Eine Folie wollte eine fremde Seite öffnen.', true); } });
+    }
     b.append(vortrag); document.body.append(b);
     vollbild();
   }
