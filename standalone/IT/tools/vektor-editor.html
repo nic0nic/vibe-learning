@@ -1478,6 +1478,7 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
             <b>Ecken oder Zacken</b>
             <input type="range" min="3" max="20" data-opt="zacken" aria-label="Anzahl der Ecken"><input type="number" class="feld" min="3" max="60" data-opt="zacken" aria-label="Anzahl der Ecken">
           </div>
+          <div class="zeile" data-fuer="pfad"><label title="Neue Punkte rasten mittig und bündig ein"><input type="checkbox" data-opt="pfadHilfen"> Hilfslinien</label></div>
           <div class="zeile" data-fuer="freihand">
             <b>Glätten</b>
             <input type="range" min="0" max="10" data-opt="glaetten" aria-label="Glätten"><input type="number" class="feld" min="0" max="10" data-opt="glaetten" aria-label="Glätten">
@@ -1634,6 +1635,8 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
    - Verlauf linear: winkel 0 = von links nach rechts, 90 = von oben nach unten.
    - Zwei Felder kommen nur aus eingelesenem SVG: text.zeilenabstand (Faktor, falls nicht 1,25) und
      pfad.regel:'evenodd' (Löcher unabhängig von der Zeichenrichtung).
+   - bild.vorlage:true kennzeichnet ein Bild zum Nachzeichnen. docPruefen behält es; weggelassen wird es
+     erst vom Editor beim Speichern als SVG und beim Rendern (ohneVorlage in vektor-editor.js).
 
    Anlegen      neuesDoc(b,h)  neuesObjekt(typ,werte)  neueEbene(name)  kopie(obj)  klonen(wert)  neueId(vorsatz)
                 docPruefen(json|text) -> Doc   baut fremde Projekte neu auf, nur bekannte Felder; wirft Error
@@ -1872,6 +1875,7 @@ function docPruefen(json) {
       if (!o.kinder.length) return null;
       if (!gleich(o.m)) gruppeEinrechnen(o);
     }
+    if (typ === 'bild' && q.vorlage === true) o.vorlage = true;
     if (typ === 'linie' || typ === 'pfad') { o.pfeilAnfang = q.pfeilAnfang === true; o.pfeilEnde = q.pfeilEnde === true; }
     if (!o.name) o.name = standardName(o);
     return o;
@@ -3564,7 +3568,7 @@ let doc = null, sel = [], offen = null, clip = null, versatz = 0;
 let wz = 'auswahl', ziel = 'fuellung';
 const STIL = {fuellung: '#88c0d0', kontur: '#2e3440', konturbreite: 2, strich: '', enden: 'rund', ecken: 'spitz', pfeilAnfang: false, pfeilEnde: false};
 const opt = {stern: 'nein', zacken: 5, glaetten: 5, schrift: '', groesse: 32, einheit: 'px', bezug: 'auswahl', modell: 'rgb',
-  raster: true, einrasten: false, hilfslinien: true, behalten: false, umriss: false, palette: 'Grundfarben', stil: {...STIL}};
+  raster: true, einrasten: false, hilfslinien: true, pfadHilfen: false, behalten: false, umriss: false, palette: 'Grundfarben', stil: {...STIL}};
 try { const o = JSON.parse(ls.get('vektor-opt') || '{}'); for (const k in opt) if (o[k] != null && typeof o[k] === typeof opt[k]) opt[k] = o[k]; opt.stil = {...STIL, ...opt.stil}; } catch (e) {}
 const stil = opt.stil;
 const optSpeichern = () => ls.set('vektor-opt', JSON.stringify(opt));
@@ -3789,7 +3793,8 @@ function griffeMalen() {
   }
   if (zug && zug.band) { const a = schirm(zug.band.x, zug.band.y); E('rect', {class: 'band', x: a.x, y: a.y, width: zug.band.b * view.zoom, height: zug.band.h * view.zoom}, griffeG); }
   if (zug && zug.art === 'freihand') E('path', {d: 'M' + zug.punkte.map(p => { const s = schirm(p.x, p.y); return s.x + ' ' + s.y; }).join('L'), fill: 'none', stroke: farbwert(stilNeu('pfad', true).kontur), 'stroke-width': Math.max(1, stil.konturbreite * view.zoom), 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, griffeG);
-  if (zug && zug.hilfen) for (const l of zug.hilfen) { const a = l.achse === 'x' ? schirm(l.w, l.a) : schirm(l.a, l.w), b = l.achse === 'x' ? schirm(l.w, l.b) : schirm(l.b, l.w); E('path', {class: 'hilfe', d: `M${a.x} ${a.y}L${b.x} ${b.y}`}, griffeG); }
+  const linien = zug ? zug.hilfen : wz === 'pfad' && maus && opt.pfadHilfen ? pfadZiel(bildPunkt(maus), maus).hilfen : null;
+  for (const l of linien || []) { const a = l.achse === 'x' ? schirm(l.w, l.a) : schirm(l.a, l.w), b = l.achse === 'x' ? schirm(l.w, l.b) : schirm(l.b, l.w); E('path', {class: 'hilfe', d: `M${a.x} ${a.y}L${b.x} ${b.y}`}, griffeG); }
   if (pf) pfadEntwurf();
   if (tip) { const g = E('g', {class: 'mass'}, griffeG); E('rect', {x: tip.x + 15, y: tip.y + 17, width: tip.text.length * 7.2 + 14, height: 22, rx: 5}, g); E('text', {x: tip.x + 22, y: tip.y + 32}, g).textContent = tip.text; }
 }
@@ -3806,8 +3811,8 @@ function beschraenken(a, p, art) {   // Umschalt: 45°-Linien, Quadrat und Kreis
   const m = Math.max(Math.abs(dx), Math.abs(dy)); return {x: a.x + Math.sign(dx || 1) * m, y: a.y + Math.sign(dy || 1) * m};
 }
 /* Hilfslinien: Mitte (m) und Kanten (k) des Blatts und der sichtbaren Objekte. Gesammelt wird einmal am Anfang des Ziehens. */
-function fangZiele(ohne = []) {
-  const ziele = {x: [], y: [], an: opt.hilfslinien}; if (!ziele.an) return ziele;
+function fangZiele(ohne = [], an = opt.hilfslinien) {
+  const ziele = {x: [], y: [], an}; if (!ziele.an) return ziele;
   const raus = new Set([...ohne, ...kette(offen).map(q => q.id)]), r = buehne.getBoundingClientRect(), l = -view.x / view.zoom, o = -view.y / view.zoom, rechts = l + r.width / view.zoom, unten = o + r.height / view.zoom;
   const dazu = (k, blatt) => { const x = [k.y, k.y + k.h, blatt], y = [k.x, k.x + k.b, blatt];
     ziele.x.push([k.x + k.b / 2, 'm', ...x], [k.x, 'k', ...x], [k.x + k.b, 'k', ...x]); ziele.y.push([k.y + k.h / 2, 'm', ...y], [k.y, 'k', ...y], [k.y + k.h, 'k', ...y]); };
@@ -3890,7 +3895,7 @@ ansicht.addEventListener('pointermove', ev => {
 function bewegung(ev) {
   const p = bildPunkt(ev);
   $('#stPos').textContent = 'x ' + masz(p.x).toLocaleString('de-DE') + ', y ' + masz(p.y).toLocaleString('de-DE');
-  if (!zug) { if (pf) { pf.maus = p; pf.ev = ev; zeichnen(); } return; }
+  if (!zug) { if (pf) { pf.maus = p; pf.ev = ev; } if (pf || wz === 'pfad' && opt.pfadHilfen) zeichnen(); return; }
   const z = zug;
   if (z.art === 'pan') { view.x = z.vx + ev.clientX - z.sx; view.y = z.vy + ev.clientY - z.sy; view.eingepasst = false; return zeichnen(); }
   if (!z.bewegt && z.sx != null && Math.hypot(p.sx - z.sx, p.sy - z.sy) < 3) return;
@@ -3906,7 +3911,7 @@ function ende(ev) {
 }
 ansicht.addEventListener('pointerup', ende);
 ansicht.addEventListener('pointercancel', ende);
-ansicht.addEventListener('pointerleave', () => { if (!zug) { maus = null; $('#stPos').textContent = '–'; } });
+ansicht.addEventListener('pointerleave', () => { if (!zug) { maus = null; $('#stPos').textContent = '–'; if (wz === 'pfad') zeichnen(); } });
 buehne.addEventListener('wheel', ev => { ev.preventDefault(); if (zug) return; const p = bildPunkt(ev), d = ev.deltaMode ? ev.deltaY * 33 : ev.deltaY;
   zoomen(Math.exp(-grenze(d, -120, 120) * (ev.ctrlKey ? .008 : .002)), p.sx, p.sy); }, {passive: false});
 ansicht.addEventListener('dblclick', ev => {
@@ -4036,6 +4041,14 @@ function kopienEinsetzen(ids) {   // Kopien über den Originalen in derselben Li
 
 /* ---------- Pfad zeichnen ---------- */
 let pf = null;   // {punkte, maus}
+let pfZiele = null;   // Hilfslinien für neue Punkte, gilt bis sich Zeichnung oder Ansicht ändert
+function pfadZiel(p, ev) {   // wohin der nächste Punkt kommt → {x, y, hilfen}
+  const letzter = pf && pf.punkte[pf.punkte.length - 1], frei = raste(p, ev); if (letzter && ev.shiftKey) return beschraenken(letzter, frei, 'linie');
+  if (!opt.pfadHilfen || ev.ctrlKey) return frei;
+  const key = [view.x, view.y, view.zoom, offen].join(); if (!pfZiele || pfZiele.stand !== stand || pfZiele.key !== key) pfZiele = {stand, key, ziele: fangZiele([], true)};
+  const ziele = {an: true, x: [...pfZiele.ziele.x], y: [...pfZiele.ziele.y]}; for (const q of pf ? pf.punkte : []) { ziele.x.push([q.x, 'k', q.y, q.y]); ziele.y.push([q.y, 'k', q.x, q.x]); }
+  const z = {ziele}, q = fangePunkt(z, p, ev); return letzter && Math.hypot(q.x - letzter.x, q.y - letzter.y) < .5 ? frei : {...q, hilfen: z.hilfen};   // nicht auf den letzten Punkt selbst
+}
 function pfadKlick(p, ev) {
   const nah = (a, d) => { const s = schirm(a.x, a.y); return Math.hypot(s.x - p.sx, s.y - p.sy) < d; };
   if (pf && pf.punkte.length > 1) {
@@ -4043,7 +4056,7 @@ function pfadKlick(p, ev) {
     if (nah(pf.punkte[0], 9)) { zug = {art: 'pfadgriff', p: pf.punkte[0], schliessen: true, sx: p.sx, sy: p.sy}; return; }
   }
   if (!pf) { if (!zeichenbar()) return; waehlen([], null); pf = {punkte: [], maus: p}; }
-  let q = raste(p, ev); if (ev.shiftKey && pf.punkte.length) q = beschraenken(pf.punkte[pf.punkte.length - 1], q, 'linie');
+  const q = pfadZiel(p, ev);
   const n = {x: rund(q.x, 2), y: rund(q.y, 2), ein: null, aus: null, art: 'eck'}; pf.punkte.push(n); zug = {art: 'pfadgriff', p: n, sx: p.sx, sy: p.sy}; zeichnen();
 }
 ZUEGE.pfadgriff = (z, p, ev) => { let q = raste(p, ev); if (ev.shiftKey) q = beschraenken(z.p, q, 'linie');
@@ -4051,7 +4064,7 @@ ZUEGE.pfadgriff = (z, p, ev) => { let q = raste(p, ev); if (ev.shiftKey) q = bes
 ENDEN.pfadgriff = z => { if (z.schliessen) pfadFertig(true); };
 function pfadEntwurf() {
   const l = pf.punkte, m = pf.maus, letzter = l[l.length - 1]; E('path', {class: 'entwurf', d: pfadD([{punkte: l}], schirm)}, griffeG);
-  if (m && letzter && !zug) { let q = raste(m, pf.ev); if (pf.ev && pf.ev.shiftKey) q = beschraenken(letzter, q, 'linie'); E('path', {class: 'entwurf', d: pfadD([{punkte: [letzter, q]}], schirm), 'stroke-dasharray': '4 4'}, griffeG); }
+  if (m && letzter && !zug) { const q = pf.ev ? pfadZiel(m, pf.ev) : m; E('path', {class: 'entwurf', d: pfadD([{punkte: [letzter, q]}], schirm), 'stroke-dasharray': '4 4'}, griffeG); }
   if (letzter && letzter.aus) for (const h of [letzter.ein, letzter.aus]) { const b = schirm(...h); strecke(schirm(letzter.x, letzter.y), b); E('circle', {class: 'g', cx: b.x, cy: b.y, r: 4}, griffeG).style.pointerEvents = 'none'; }
   l.forEach((q, i) => { griff(schirm(q.x, q.y), '', 'crosshair', q.art === 'glatt', i === 0 && l.length > 1).style.pointerEvents = 'none'; });
 }
@@ -4290,9 +4303,9 @@ function werkzeug(id) {
   buehne.classList.toggle('ziehen', id === 'hand'); zeigerNormal(); knotenKnoepfe(); stilZeigen(); zeichnen();
 }
 for (const e of $$('[data-opt]')) {
-  const k = e.dataset.opt, zahl = typeof opt[k] === 'number', alle = () => { for (const x of $$(`[data-opt="${k}"]`)) x.value = opt[k]; };
+  const k = e.dataset.opt, zahl = typeof opt[k] === 'number', haken = e.type === 'checkbox', alle = () => { for (const x of $$(`[data-opt="${k}"]`)) if (haken) x.checked = opt[k]; else x.value = opt[k]; };
   if (k === 'schrift') { for (const s of SCHRIFTEN) e.append(new Option(s.split(',')[0].replace(/['"]/g, ''), s)); if (!SCHRIFTEN.includes(opt.schrift)) opt.schrift = SCHRIFTEN[0]; }
-  e.addEventListener(e.type === 'number' ? 'change' : 'input', () => { opt[k] = zahl ? grenze(Math.round(+e.value) || 0, +e.min, +e.max) : e.value; alle(); optSpeichern(); }); alle();
+  e.addEventListener(e.type === 'number' ? 'change' : 'input', () => { opt[k] = zahl ? grenze(Math.round(+e.value) || 0, +e.min, +e.max) : haken ? e.checked : e.value; alle(); optSpeichern(); }); alle();
 }
 for (const s of $$('[data-seg]')) {
   const k = s.dataset.seg, zeigen = () => { for (const b of s.querySelectorAll('button')) b.classList.toggle('an', b.dataset.v === opt[k]); };
@@ -4482,7 +4495,7 @@ let codeTimer = 0;
 function codeZeigen() {
   clearTimeout(codeTimer); if (dock.zu.svgcode || !doc) return;
   codeTimer = setTimeout(() => {
-    const o = gewaehlt(); let t = o.length ? o.map(x => K.objektSvg(x, {kurz: true}).trim()).join('\n') : K.svg(doc, {kurz: true}); if (t.length > 30000) t = t.slice(0, 30000) + '\n…';
+    const o = gewaehlt(); let t = o.length ? o.map(x => K.objektSvg(x, {kurz: true}).trim()).join('\n') : K.svg(ohneVorlage(doc).doc, {kurz: true}); if (t.length > 30000) t = t.slice(0, 30000) + '\n…';
     $('#svgInfo').textContent = o.length ? (o.length > 1 ? o.length + ' Objekte' : '') : 'ganze Zeichnung'; $('#svgCode').textContent = t;
   }, 80);
 }
@@ -4543,9 +4556,9 @@ async function bildEinfuegen(datei) {
 async function vorlageEinfuegen(datei) {   // blass und gesperrt auf eigener unterster Ebene, gezeichnet wird auf einer normalen Ebene darüber
   try {
     const b = await bildLesen(datei); jetzt(); if (doc.ebenen.length >= 49) return meldung('Zu viele Ebenen für eine Vorlage.', true);
-    const e = Object.assign(K.neueEbene(nameFrei('Vorlage')), {gesperrt: true, deckkraft: .4, objekte: [bildObjekt(b, Math.min(doc.b / b.w, doc.h / b.h))]}), normal = q => q.sichtbar && !q.gesperrt;
+    const e = Object.assign(K.neueEbene(nameFrei('Vorlage')), {gesperrt: true, deckkraft: .4, objekte: [Object.assign(bildObjekt(b, Math.min(doc.b / b.w, doc.h / b.h)), {vorlage: true})]}), normal = q => q.sichtbar && !q.gesperrt;
     let ziel = normal(ebene()) ? ebene() : doc.ebenen.find(normal); doc.ebenen.unshift(e); if (!ziel) doc.ebenen.push(ziel = K.neueEbene(nameFrei('Ebene 1')));
-    doc.aktiv = doc.ebenen.indexOf(ziel); sel = []; offen = null; kn.clear(); fertig(); meldung('Vorlage eingefügt. Nach dem Nachzeichnen rechts bei „Ebenen“ mit dem Auge ausblenden.');
+    doc.aktiv = doc.ebenen.indexOf(ziel); sel = []; offen = null; kn.clear(); fertig(); meldung('Vorlage eingefügt. Sie wird nicht mitgespeichert, nur im Projekt. Ausblenden: rechts bei „Ebenen“.');
   } catch (err) { meldung('Das Bild ließ sich nicht laden.', true); }
 }
 function svgEinfuegen(text, name) {
@@ -4569,6 +4582,12 @@ async function oeffnen(datei) {
 function herunterladen(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 const dateiname = () => ($('#docName').value.trim() || 'zeichnung').replace(/[\\/:*?"<>|]+/g, '-');
 const jetzt = () => { textEnde(); if (pf) pfadFertig(false, true); doc.name = $('#docName').value.trim() || 'zeichnung'; return doc; };   // Angefangenes übernehmen
+function ohneVorlage(d) {   // für SVG und Pixelbild: Bilder zum Nachzeichnen und dadurch leere Gruppen und Ebenen weglassen
+  let weg = false; const sieb = l => l.filter(o => !o.vorlage || !(weg = true)).map(o => o.kinder ? {...o, kinder: sieb(o.kinder)} : o).filter(o => !o.kinder || o.kinder.length);
+  const ebenen = d.ebenen.map(e => ({...e, objekte: sieb(e.objekte)})).filter((e, i) => e.objekte.length || !d.ebenen[i].objekte.length);
+  return {doc: {...d, aktiv: 0, ebenen}, nurVorlage: weg && ebenen.every(e => !e.objekte.length)};
+}
+const NUR_VORLAGE = 'Die Zeichnung ist noch leer, die Vorlage wird nicht mitgespeichert.';
 let speicherTimer = 0;
 function speichern() {
   if (!speicherTimer) return; clearTimeout(speicherTimer); speicherTimer = 0; doc.name = $('#docName').value.trim() || 'zeichnung';
@@ -4609,8 +4628,8 @@ async function blattDialog() {
 }
 function exportDialog() {
   const d = $('#dlgWerk'), box = $('#werkInhalt'); box.replaceChildren(); $('#werkTitel').textContent = 'Rendern als Pixelbild';
-  const teil = W.exportDialog(box, jetzt(), {name: dateiname(), herunterladen: (blob, name) => { herunterladen(blob, name); meldung('Gespeichert: ' + name); d.close(); }});
-  $('#werkZu').onclick = () => d.close(); d.onclose = () => teil.aufraeumen(); d.showModal();
+  const a = ohneVorlage(jetzt()), teil = W.exportDialog(box, a.doc, {name: dateiname(), herunterladen: (blob, name) => { herunterladen(blob, name); meldung(a.nurVorlage ? NUR_VORLAGE : 'Gespeichert: ' + name, a.nurVorlage); d.close(); }});
+  $('#werkZu').onclick = () => d.close(); d.onclose = () => { if (!d.open) teil.aufraeumen(); }; d.showModal();   // „close“ kommt verzögert, der Dialog kann schon wieder offen sein
 }
 function tastenDialog() {
   const z = WZ.map(w => [`<kbd>${w.taste}</kbd>`, w.name]), t = (...k) => k.map(x => '<kbd>' + x + '</kbd>').join('+');
@@ -4627,7 +4646,7 @@ function spiegeln(x, y) { const o = merkeOrig(frei()); if (!o.length) return; co
 const schalte = k => { opt[k] = !opt[k]; optSpeichern(); knoepfe(); zeichnen(); };
 const BEFEHLE = {
   neu: neuDialog, oeffnen: () => $('#datei').click(), blatt: blattDialog, bildRein: () => $('#dateiBild').click(), vorlage: () => $('#dateiVorlage').click(), export: exportDialog, tasten: tastenDialog,
-  svg: () => { herunterladen(new Blob([K.svg(jetzt())], {type: 'image/svg+xml'}), dateiname() + '.svg'); meldung('Als SVG gespeichert.'); },
+  svg: () => { const a = ohneVorlage(jetzt()); herunterladen(new Blob([K.svg(a.doc)], {type: 'image/svg+xml'}), dateiname() + '.svg'); meldung(a.nurVorlage ? NUR_VORLAGE : 'Als SVG gespeichert.', a.nurVorlage); },
   projekt: () => { herunterladen(new Blob([JSON.stringify(jetzt())], {type: 'application/json'}), dateiname() + '.vektor.json'); meldung('Projekt gespeichert.'); },
   rueck, vor,
   kopieren: () => { if (kopieren()) meldung('Kopiert.'); }, ausschneiden: () => { if (kopieren()) BEFEHLE.loeschen(); }, einfuegen: () => einfuegen(clip),

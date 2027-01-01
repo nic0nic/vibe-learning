@@ -101,3 +101,5 @@ Der Kern erhält `diagramm`, `rolle` und `nr` beim Kopieren, Speichern und im SV
 - Kontur wächst beim Skalieren nicht mit. Die Dicke muss sich danach aber einfach einstellen lassen.
 - Hilfslinien beim Ziehen: ja, vor allem „mittig“.
 - Menüpunkt „Bild als Vorlage zum Nachzeichnen“: ja.
+- Vorlage: bleibt beim Speichern als SVG und beim Rendern automatisch weg, im Projekt und im Entwurf bleibt sie erhalten.
+- Hilfslinien beim Setzen von Pfadpunkten: per Schalter beim Werkzeug „Pfad“, Standard aus.

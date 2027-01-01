@@ -14,6 +14,8 @@
    - Verlauf linear: winkel 0 = von links nach rechts, 90 = von oben nach unten.
    - Zwei Felder kommen nur aus eingelesenem SVG: text.zeilenabstand (Faktor, falls nicht 1,25) und
      pfad.regel:'evenodd' (Löcher unabhängig von der Zeichenrichtung).
+   - bild.vorlage:true kennzeichnet ein Bild zum Nachzeichnen. docPruefen behält es; weggelassen wird es
+     erst vom Editor beim Speichern als SVG und beim Rendern (ohneVorlage in vektor-editor.js).
 
    Anlegen      neuesDoc(b,h)  neuesObjekt(typ,werte)  neueEbene(name)  kopie(obj)  klonen(wert)  neueId(vorsatz)
                 docPruefen(json|text) -> Doc   baut fremde Projekte neu auf, nur bekannte Felder; wirft Error
@@ -252,6 +254,7 @@ function docPruefen(json) {
       if (!o.kinder.length) return null;
       if (!gleich(o.m)) gruppeEinrechnen(o);
     }
+    if (typ === 'bild' && q.vorlage === true) o.vorlage = true;
     if (typ === 'linie' || typ === 'pfad') { o.pfeilAnfang = q.pfeilAnfang === true; o.pfeilEnde = q.pfeilEnde === true; }
     if (!o.name) o.name = standardName(o);
     return o;
