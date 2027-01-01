@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="de" data-trainer="vektoreditor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vektorgrafik-Editor – vibe learning</title>
+<!--
+  Vektorgrafik-Editor, Aufbau wie der Pixel-Editor: Werkzeugkasten und Werkzeugeinstellungen links, Blatt in der Mitte,
+  Fenster (Objekt, Füllung und Kontur, Farben, Ausrichten, Ebenen, SVG-Code) rechts. Alles läuft im Browser, auch per Doppelklick.
+  vektor-kern.js    Datenmodell, Geometrie, SVG schreiben und lesen (ohne Oberfläche)
+  vektor-werk.js    Rendern als Pixelbild, Farbmodelle
+  vektor-editor.js  Bedienung (Aufbau im Kopfkommentar dort)
+-->
+<script src="../../katalog.js"></script>
+<script src="../../nav.js"></script>
+<script src="../../sync.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('wenn-theme');}catch(e){}
+document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
+<link rel="stylesheet" href="struktogramm.css">
+<link rel="stylesheet" href="vektor-editor.css">
+</head>
+<body>
+<div class="app">
+  <div class="menue" id="menue">
+    <div class="brand">Vektor<span>-Editor</span></div>
+    <div class="mn"><button type="button">Datei</button><div class="mn-liste">
+      <button data-cmd="neu">Neue Zeichnung …<kbd>Strg+Alt+N</kbd></button>
+      <button data-cmd="oeffnen">Öffnen (SVG oder Projekt) …<kbd>Strg+O</kbd></button>
+      <button data-cmd="bildRein">Bild einfügen …</button>
+      <hr>
+      <button data-cmd="svg">Als SVG speichern<kbd>Strg+Umschalt+S</kbd></button>
+      <button data-cmd="export">Rendern als Pixelbild …<kbd>Strg+E</kbd></button>
+      <button data-cmd="projekt">Projekt speichern<kbd>Strg+S</kbd></button>
+    </div></div>
+    <div class="mn"><button type="button">Bearbeiten</button><div class="mn-liste">
+      <button data-cmd="rueck">Rückgängig<kbd>Strg+Z</kbd></button>
+      <button data-cmd="vor">Wiederholen<kbd>Strg+Y</kbd></button>
+      <hr>
+      <button data-cmd="ausschneiden" data-braucht="1">Ausschneiden<kbd>Strg+X</kbd></button>
+      <button data-cmd="kopieren" data-braucht="1">Kopieren<kbd>Strg+C</kbd></button>
+      <button data-cmd="einfuegen">Einfügen<kbd>Strg+V</kbd></button>
+      <button data-cmd="duplizieren" data-braucht="1">Duplizieren<kbd>Strg+D</kbd></button>
+      <button data-cmd="loeschen" data-braucht="1">Löschen<kbd>Entf</kbd></button>
+      <hr>
+      <button data-cmd="alles">Alles auswählen<kbd>Strg+A</kbd></button>
+    </div></div>
+    <div class="mn"><button type="button">Objekt</button><div class="mn-liste">
+      <button data-cmd="gruppieren" data-braucht="2">Gruppieren<kbd>Strg+G</kbd></button>
+      <button data-cmd="aufloesen" data-braucht="g">Gruppe auflösen<kbd>Strg+Umschalt+G</kbd></button>
+      <hr>
+      <button data-cmd="vorn" data-braucht="1">Ganz nach vorn<kbd>Bild ↑</kbd></button>
+      <button data-cmd="hoch" data-braucht="1">Eins nach vorn<kbd>Strg+Alt+↑</kbd></button>
+      <button data-cmd="runter" data-braucht="1">Eins nach hinten<kbd>Strg+Alt+↓</kbd></button>
+      <button data-cmd="hinten" data-braucht="1">Ganz nach hinten<kbd>Bild ↓</kbd></button>
+      <hr>
+      <button data-cmd="spiegelnH" data-braucht="1">Waagrecht spiegeln</button>
+      <button data-cmd="spiegelnV" data-braucht="1">Senkrecht spiegeln</button>
+      <button data-cmd="ausrichten" data-braucht="1">Ausrichten und verteilen</button>
+      <hr>
+      <button data-cmd="inPfad" data-braucht="p">In Pfad umwandeln</button>
+    </div></div>
+    <div class="mn"><button type="button">Ebene</button><div class="mn-liste">
+      <button data-cmd="ebNeu">Neue Ebene</button>
+      <button data-cmd="ebKopie">Ebene duplizieren</button>
+      <button data-cmd="ebHoch">Ebene anheben</button>
+      <button data-cmd="ebRunter">Ebene absenken</button>
+      <button data-cmd="ebLoeschen">Ebene löschen</button>
+    </div></div>
+    <div class="mn"><button type="button">Ansicht</button><div class="mn-liste">
+      <button data-cmd="raster" data-haken="raster">Raster<kbd>G</kbd></button>
+      <button data-cmd="einrasten" data-haken="einrasten">Am Raster einrasten<kbd>Umschalt+G</kbd></button>
+      <button data-cmd="umriss" data-haken="umriss">Umrissansicht<kbd>U</kbd></button>
+      <hr>
+      <button data-cmd="zoomPlus">Vergrößern<kbd>+</kbd></button>
+      <button data-cmd="zoomMinus">Verkleinern<kbd>−</kbd></button>
+      <button data-cmd="einpassen">Blatt einpassen<kbd>0</kbd></button>
+      <hr>
+      <button data-cmd="tasten">Tastenkürzel …</button>
+    </div></div>
+    <div class="rechts">
+      <input class="feld" id="docName" value="zeichnung" maxlength="80" aria-label="Name der Zeichnung" spellcheck="false" title="Name, unter dem gespeichert wird">
+      <button class="btn" data-cmd="rueck" id="knRueck" type="button" title="Rückgängig (Strg+Z)">↶</button>
+      <button class="btn" data-cmd="vor" id="knVor" type="button" title="Wiederholen (Strg+Y)">↷</button>
+      <button class="btn haupt" data-cmd="svg" type="button">⬇ SVG speichern</button>
+    </div>
+  </div>
+
+  <div class="mitte">
+    <aside class="dock links" aria-label="Werkzeugkasten">
+      <div class="werkzeuge" id="werkzeuge"></div>
+      <div class="farbfeld">
+        <div class="fgbg">
+          <button class="sw fg" id="swFuell" type="button"></button>
+          <button class="sw bg kontur" id="swKontur" type="button"></button>
+          <button class="klein tausch" id="tausch" type="button" title="Füllung und Kontur tauschen (X)">⇄</button>
+          <button class="klein std" id="std" type="button" title="Weiße Füllung, schwarze Kontur (D)"><i style="background:#fff"></i><i style="background:#000"></i></button>
+          <input type="color" class="versteckt" id="pickFuell" tabindex="-1" aria-label="Farbe der Füllung">
+          <input type="color" class="versteckt" id="pickKontur" tabindex="-1" aria-label="Farbe der Kontur">
+        </div>
+        <div class="hexzeile">
+          <input class="feld" id="hex" spellcheck="false" maxlength="7" aria-label="Farbe als Hex-Code">
+          <span class="hinweis">links: Füllung<br>rechts: Kontur</span>
+        </div>
+      </div>
+      <section class="fenster" style="border-top:1px solid var(--border)">
+        <h2 id="wzTitel">Werkzeugeinstellungen</h2>
+        <div class="inhalt opt">
+          <div class="zeile" data-fuer="knoten" id="knPfad">
+            <span class="seg"><button type="button" data-cmd="knEck" title="Gewählte Knoten: Ecke">◣ Ecke</button><button type="button" data-cmd="knGlatt" title="Gewählte Knoten: runder Übergang">◠ glatt</button></span>
+            <button class="btn" data-cmd="knMinus" type="button" title="Gewählte Knoten löschen (Entf)">🗑</button>
+            <button class="btn" data-cmd="knZu" id="knZu" type="button">Pfad schließen</button>
+          </div>
+          <div class="zeile" data-fuer="knoten" id="knForm"><button class="btn" data-cmd="inPfad" type="button">In Pfad umwandeln</button></div>
+          <div class="zeile" data-fuer="vieleck">
+            <span class="seg" data-seg="stern"><button type="button" data-v="nein">⬡ Vieleck</button><button type="button" data-v="ja">★ Stern</button></span>
+          </div>
+          <div class="zeile" data-fuer="vieleck">
+            <b>Ecken oder Zacken</b>
+            <input type="range" min="3" max="20" data-opt="zacken" aria-label="Anzahl der Ecken"><input type="number" class="feld" min="3" max="60" data-opt="zacken" aria-label="Anzahl der Ecken">
+          </div>
+          <div class="zeile" data-fuer="freihand">
+            <b>Glätten</b>
+            <input type="range" min="0" max="10" data-opt="glaetten" aria-label="Glätten"><input type="number" class="feld" min="0" max="10" data-opt="glaetten" aria-label="Glätten">
+          </div>
+          <div class="zeile" data-fuer="text">
+            <b>Schrift</b>
+            <select class="feld" data-opt="schrift" id="optSchrift" aria-label="Schriftart"></select>
+            <input type="number" class="feld" min="4" max="500" data-opt="groesse" aria-label="Schriftgröße in Pixeln" title="Schriftgröße in px"> px
+          </div>
+          <div class="wzhilfe" id="wzHilfe"></div>
+        </div>
+      </section>
+    </aside>
+
+    <div class="buehne" id="buehne">
+      <svg id="ansicht" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zeichenfläche">
+        <defs>
+          <pattern id="mKaro" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><path d="M0 0h8v8H0zM8 8h8v8H8z" fill="#d4d4d4"/></pattern>
+          <pattern id="mRaster" patternUnits="userSpaceOnUse"><path fill="none" stroke="#5b6b80" stroke-opacity=".22"/></pattern>
+          <pattern id="mRaster5" patternUnits="userSpaceOnUse"><path fill="none" stroke="#5b6b80" stroke-opacity=".4"/></pattern>
+        </defs>
+        <rect id="papier"/><rect id="rasterA" fill="url(#mRaster)"/><rect id="rasterB" fill="url(#mRaster5)"/>
+        <g id="bild"></g>
+        <path id="aussen" fill-rule="evenodd" pointer-events="none"/>
+        <rect id="blattrand" fill="none" stroke="#000" stroke-opacity=".5" pointer-events="none"/>
+        <g id="griffe"></g>
+      </svg>
+    </div>
+
+    <div class="zieher breit" id="dockBreite" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Breite der Fenster rechts ändern" title="Ziehen: Breite ändern, Doppelklick: zurücksetzen"></div>
+    <aside class="dock rechts" aria-label="Objekt, Farben und Ebenen">
+      <section class="fenster" data-fenster="objekt">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Objekt <span class="rechts" id="objTyp"></span></button><span class="seg" data-seg="einheit" title="Maßeinheit"><button type="button" data-v="px">px</button><button type="button" data-v="mm">mm</button></span></h2>
+        <div class="inhalt" id="objekt"></div>
+        <div class="zieher hoch" data-hoch="objekt" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Höhe ändern: Objekt" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
+      </section>
+      <section class="fenster" data-fenster="stil">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Füllung und Kontur</button></h2>
+        <div class="inhalt"><div class="stil">
+          <span data-zeile="fuellung">Füllung</span>
+          <span class="mini" data-zeile="fuellung"><span class="seg" id="fuellArt"><button type="button" data-v="keine" title="keine Füllung (durchsichtig)">✕</button><button type="button" data-v="farbe" title="eine Farbe">■</button><button type="button" data-v="linear" title="Verlauf von einer Seite zur anderen">◧</button><button type="button" data-v="radial" title="Verlauf von innen nach außen">◉</button></span>
+            <input type="color" id="fVon" aria-label="Farbe der Füllung" title="Farbe der Füllung"><input type="color" id="fNach" aria-label="zweite Farbe des Verlaufs" title="zweite Farbe des Verlaufs"></span>
+          <span data-zeile="winkel">Richtung</span>
+          <span class="mini" data-zeile="winkel"><input type="range" id="fWinkel" min="0" max="360" step="5" aria-label="Richtung des Verlaufs"><output id="fWinkelZ"></output></span>
+          <span data-zeile="kontur">Kontur</span>
+          <span class="mini" data-zeile="kontur"><span class="seg" id="konturArt"><button type="button" data-v="keine" title="keine Kontur">✕</button><button type="button" data-v="farbe" title="Kontur mit Farbe">□</button></span>
+            <input type="color" id="kFarbe" aria-label="Farbe der Kontur" title="Farbe der Kontur">
+            <input class="feld" type="number" id="kBreite" min="0" max="200" step="0.5" aria-label="Konturbreite in Pixeln" title="Konturbreite in px"><span id="kPx">px</span></span>
+          <span data-zeile="strich">Linienart</span>
+          <span class="mini" data-zeile="strich"><select class="feld" id="kStrich" aria-label="Linienart" style="flex:1"><option value="">durchgezogen</option><option value="gestrichelt">gestrichelt</option><option value="gepunktet">gepunktet</option></select></span>
+          <div class="voll" data-zeile="rund"><label data-zeile="ecken"><input type="checkbox" id="kEcken"> Ecken rund</label><label data-zeile="enden"><input type="checkbox" id="kEnden"> Enden rund</label></div>
+          <div class="voll" data-zeile="pfeil">Pfeil <label><input type="checkbox" id="pfeilAnfang"> Anfang</label><label><input type="checkbox" id="pfeilEnde"> Ende</label></div>
+          <span data-zeile="deck">Deckkraft</span>
+          <span class="mini" data-zeile="deck"><input type="range" id="oDeck" min="0" max="100" value="100" aria-label="Deckkraft des Objekts"><output id="oDeckZ">100 %</output></span>
+        </div></div>
+        <div class="zieher hoch" data-hoch="stil" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Höhe ändern: Füllung und Kontur" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
+      </section>
+      <section class="fenster" data-fenster="farben">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Farben <span class="rechts" id="farbZiel"></span></button></h2>
+        <div class="inhalt">
+          <div class="farbkopf"><span class="seg" data-seg="modell"><button type="button" data-v="rgb" title="Rot, Grün, Blau: Farben am Bildschirm">RGB</button><button type="button" data-v="cmyk" title="Cyan, Magenta, Gelb, Schwarz: Farben im Druck">CMYK</button></span><span class="klein" id="modellInfo"></span></div>
+          <div class="regler" id="regler"></div>
+          <div class="palkopf">
+            <select class="feld" id="palWahl" aria-label="Palette"></select>
+            <button class="btn" id="palPlus" type="button" title="Aktuelle Farbe zu „Eigene Farben“ hinzufügen">+</button>
+          </div>
+          <div id="palette"></div>
+        </div>
+        <div class="zieher hoch" data-hoch="farben" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Höhe ändern: Farben" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
+      </section>
+      <section class="fenster" data-fenster="ausrichten">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Ausrichten</button></h2>
+        <div class="inhalt">
+          an <span class="seg" data-seg="bezug"><button type="button" data-v="auswahl">Auswahl</button><button type="button" data-v="blatt">Blatt</button></span>
+          <div class="ausr" id="ausr"></div>
+        </div>
+        <div class="zieher hoch" data-hoch="ausrichten" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Höhe ändern: Ausrichten" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
+      </section>
+      <section class="fenster ebenen" data-fenster="ebenen">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">Ebenen</button></h2>
+        <div class="ebkopf">Deckkraft <input type="range" id="deckkraft" min="0" max="100" value="100" aria-label="Deckkraft der Ebene"><output id="deckZahl">100 %</output></div>
+        <ul id="ebenen" aria-label="Ebenen und Objekte, oberste zuerst"></ul>
+        <div class="ebfuss">
+          <button class="btn" data-cmd="ebNeu" type="button" title="Neue Ebene">＋</button>
+          <button class="btn" data-cmd="ebKopie" type="button" title="Ebene duplizieren">⧉</button>
+          <button class="btn" data-cmd="ebHoch" type="button" title="Ebene anheben">▲</button>
+          <button class="btn" data-cmd="ebRunter" type="button" title="Ebene absenken">▼</button>
+          <button class="btn" data-cmd="ebLoeschen" type="button" title="Ebene löschen">🗑</button>
+        </div>
+      </section>
+      <section class="fenster svgcode" data-fenster="svgcode">
+        <h2 class="klappt"><button class="klapp" type="button" aria-expanded="true" title="Ein- oder ausklappen">SVG-Code <span class="rechts" id="svgInfo"></span></button></h2>
+        <div class="inhalt"><pre id="svgCode" tabindex="0"></pre></div>
+        <div class="zieher hoch" data-hoch="svgcode" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Höhe ändern: SVG-Code" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="statusleiste">
+    <span id="stPos">–</span>
+    <span id="stGroesse"></span>
+    <span class="zoom"><button type="button" data-cmd="zoomMinus" title="Verkleinern">−</button><span id="stZoom"></span><button type="button" data-cmd="zoomPlus" title="Vergrößern">+</button></span>
+    <span id="stAuswahl"></span>
+    <span id="meldung" role="status"></span>
+  </div>
+</div>
+
+<input type="file" id="datei" accept=".svg,image/svg+xml,.json,application/json" hidden>
+<input type="file" id="dateiBild" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+
+<dialog id="dlgNeu"><form method="dialog">
+  <h3>Neue Zeichnung</h3>
+  <div class="reihe"><label>Breite <input class="feld" type="number" id="neuB" min="1" step="any"></label> × <label>Höhe <input class="feld" type="number" id="neuH" min="1" step="any"></label>
+    <select class="feld" id="neuE" aria-label="Einheit" style="width:auto"><option>px</option><option>mm</option></select></div>
+  <div class="vorlagen" id="neuVorlagen"></div>
+  <div class="reihe">Hintergrund
+    <select class="feld" id="neuHg" style="width:auto"><option value="#ffffff">weiß</option><option value="">durchsichtig</option></select></div>
+  <p class="klein">Die bisherige Zeichnung lässt sich mit Strg+Z zurückholen.</p>
+  <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok">Erstellen</button></div>
+</form></dialog>
+
+<dialog id="dlgWerk"><h3 id="werkTitel"></h3><div id="werkInhalt"></div>
+  <div class="knopfreihe"><button class="btn" id="werkZu" type="button">Schließen</button></div></dialog>
+
+<dialog id="dlgHinweis"><form method="dialog">
+  <h3>SVG geöffnet</h3><p class="klein">Einige Teile der Datei kennt der Editor nicht. Sie wurden weggelassen oder vereinfacht:</p>
+  <ul id="hinweisListe" style="margin:0;padding-left:20px;max-height:40vh;overflow:auto"></ul>
+  <div class="knopfreihe"><button class="btn haupt" value="ok">Schließen</button></div>
+</form></dialog>
+
+<dialog id="dlgTasten"><form method="dialog">
+  <h3>Tastenkürzel</h3>
+  <div class="wzhilfe" id="tastenListe" style="font-size:13px;color:var(--text)"></div>
+  <div class="knopfreihe"><button class="btn haupt" value="ok">Schließen</button></div>
+</form></dialog>
+
+<script src="vektor-kern.js"></script>
+<script src="vektor-werk.js"></script>
+<script src="vektor-editor.js"></script>
+</body>
+</html>

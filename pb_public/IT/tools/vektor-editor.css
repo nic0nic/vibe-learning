@@ -1,0 +1,229 @@
+/* vektor-editor.css – Aussehen von vektor-editor.html. Grundlage sind die Regeln aus pixel-editor.html (gleicher Aufbau),
+   Farben kommen aus struktogramm.css. Ab „Nur Vektor-Editor“ steht, was es im Pixel-Editor nicht gibt. */[hidden]{display:none!important}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden;min-height:0}
+.app{flex:1;min-height:0;display:flex;flex-direction:column;font-size:13.5px}
+/* Menüleiste */
+.menue{display:flex;align-items:center;gap:2px;padding:4px 10px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.menue .brand{font-size:17px;margin-right:10px}
+.mn{position:relative}
+.mn>button{background:none;border:0;color:var(--text);font:600 13.5px system-ui,sans-serif;padding:5px 10px;border-radius:7px;cursor:pointer}
+.mn>button:hover,.mn.offen>button{background:var(--panel2)}
+.mn-liste{display:none;position:absolute;left:0;top:100%;z-index:70;min-width:250px;white-space:nowrap;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.25);padding:5px}
+.mn.offen .mn-liste{display:block}
+.mn-liste button{display:flex;width:100%;justify-content:space-between;gap:20px;background:none;border:0;color:var(--text);font:13.5px system-ui,sans-serif;padding:6px 10px;border-radius:6px;cursor:pointer;text-align:left}
+.mn-liste button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.mn-liste button:disabled{opacity:.45;cursor:default}
+.mn-liste kbd{font:12px var(--mono);color:var(--muted)}
+.mn-liste hr{border:0;border-top:1px solid var(--border);margin:4px 6px}
+.menue .rechts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.menue .btn{padding:4px 10px;font-size:13px}
+#docName{width:150px;padding:4px 8px;font-size:13px}
+/* Arbeitsfläche */
+.mitte{flex:1;min-height:0;display:flex}
+.dock{background:var(--panel);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.dock.links{width:196px;border-right:1px solid var(--border);flex:none}
+.dock.rechts{width:250px;max-width:50vw;flex:none}
+.dock.rechts .fenster{flex:none}
+.fenster{border-bottom:1px solid var(--border)}
+.fenster>h2{margin:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 10px;background:var(--panel2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.fenster>h2 .rechts{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.fenster .inhalt{padding:8px 10px}
+/* Fenster rechts: Titel klappt ein und aus, Griffe ändern Höhe und Breite */
+.fenster>h2.klappt{padding:0}
+.klapp{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer}
+.klapp:hover{color:var(--text)}
+.klapp:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.klapp::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);flex:none}
+.zu>h2>.klapp::before{transform:rotate(-45deg)}
+.fenster.zu>:not(h2){display:none}
+.fenster[data-fenster]{border-bottom:0}
+.fenster.zu>h2{border-bottom:1px solid var(--border)}
+.zieher{flex:none;touch-action:none;user-select:none;background:var(--border);background-clip:content-box}
+.zieher.hoch{height:7px;padding:3px 0;cursor:ns-resize}
+.zieher.breit{width:7px;padding:0 3px;cursor:ew-resize}
+.zieher:hover,.zieher:focus-visible,.zieher.an{background:var(--accent);outline:0}
+.fenster .inhalt.fest{overflow:auto}
+.werkzeuge{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px}
+.wz{aspect-ratio:1;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer;padding:0}
+.wz svg{width:22px;height:22px}
+.wz:hover{border-color:var(--accent)}
+.wz.an{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-theme=dark] .wz.an{color:#2e3440}
+/* Vorder- und Hintergrundfarbe wie in GIMP */
+.farbfeld{display:flex;gap:12px;align-items:flex-start;padding:4px 10px 10px}
+.fgbg{position:relative;width:64px;height:56px;flex:none}
+.fgbg .sw{position:absolute;width:38px;height:38px;border:2px solid var(--panel);outline:1px solid var(--border);border-radius:5px;cursor:pointer;padding:0}
+.fgbg .sw.fg{left:0;top:0;z-index:2}
+.fgbg .sw.bg{right:0;bottom:0}
+.fgbg .klein{position:absolute;background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font-size:13px;line-height:1}
+.fgbg .tausch{right:0;top:0}
+.fgbg .std{left:0;bottom:0}
+.fgbg .std i{display:inline-block;width:9px;height:9px;border:1px solid var(--muted);background:#000;margin-right:-4px}
+.fgbg .std i+i{background:#fff;vertical-align:-3px}
+.hexzeile{display:flex;flex-direction:column;gap:5px;min-width:0}
+.hexzeile input{width:100%;font:13px var(--mono);padding:4px 6px}
+.hexzeile .hinweis{font-size:11.5px;line-height:1.3}
+input[type=color].versteckt{position:absolute;width:0;height:0;opacity:0;pointer-events:none}
+.opt{display:flex;flex-direction:column;gap:9px}
+.opt .zeile{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.opt .zeile>b{width:100%;font-size:12.5px}
+.opt input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.opt input[type=number]{width:52px;padding:3px 5px;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg button{background:var(--panel2);border:0;border-right:1px solid var(--border);color:var(--text);font:600 12.5px system-ui,sans-serif;padding:4px 9px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.an{background:var(--accent);color:#fff}
+[data-theme=dark] .seg button.an{color:#2e3440}
+.opt label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.opt input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+.wzhilfe{font-size:12px;color:var(--muted);line-height:1.4}
+.wzhilfe kbd{font:600 11px var(--mono);border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 3px;background:var(--panel2)}
+/* Bühne */
+.buehne{flex:1;min-width:0;position:relative;overflow:hidden;background:color-mix(in srgb,var(--bg) 80%,#000 20%)}
+[data-theme=dark] .buehne{background:color-mix(in srgb,var(--bg) 75%,#000 25%)}
+#ansicht{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.buehne.ziehen #ansicht,.buehne.ziehen #ansicht *{cursor:grab!important}
+.buehne.zieht #ansicht,.buehne.zieht #ansicht *{cursor:grabbing!important}
+.buehne.datei-drueber::after{content:"SVG, Bild oder Projekt hier ablegen";position:absolute;inset:12px;border:3px dashed var(--accent);border-radius:14px;display:grid;place-items:center;color:#fff;font:700 18px system-ui,sans-serif;background:rgba(0,0,0,.35);pointer-events:none}
+/* Farben */
+.palkopf{display:flex;gap:6px;align-items:center;margin-bottom:7px}
+.palkopf select{flex:1;min-width:0;padding:3px 6px;font-size:13px}
+.palkopf .btn{padding:3px 8px;font-size:13px}
+#palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:3px}
+#palette button{aspect-ratio:1;border:1px solid rgba(0,0,0,.25);border-radius:4px;padding:0;cursor:pointer}
+#palette button:hover{outline:2px solid var(--accent);outline-offset:1px}
+#palette button.fg{outline:2px solid var(--text);outline-offset:1px}
+#palette .leer{grid-column:1/-1;font-size:12px;color:var(--muted)}
+/* Ebenen */
+.dock.rechts .fenster.ebenen:not(.zu){flex:1 0 auto;height:0}
+.fenster.ebenen{display:flex;flex-direction:column;min-height:180px}
+.fenster.ebenen.zu{min-height:0}
+.ebkopf{display:flex;align-items:center;gap:6px;padding:7px 10px 4px;font-size:12.5px}
+.ebkopf input[type=range]{flex:1;accent-color:var(--accent)}
+.ebkopf output{width:42px;white-space:nowrap;text-align:right;font:12px var(--mono)}
+#ebenen{list-style:none;margin:0;padding:4px 6px;flex:1;overflow:auto}
+#ebenen li{display:flex;align-items:center;gap:6px;padding:4px;border-radius:7px;border:1px solid transparent;cursor:pointer;user-select:none;position:relative}
+#ebenen li:hover{background:var(--panel2)}
+#ebenen li.an{background:color-mix(in srgb,var(--accent) 25%,transparent);border-color:var(--accent)}
+#ebenen li.zieht{opacity:.4}
+#ebenen li.davor::before,#ebenen li.danach::after{content:"";position:absolute;left:2px;right:2px;height:3px;border-radius:2px;background:var(--accent)}
+#ebenen li.davor::before{top:-3px}
+#ebenen li.danach::after{bottom:-3px}
+#ebenen .auge{background:none;border:0;padding:0;width:22px;height:22px;display:grid;place-items:center;color:var(--text);cursor:pointer;flex:none}
+#ebenen .auge.aus{opacity:.3}
+#ebenen .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ebenen .nm input{width:100%;font:13px system-ui,sans-serif;padding:2px 4px}
+#ebenen .griff{color:var(--muted);cursor:grab;font-size:14px;padding:0 2px}
+.ebfuss{display:flex;gap:3px;padding:6px;border-top:1px solid var(--border);flex-wrap:wrap}
+.ebfuss .btn{padding:4px 7px;font-size:13px;border-radius:7px}
+/* Statusleiste */
+.pf-fuss{position:fixed;right:12px;bottom:5px;margin:0!important;padding:0!important;z-index:5;font-size:12px!important}
+.statusleiste{display:flex;gap:18px;align-items:center;padding:3px 170px 3px 12px;font-size:12.5px;color:var(--muted);background:var(--panel);border-top:1px solid var(--border);min-height:26px}
+.statusleiste .zoom{display:flex;align-items:center;gap:4px}
+.statusleiste .zoom button{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:5px;width:22px;height:20px;line-height:1;cursor:pointer;padding:0}
+#meldung{margin-left:auto;color:var(--text)}
+#meldung.warn{color:var(--err)}
+/* Dialoge */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);padding:16px 18px;max-width:min(440px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h3{margin:0 0 12px;font-size:17px}
+dialog .reihe{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+dialog .reihe .feld{width:80px}
+dialog .knopfreihe{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+dialog .vorlagen{display:flex;flex-wrap:wrap;gap:5px}
+dialog .vorlagen .btn{padding:3px 8px;font-size:12.5px}
+dialog .klein{font-size:12.5px;color:var(--muted)}
+
+/* ---------- Nur Vektor-Editor ---------- */
+.app{user-select:none;-webkit-user-select:none}
+.app input,.app textarea,#svgCode{user-select:text;-webkit-user-select:text}
+.mn-liste{max-height:calc(100vh - 90px);overflow-y:auto}
+.mn-liste .haken{display:inline-block;width:1.3em}
+.fgbg .sw.keine,#palette .keine{background:linear-gradient(to top right,#fff calc(50% - 1.5px),#d22 calc(50% - 1.5px) calc(50% + 1.5px),#fff calc(50% + 1.5px))!important}
+.fgbg .sw.ziel{outline:2px solid var(--accent)}
+.fgbg .sw.kontur::after{content:"";position:absolute;inset:9px;background:var(--panel);border:1px solid rgba(0,0,0,.3);border-radius:2px}
+.fgbg .sw.kontur.keine::after{display:none}
+.opt input[type=range]{min-width:60px}
+.opt select.feld{width:100%;padding:3px 6px;font-size:13px}
+.opt .btn{padding:4px 8px;font-size:12.5px;border-radius:7px}
+/* Zeichenfläche */
+#aussen{fill:color-mix(in srgb,var(--bg) 80%,#000 20%);fill-opacity:.75}
+[data-theme=dark] #aussen{fill:color-mix(in srgb,var(--bg) 75%,#000 25%)}
+#ansicht text{user-select:none;-webkit-user-select:none}
+#griffe{pointer-events:none}
+#griffe .g{pointer-events:all;fill:#fff;stroke:#2f6fb5;stroke-width:1.5}
+#griffe .g:hover{fill:#cfe3f7}
+#griffe .g.an{fill:#2f6fb5;stroke:#fff}
+#griffe .rahmen{fill:none;stroke:#2f6fb5;stroke-width:1.2}
+#griffe .rahmen.einzeln{stroke-dasharray:3 3;opacity:.75}
+#griffe .rahmen.gruppe{stroke:#d08770;stroke-dasharray:6 4}
+#griffe .hebel{stroke:#2f6fb5;stroke-width:1;fill:none}
+#griffe .band{fill:rgba(47,111,181,.12);stroke:#2f6fb5;stroke-width:1;stroke-dasharray:4 3}
+#griffe .entwurf{fill:none;stroke:#2f6fb5;stroke-width:1.5}
+#griffe .mass rect{fill:rgba(30,40,55,.88)}
+#griffe .mass text{fill:#fff;font:600 12px system-ui,sans-serif}
+#bild.umriss *{fill:none!important;stroke:#1d2733!important;stroke-width:1px!important;stroke-dasharray:none!important;vector-effect:non-scaling-stroke;opacity:1!important;marker:none!important}
+#bild.umriss image{opacity:.25!important}
+#textfeld{position:absolute;left:0;top:0;transform-origin:0 0;margin:0;padding:0;border:0;outline:0;background:none;resize:none;overflow:hidden;white-space:pre;color:transparent;-webkit-text-fill-color:transparent;caret-color:#2f6fb5;z-index:4}
+#textfeld::selection{background:rgba(47,111,181,.35)}
+/* Fenster Objekt */
+.geo{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.geo label{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);min-width:0}
+.geo label>span{min-width:12px;flex:none}
+.geo .breit{grid-column:1/-1}
+.geo .feld{flex:1;width:100%;min-width:0;padding:3px 5px;font-size:13px;border-radius:7px}
+.geo textarea.feld{resize:vertical;min-height:44px;font-family:inherit}
+.geo .seg{justify-self:start}
+.geo .mini{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.geo input[type=checkbox]{accent-color:var(--accent)}
+.leerhinweis{font-size:12.5px;color:var(--muted);line-height:1.4}
+.fenster>h2 .seg{margin-right:8px}
+.fenster>h2 .seg button{padding:1px 7px;font-size:11.5px;text-transform:none;letter-spacing:0}
+.klapp{min-width:0;white-space:nowrap}
+.klapp .rechts{overflow:hidden;text-overflow:ellipsis}
+/* Füllung und Kontur, Farben */
+.stil{display:grid;grid-template-columns:auto 1fr;gap:7px 8px;align-items:center;font-size:12.5px}
+.stil .voll{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.stil .mini{display:flex;gap:5px;align-items:center;min-width:0}
+.stil .feld{padding:3px 5px;font-size:13px;border-radius:7px;min-width:0}
+.stil input[type=number]{width:54px}
+.stil input[type=range]{flex:1;min-width:40px;accent-color:var(--accent)}
+.stil input[type=color]{width:26px;height:24px;padding:1px;border:1px solid var(--border);border-radius:5px;background:var(--panel2);cursor:pointer;flex:none}
+.stil .seg{flex:none}
+.stil .seg button{padding:3px 6px}
+.stil label{display:flex;gap:4px;align-items:center;cursor:pointer}
+.stil input[type=checkbox]{accent-color:var(--accent)}
+.stil output{font:12px var(--mono);width:42px;text-align:right;white-space:nowrap}
+.regler{display:grid;grid-template-columns:12px 1fr 50px;gap:3px 6px;align-items:center;font-size:12px;margin-bottom:8px}
+.regler input[type=range]{width:100%;min-width:0;height:16px;margin:0;accent-color:var(--accent)}
+.regler .feld{padding:2px 4px;font-size:12.5px;border-radius:6px;width:100%}
+.ausr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:7px}
+.ausr .btn{padding:4px;justify-content:center;border-radius:7px}
+.ausr svg{width:20px;height:20px}
+.farbkopf{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.farbkopf .klein{font-size:11.5px;color:var(--muted)}
+#svgCode{margin:0;font:12px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:7px;max-height:230px;overflow:auto;tab-size:2}
+.inhalt.fest #svgCode{max-height:100%}
+/* Ebenen mit Objekten */
+.fenster.ebenen:not(.zu){min-height:190px}
+.ebkopf input[type=range]{min-width:0}
+#ebenen li{padding:3px 4px;gap:4px;min-height:28px}
+#ebenen li.objekt{font-size:12.5px;padding-left:calc(10px + var(--tief,0)*12px)}
+#ebenen li.ebene{font-weight:600}
+#ebenen li.ebene.an{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+#ebenen li.gewaehlt{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+#ebenen li.hinein{outline:2px solid var(--accent);outline-offset:-2px}
+#ebenen .pfeil{all:unset;width:14px;height:20px;display:grid;place-items:center;cursor:pointer;flex:none;color:var(--muted);font-size:10px}
+#ebenen .pfeil:focus-visible{outline:2px solid var(--accent)}
+#ebenen .typ{width:16px;height:16px;flex:none;color:var(--muted)}
+#ebenen .auge{width:20px;height:20px}
+#ebenen .auge svg{width:15px;height:15px}
+#ebenen .schloss{opacity:.3}
+#ebenen .schloss.zu{opacity:1;color:var(--marke)}
+#ebenen li.mehr{color:var(--muted);font-size:12px;cursor:default}
+#stAuswahl{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.statusleiste span{white-space:nowrap}
+#dlgWerk{width:min(620px,94vw);max-width:none;max-height:92vh;overflow:auto}
+#dlgWerk .knopfreihe{justify-content:flex-start;width:max-content;margin-top:-36px}   /* neben „Speichern“ aus dem Inhalt */
+@media (max-width:900px){.dock.rechts{width:210px}.dock.links{width:160px}.werkzeuge{grid-template-columns:repeat(3,1fr)}}
