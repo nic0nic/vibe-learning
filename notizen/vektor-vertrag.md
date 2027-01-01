@@ -103,3 +103,20 @@ Der Kern erhält `diagramm`, `rolle` und `nr` beim Kopieren, Speichern und im SV
 - Menüpunkt „Bild als Vorlage zum Nachzeichnen“: ja.
 - Vorlage: bleibt beim Speichern als SVG und beim Rendern automatisch weg, im Projekt und im Entwurf bleibt sie erhalten.
 - Hilfslinien beim Setzen von Pfadpunkten: per Schalter beim Werkzeug „Pfad“, Standard aus.
+
+## Vierte Runde: Bedienung näher an Inkscape (Wunsch der Lehrkraft, 01.01.2027)
+Geht den früheren Tastenangaben vor.
+| Vorgang | Strg | Umschalt |
+|---|---|---|
+| Rechteck, Ellipse zeichnen | Quadrat, Kreis | vom Mittelpunkt aus |
+| Linie, Pfadpunkt | Winkel in 15°-Schritten | ohne Einrasten |
+| Vieleck, Stern zeichnen | Winkel in 15°-Schritten | ohne Einrasten |
+| Verschieben | nur waagrecht oder senkrecht | ohne Einrasten |
+| Skalieren | Seitenverhältnis bleibt | um die Mitte |
+| Drehen | 15°-Schritte | um die gegenüberliegende Ecke |
+| Knoten, Hebel ziehen | nur waagrecht/senkrecht, Hebel 15° | ohne Einrasten |
+| Klick auf ein Objekt | wählt das Objekt in der Gruppe | zur Auswahl dazu / heraus |
+Strg+Umschalt verbindet beides. Ein zweiter Klick auf ein gewähltes Objekt wechselt zwischen Größen- und Drehgriffen (Ecken drehen).
+Tasten: Bild ↑/↓ eins nach vorn/hinten, Pos1/Ende ganz nach vorn/hinten, Tab nächstes Objekt, Eingabe beendet den Pfad, Rück entfernt den letzten Pfadpunkt, Strg+Umschalt+C in Pfad umwandeln. Farbfeld in der Palette: Klick Füllung, Umschalt+Klick Kontur.
+Werkzeugbuchstaben wie Inkscape (Entscheidung der Lehrkraft): S Auswählen, N Knoten, R Rechteck, E Ellipse, * Vieleck/Stern, B Pfad, P Freihand, T Text, D Pipette, Z Lupe. L (Linie) und H (Hand) gibt es in Inkscape so nicht, sie bleiben.
+Mausrad zoomt weiterhin direkt, wie im Pixel-Editor.

@@ -52,16 +52,16 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
       <button data-cmd="gruppieren" data-braucht="2">Gruppieren<kbd>Strg+G</kbd></button>
       <button data-cmd="aufloesen" data-braucht="g">Gruppe auflösen<kbd>Strg+Umschalt+G</kbd></button>
       <hr>
-      <button data-cmd="vorn" data-braucht="1">Ganz nach vorn<kbd>Bild ↑</kbd></button>
-      <button data-cmd="hoch" data-braucht="1">Eins nach vorn<kbd>Strg+Alt+↑</kbd></button>
-      <button data-cmd="runter" data-braucht="1">Eins nach hinten<kbd>Strg+Alt+↓</kbd></button>
-      <button data-cmd="hinten" data-braucht="1">Ganz nach hinten<kbd>Bild ↓</kbd></button>
+      <button data-cmd="vorn" data-braucht="1">Ganz nach vorn<kbd>Pos1</kbd></button>
+      <button data-cmd="hoch" data-braucht="1">Eins nach vorn<kbd>Bild ↑</kbd></button>
+      <button data-cmd="runter" data-braucht="1">Eins nach hinten<kbd>Bild ↓</kbd></button>
+      <button data-cmd="hinten" data-braucht="1">Ganz nach hinten<kbd>Ende</kbd></button>
       <hr>
       <button data-cmd="spiegelnH" data-braucht="1">Waagrecht spiegeln</button>
       <button data-cmd="spiegelnV" data-braucht="1">Senkrecht spiegeln</button>
       <button data-cmd="ausrichten" data-braucht="1">Ausrichten und verteilen</button>
       <hr>
-      <button data-cmd="inPfad" data-braucht="p">In Pfad umwandeln</button>
+      <button data-cmd="inPfad" data-braucht="p">In Pfad umwandeln<kbd>Strg+Umschalt+C</kbd></button>
     </div></div>
     <div class="mn"><button type="button">Ebene</button><div class="mn-liste">
       <button data-cmd="ebNeu">Neue Ebene</button>
@@ -101,7 +101,7 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
           <button class="sw fg" id="swFuell" type="button"></button>
           <button class="sw bg kontur" id="swKontur" type="button"></button>
           <button class="klein tausch" id="tausch" type="button" title="Füllung und Kontur tauschen (X)">⇄</button>
-          <button class="klein std" id="std" type="button" title="Weiße Füllung, schwarze Kontur (D)"><i style="background:#fff"></i><i style="background:#000"></i></button>
+          <button class="klein std" id="std" type="button" title="Weiße Füllung, schwarze Kontur"><i style="background:#fff"></i><i style="background:#000"></i></button>
           <input type="color" class="versteckt" id="pickFuell" tabindex="-1" aria-label="Farbe der Füllung">
           <input type="color" class="versteckt" id="pickKontur" tabindex="-1" aria-label="Farbe der Kontur">
         </div>
@@ -192,7 +192,7 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
           <div class="regler" id="regler"></div>
           <div class="palkopf">
             <select class="feld" id="palWahl" aria-label="Palette"></select>
-            <button class="btn" id="palPlus" type="button" title="Aktuelle Farbe zu „Eigene Farben“ hinzufügen">+</button>
+            <button class="btn" id="palPlus" type="button" title="Aktuelle Farbe zu „Eigene Farben“ hinzufügen">+</button><button class="btn" id="palMinus" type="button" title="Aktuelle Farbe aus den eigenen Farben entfernen" hidden>−</button>
           </div>
           <div id="palette"></div>
         </div>
