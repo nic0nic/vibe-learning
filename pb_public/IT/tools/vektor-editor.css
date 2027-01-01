@@ -159,6 +159,7 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
 #griffe .rahmen.einzeln{stroke-dasharray:3 3;opacity:.75}
 #griffe .rahmen.gruppe{stroke:#d08770;stroke-dasharray:6 4}
 #griffe .hebel{stroke:#2f6fb5;stroke-width:1;fill:none}
+#griffe .hilfe{stroke:#e0457b;stroke-width:1;fill:none}
 #griffe .band{fill:rgba(47,111,181,.12);stroke:#2f6fb5;stroke-width:1;stroke-dasharray:4 3}
 #griffe .entwurf{fill:none;stroke:#2f6fb5;stroke-width:1.5}
 #griffe .mass rect{fill:rgba(30,40,55,.88)}
@@ -225,5 +226,5 @@ dialog .klein{font-size:12.5px;color:var(--muted)}
 #stAuswahl{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .statusleiste span{white-space:nowrap}
 #dlgWerk{width:min(620px,94vw);max-width:none;max-height:92vh;overflow:auto}
-#dlgWerk .knopfreihe{justify-content:flex-start;width:max-content;margin-top:-36px}   /* neben „Speichern“ aus dem Inhalt */
+#dlgWerk .knopfreihe{justify-content:flex-start;width:max-content;margin-top:-32px}   /* neben „Speichern“ aus dem Inhalt */
 @media (max-width:900px){.dock.rechts{width:210px}.dock.links{width:160px}.werkzeuge{grid-template-columns:repeat(3,1fr)}}

@@ -38,7 +38,7 @@ const ICON = {
   bild: '<rect x="3" y="5" width="18" height="14"/><path d="M4 17l5-6 4 4 3-3 4 5"/>'
 };
 const WZ = [
-  {id: 'auswahl', name: 'Auswählen', taste: 'V', hilfe: 'Klick wählt ein Objekt, Ziehen verschiebt es. Die Griffe am Rahmen ändern die Größe, der runde Griff dreht. <kbd>Umschalt</kbd>+Klick oder ein Rahmen wählt mehrere. Doppelklick öffnet eine Gruppe oder einen Text. <kbd>Alt</kbd>+Ziehen kopiert.'},
+  {id: 'auswahl', name: 'Auswählen', taste: 'V', hilfe: 'Klick wählt ein Objekt, Ziehen verschiebt es. Die Griffe am Rahmen ändern die Größe, der runde Griff dreht. <kbd>Umschalt</kbd>+Klick oder ein Rahmen wählt mehrere. Doppelklick öffnet eine Gruppe oder einen Text. <kbd>Alt</kbd>+Ziehen kopiert. Rosa Linien zeigen, wenn etwas mittig oder bündig liegt, mit <kbd>Strg</kbd> sind sie aus.'},
   {id: 'knoten', name: 'Knoten bearbeiten', taste: 'N', hilfe: 'Ein Pfad besteht aus Knoten. Ziehe Knoten oder ihre Hebel, um die Form zu ändern. Doppelklick auf die Linie setzt einen neuen Knoten, <kbd>Entf</kbd> löscht ihn.'},
   {id: 'rechteck', name: 'Rechteck', taste: 'R', hilfe: 'Ziehen für ein Rechteck. Mit <kbd>Umschalt</kbd> ein Quadrat.'},
   {id: 'ellipse', name: 'Ellipse', taste: 'O', hilfe: 'Ziehen für eine Ellipse. Mit <kbd>Umschalt</kbd> ein Kreis.'},
@@ -70,7 +70,7 @@ let doc = null, sel = [], offen = null, clip = null, versatz = 0;
 let wz = 'auswahl', ziel = 'fuellung';
 const STIL = {fuellung: '#88c0d0', kontur: '#2e3440', konturbreite: 2, strich: '', enden: 'rund', ecken: 'spitz', pfeilAnfang: false, pfeilEnde: false};
 const opt = {stern: 'nein', zacken: 5, glaetten: 5, schrift: '', groesse: 32, einheit: 'px', bezug: 'auswahl', modell: 'rgb',
-  raster: true, einrasten: false, umriss: false, palette: 'Grundfarben', stil: {...STIL}};
+  raster: true, einrasten: false, hilfslinien: true, behalten: false, umriss: false, palette: 'Grundfarben', stil: {...STIL}};
 try { const o = JSON.parse(ls.get('vektor-opt') || '{}'); for (const k in opt) if (o[k] != null && typeof o[k] === typeof opt[k]) opt[k] = o[k]; opt.stil = {...STIL, ...opt.stil}; } catch (e) {}
 const stil = opt.stil;
 const optSpeichern = () => ls.set('vektor-opt', JSON.stringify(opt));
@@ -295,6 +295,7 @@ function griffeMalen() {
   }
   if (zug && zug.band) { const a = schirm(zug.band.x, zug.band.y); E('rect', {class: 'band', x: a.x, y: a.y, width: zug.band.b * view.zoom, height: zug.band.h * view.zoom}, griffeG); }
   if (zug && zug.art === 'freihand') E('path', {d: 'M' + zug.punkte.map(p => { const s = schirm(p.x, p.y); return s.x + ' ' + s.y; }).join('L'), fill: 'none', stroke: farbwert(stilNeu('pfad', true).kontur), 'stroke-width': Math.max(1, stil.konturbreite * view.zoom), 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}, griffeG);
+  if (zug && zug.hilfen) for (const l of zug.hilfen) { const a = l.achse === 'x' ? schirm(l.w, l.a) : schirm(l.a, l.w), b = l.achse === 'x' ? schirm(l.w, l.b) : schirm(l.b, l.w); E('path', {class: 'hilfe', d: `M${a.x} ${a.y}L${b.x} ${b.y}`}, griffeG); }
   if (pf) pfadEntwurf();
   if (tip) { const g = E('g', {class: 'mass'}, griffeG); E('rect', {x: tip.x + 15, y: tip.y + 17, width: tip.text.length * 7.2 + 14, height: 22, rx: 5}, g); E('text', {x: tip.x + 22, y: tip.y + 32}, g).textContent = tip.text; }
 }
@@ -309,6 +310,36 @@ function beschraenken(a, p, art) {   // Umschalt: 45°-Linien, Quadrat und Kreis
   const dx = p.x - a.x, dy = p.y - a.y;
   if (art === 'linie') { const w = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, l = dx * Math.cos(w) + dy * Math.sin(w); return {x: a.x + l * Math.cos(w), y: a.y + l * Math.sin(w)}; }
   const m = Math.max(Math.abs(dx), Math.abs(dy)); return {x: a.x + Math.sign(dx || 1) * m, y: a.y + Math.sign(dy || 1) * m};
+}
+/* Hilfslinien: Mitte (m) und Kanten (k) des Blatts und der sichtbaren Objekte. Gesammelt wird einmal am Anfang des Ziehens. */
+function fangZiele(ohne = []) {
+  const ziele = {x: [], y: [], an: opt.hilfslinien}; if (!ziele.an) return ziele;
+  const raus = new Set([...ohne, ...kette(offen).map(q => q.id)]), r = buehne.getBoundingClientRect(), l = -view.x / view.zoom, o = -view.y / view.zoom, rechts = l + r.width / view.zoom, unten = o + r.height / view.zoom;
+  const dazu = (k, blatt) => { const x = [k.y, k.y + k.h, blatt], y = [k.x, k.x + k.b, blatt];
+    ziele.x.push([k.x + k.b / 2, 'm', ...x], [k.x, 'k', ...x], [k.x + k.b, 'k', ...x]); ziele.y.push([k.y + k.h / 2, 'm', ...y], [k.y, 'k', ...y], [k.y + k.h, 'k', ...y]); };
+  dazu({x: 0, y: 0, b: doc.b, h: doc.h}, true);
+  const nimm = liste => { for (const q of liste) { if (!q.sichtbar || raus.has(q.id)) continue; const k = kastenWelt([q]); if (k.x + k.b >= l && k.x <= rechts && k.y + k.h >= o && k.y <= unten) dazu(k, false); } };
+  for (const e of doc.ebenen) if (e.sichtbar) nimm(e.objekte); if (offen && obj(offen)) nimm(obj(offen).kinder);
+  return ziele;
+}
+// werte: [Stelle, Art 'm' | 'k' | 'p' (Punkt, passt zu allem), Gewicht (2: die Maus muss doppelt so weit wandern)] → {d, ziel} oder null
+function fange(ziele, achse, werte, ev) {
+  if (!ziele || !ziele.an || ev.ctrlKey) return null; let gut = null, note = 6 / view.zoom;
+  for (const [w, art, f = 1] of werte) for (const z of ziele[achse]) {
+    if (!(art === 'p' || art === z[1] || art === 'k' && z[4] && z[1] === 'm')) continue;
+    const d = (z[0] - w) * f, n = Math.abs(d); if (n > 6 / view.zoom) continue; const wert = z[1] === 'm' ? n - 1.5 / view.zoom : n;   // Mitte geht knapp vor Kante
+    if (!gut || wert < note) { gut = {d, ziel: z}; note = wert; }
+  }
+  return gut;
+}
+function hilfen(fx, fy, k) {   // Linien über das Ziel und das gezogene Objekt (k) hinweg
+  return [[fx, 'x', k.y, k.y + k.h], [fy, 'y', k.x, k.x + k.b]].filter(h => h[0]).map(([f, achse, a, b]) => ({achse, w: f.ziel[0], a: Math.min(a, f.ziel[2]), b: Math.max(b, f.ziel[3])}));
+}
+const zwischen = (a, q) => ({x: Math.min(a.x, q.x), y: Math.min(a.y, q.y), b: Math.abs(q.x - a.x), h: Math.abs(q.y - a.y)});
+function fangePunkt(z, p, ev, a, mitte) {   // Punkt an Hilfslinien, sonst am Raster; a: Gegenecke, mitte: auch die Mitte dazwischen einrasten
+  const r = raste(p, ev), wx = [[p.x, 'p']], wy = [[p.y, 'p']]; if (mitte) { wx.push([(a.x + p.x) / 2, 'm', 2]); wy.push([(a.y + p.y) / 2, 'm', 2]); }
+  const fx = fange(z.ziele, 'x', wx, ev), fy = fange(z.ziele, 'y', wy, ev), q = {x: fx ? p.x + fx.d : r.x, y: fy ? p.y + fy.d : r.y};
+  z.hilfen = hilfen(fx, fy, zwischen(a || q, q)); return q;
 }
 function trefferBei(p) {   // Objekt unter der Maus, in einer geöffneten Gruppe deren Kind
   const tol = 5 / view.zoom;
@@ -349,14 +380,14 @@ ansicht.addEventListener('pointerdown', ev => {
   if (wz === 'text') {
     const t = K.treffer(doc, p.x, p.y, 4 / view.zoom, {tief: true}), o = t && obj(t);
     if (o && o.typ === 'text' && !gesperrt(t)) { waehlen([t], elternId(t)); return textStart(o); }
-    if (textWar) return werkzeug('auswahl');   // Klick daneben beendet nur das Schreiben
+    if (textWar) return nachZeichnen();   // Klick daneben beendet nur das Schreiben
     if (!zeichenbar()) return;
     const q = raste(p, ev), n = K.neuesObjekt('text', {x: rund(q.x), y: rund(q.y), text: '', groesse: opt.groesse, schrift: opt.schrift, fuellung: stil.kontur || farbwert(stil.fuellung) || '#000000', kontur: null});
     ebene().objekte.push(n); sel = [n.id]; offen = null; zeichnen(true); textStart(n, true); auswahlNeu(); return;
   }
   if (!zeichenbar()) return;
   if (wz === 'freihand') { zug = {art: 'freihand', punkte: [{x: p.x, y: p.y}]}; return zeichnen(); }
-  zug = {art: 'form', typ: wz, a: raste(p, ev), id: null, sx: p.sx, sy: p.sy};
+  zug = {art: 'form', typ: wz, ziele: fangZiele(), id: null, sx: p.sx, sy: p.sy}; zug.a = fangePunkt(zug, p, ev); zug.start = zug.hilfen; zug.hilfen = null;
 });
 ansicht.addEventListener('pointermove', ev => {
   if (zug && zug.art === 'freihand') for (const q of ev.getCoalescedEvents ? ev.getCoalescedEvents() : []) ZUEGE.freihand(zug, bildPunkt(q));   // auch schnelle Striche genau
@@ -411,9 +442,9 @@ function griffStart(g, p, ev) {
   zeigerSetzen(ev.target.style.cursor);
   if (art === 'kasten') {
     const hx = +a, hy = +b, ecke = punkt(r.m, r.x + r.b * (hx + 1) / 2, r.y + r.h * (hy + 1) / 2);
-    zug = {...basis, art: 'skalieren', hx, hy, dx: ecke.x - p.x, dy: ecke.y - p.y, inv: M.invers(r.m)};
+    zug = {...basis, art: 'skalieren', ziele: fangZiele(sel), hx, hy, dx: ecke.x - p.x, dy: ecke.y - p.y, inv: M.invers(r.m)};
   } else if (art === 'drehen') { const c = punkt(r.m, r.x + r.b / 2, r.y + r.h / 2); zeigerSetzen('grabbing'); zug = {...basis, art: 'drehen', c, w0: Math.atan2(p.y - c.y, p.x - c.x), grund: sel.length === 1 ? drehung(obj(sel[0])) : 0}; }
-  else if (art === 'ende') zug = {...basis, art: 'ende', nr: +a, id: sel[0]};
+  else if (art === 'ende') zug = {...basis, art: 'ende', ziele: fangZiele(sel), nr: +a, id: sel[0]};
   else knotenGriff(art, a, b, p, ev);
 }
 const ZUEGE = {
@@ -421,19 +452,33 @@ const ZUEGE = {
     if (erstes) {
       z.orig = merkeOrig(sel); if (!z.orig.length) return meldung('Das Objekt ist gesperrt.', true);
       if (z.kopie) { kopienEinsetzen(z.orig.map(q => q.id)); z.orig = merkeOrig(sel); }
-      z.r = kastenWelt(z.orig.map(q => obj(q.id))); zeigerSetzen(z.kopie ? 'copy' : 'move');
+      z.r = kastenWelt(z.orig.map(q => obj(q.id))); z.ziele = fangZiele(sel); zeigerSetzen(z.kopie ? 'copy' : 'move');
     }
     if (!z.r) return;
     let dx = p.x - z.a.x, dy = p.y - z.a.y;
     if (ev.shiftKey) { const q = beschraenken({x: 0, y: 0}, {x: dx, y: dy}, 'linie'); dx = q.x; dy = q.y; }
-    else if (opt.einrasten && !ev.ctrlKey) { const q = raste({x: z.r.x + dx, y: z.r.y + dy}); dx = q.x - z.r.x; dy = q.y - z.r.y; }
+    const k = {x: z.r.x + dx, y: z.r.y + dy, b: z.r.b, h: z.r.h}, q = ev.shiftKey ? k : raste(k, ev), fest = w => ev.shiftKey && Math.abs(w) < .01, schraeg = ev.shiftKey && !fest(dx) && !fest(dy);
+    const fx = !schraeg && !fest(dx) && fange(z.ziele, 'x', [[k.x + k.b / 2, 'm'], [k.x, 'k'], [k.x + k.b, 'k']], ev), fy = !schraeg && !fest(dy) && fange(z.ziele, 'y', [[k.y + k.h / 2, 'm'], [k.y, 'k'], [k.y + k.h, 'k']], ev);
+    dx = fx ? dx + fx.d : q.x - z.r.x; dy = fy ? dy + fy.d : q.y - z.r.y; z.hilfen = hilfen(fx, fy, {...k, x: z.r.x + dx, y: z.r.y + dy});
     verwandeln(z.orig, M.verschieben(rund(dx, 2), rund(dy, 2)));
   },
   skalieren(z, p, ev) {
-    const r = z.r, q0 = raste({x: p.x + z.dx, y: p.y + z.dy}, ev), q = punkt(z.inv, q0.x, q0.y);
-    const ax = r.x + r.b * (1 - z.hx) / 2, ay = r.y + r.h * (1 - z.hy) / 2, lx = r.b * z.hx, ly = r.h * z.hy;
-    let sx = lx ? (q.x - ax) / lx : 1, sy = ly ? (q.y - ay) / ly : 1;
-    if (ev.shiftKey) sx = sy = z.hx && z.hy ? ((q.x - ax) * lx + (q.y - ay) * ly) / (lx * lx + ly * ly || 1) : z.hx ? sx : sy;
+    const r = z.r, q0 = {x: p.x + z.dx, y: p.y + z.dy}, ax = r.x + r.b * (1 - z.hx) / 2, ay = r.y + r.h * (1 - z.hy) / 2, lx = r.b * z.hx, ly = r.h * z.hy;
+    const faktor = c => { const q = punkt(z.inv, c.x, c.y); return {sx: lx ? (q.x - ax) / lx : 1, sy: ly ? (q.y - ay) / ly : 1, s: ((q.x - ax) * lx + (q.y - ay) * ly) / (lx * lx + ly * ly || 1)}; };
+    const gerade = Math.abs(r.m[1]) < 1e-6 && Math.abs(r.m[2]) < 1e-6, gegen = punkt(r.m, ax, ay); let sx, sy; z.hilfen = null;
+    if (!ev.shiftKey) {
+      let c = raste(q0, ev);
+      if (gerade) { const fx = z.hx && fange(z.ziele, 'x', [[q0.x, 'p'], [(q0.x + gegen.x) / 2, 'm', 2]], ev), fy = z.hy && fange(z.ziele, 'y', [[q0.y, 'p'], [(q0.y + gegen.y) / 2, 'm', 2]], ev);
+        c = {x: fx ? q0.x + fx.d : c.x, y: fy ? q0.y + fy.d : c.y}; const mitte = punkt(r.m, r.x + r.b / 2, r.y + r.h / 2), k = zwischen(gegen, {x: z.hx ? c.x : 2 * mitte.x - gegen.x, y: z.hy ? c.y : 2 * mitte.y - gegen.y}); z.hilfen = hilfen(fx, fy, k); }
+      ({sx, sy} = faktor(c));
+    } else {   // gleichmäßig: Hilfslinien gelten nur für eine Richtung, die andere folgt
+      const f = faktor(raste(q0, ev)), c = z.hx && z.hy ? 's' : z.hx ? 'sx' : 'sy'; let s = f[c];
+      if (gerade && z.ziele.an && !ev.ctrlKey) {
+        s = faktor(q0)[c]; const e = punkt(r.m, ax + lx * s, ay + ly * s), fx = z.hx && lx && fange(z.ziele, 'x', [[e.x, 'p']], ev), fy = z.hy && ly && fange(z.ziele, 'y', [[e.y, 'p']], ev), nimmX = fx && (!fy || Math.abs(fx.d) <= Math.abs(fy.d));
+        if (fx || fy) { const g = faktor({x: e.x + (nimmX ? fx.d : 0), y: e.y + (nimmX ? 0 : fy.d)}); s = nimmX ? g.sx : g.sy; z.hilfen = hilfen(nimmX && fx, !nimmX && fy, zwischen(gegen, e)); } else s = f[c];
+      }
+      sx = sy = s;
+    }
     const mind = (s, l) => l && Math.abs(s * l) < 1 ? (s < 0 ? -1 : 1) / Math.abs(l) : s;   // nie ganz zusammendrücken
     sx = mind(sx, r.b); sy = mind(sy, r.h);
     verwandeln(z.orig, M.mal(r.m, M.mal(M.skalieren(sx, sy, z.hx ? ax : r.x + r.b / 2, z.hy ? ay : r.y + r.h / 2), z.inv)));
@@ -445,12 +490,12 @@ const ZUEGE = {
   },
   ende(z, p, ev) {
     const o = obj(z.id), m = weltM(z.id), fest = z.nr ? punkt(m, o.x1, o.y1) : punkt(m, o.x2, o.y2);
-    let q = raste(p, ev); if (ev.shiftKey) q = beschraenken(fest, q, 'linie');
+    let q = fangePunkt(z, p, ev, fest); if (ev.shiftKey) { q = beschraenken(fest, raste(p, ev), 'linie'); z.hilfen = null; }
     linienEnde(o, z.nr, q); geaendert(z.id); objektWerte(); tip = {x: p.sx, y: p.sy, text: laenge(Math.hypot(q.x - fest.x, q.y - fest.y))};
   },
   band(z, p) { z.band = {x: Math.min(z.a.x, p.x), y: Math.min(z.a.y, p.y), b: Math.abs(p.x - z.a.x), h: Math.abs(p.y - z.a.y)}; },
   form(z, p, ev) {
-    let q = raste(p, ev), g, text; const a = z.a; if (ev.shiftKey && z.typ !== 'vieleck') q = beschraenken(a, q, z.typ);
+    const a = z.a, stern = z.typ === 'vieleck'; let g, text, q = stern || ev.shiftKey ? raste(p, ev) : fangePunkt(z, p, ev, a, z.typ !== 'linie'); if (stern) z.hilfen = z.start; else if (ev.shiftKey) { q = beschraenken(a, q, z.typ); z.hilfen = null; }
     const x = Math.min(a.x, q.x), y = Math.min(a.y, q.y), b = Math.max(.5, Math.abs(q.x - a.x)), h = Math.max(.5, Math.abs(q.y - a.y)), l = Math.hypot(q.x - a.x, q.y - a.y);
     if (z.typ === 'rechteck') { g = {x, y, b, h}; text = paar(b, h); }
     else if (z.typ === 'ellipse') { g = {cx: x + b / 2, cy: y + h / 2, rx: b / 2, ry: h / 2}; text = paar(b, h); }
@@ -472,7 +517,7 @@ const ENDEN = {
     const r = z.band, drin = o => { const k = kastenWelt([o]); return k.x >= r.x && k.y >= r.y && k.x + k.b <= r.x + r.b && k.y + k.h <= r.y + r.h; };
     waehlen([...z.dazu, ...(offen ? obj(offen).kinder.filter(o => o.sichtbar && !o.gesperrt && drin(o)).map(o => o.id) : K.imRahmen(doc, r))]);
   },
-  form(z) { if (!z.id) return meldung('Zum Zeichnen die Maustaste gedrückt halten und ziehen.'); fertig(); werkzeug('auswahl'); },
+  form(z) { if (!z.id) return meldung('Zum Zeichnen die Maustaste gedrückt halten und ziehen.'); fertig(); nachZeichnen(); },
   freihand(z) {
     if (z.punkte.length < 2) return;
     const a = z.punkte[0], b = z.punkte[z.punkte.length - 1], zu = z.punkte.length > 8 && Math.hypot(a.x - b.x, a.y - b.y) * view.zoom < 10;
@@ -480,6 +525,7 @@ const ENDEN = {
     neuerPfad(teile, zu, {enden: 'rund', ecken: 'rund'});
   }
 };
+const nachZeichnen = () => { if (!opt.behalten) werkzeug('auswahl'); };
 function neuerPfad(teile, zu, mehr) { const n = K.neuesObjekt('pfad', {...stilNeu('pfad', !zu), ...mehr, teile}); ebene().objekte.push(n); sel = [n.id]; offen = null; fertig(); }
 function stilNeu(typ, offenerPfad) {   // Einstellungen für ein neues Objekt
   const s = tief(stil), linie = typ === 'linie' || offenerPfad; if (!linie) { delete s.pfeilAnfang; delete s.pfeilEnde; }
@@ -517,7 +563,7 @@ function pfadEntwurf() {
 }
 function pfadFertig(zu, bleibt) {
   const p = pf; pf = null; zug = null; keinDoppel = performance.now() + 500; if (!p || p.punkte.length < 2) return zeichnen();
-  neuerPfad([{zu, punkte: p.punkte}], zu); if (!bleibt) werkzeug('auswahl');
+  neuerPfad([{zu, punkte: p.punkte}], zu); if (!bleibt) nachZeichnen();
 }
 function pfadZurueck() { pf.punkte.pop(); if (!pf.punkte.length) pf = null; zeichnen(); }
 
@@ -597,7 +643,7 @@ function textStart(o, neu) {
   textEnde(); const el = document.createElement('textarea'); el.id = 'textfeld'; el.value = o.text; el.spellcheck = false; el.wrap = 'off'; el.setAttribute('aria-label', 'Text bearbeiten');
   tx = {id: o.id, el}; buehne.append(el);
   el.oninput = () => { textSetzen(obj(tx.id), el.value); geaendert(tx.id); textLage(); const f = $('#objekt textarea'); if (f) f.value = el.value; };
-  el.onkeydown = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); textEnde(); werkzeug('auswahl'); } };
+  el.onkeydown = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); textEnde(); nachZeichnen(); } };
   el.onblur = () => setTimeout(() => { if (tx && tx.el === el && document.hasFocus() && document.activeElement !== el) textEnde(); });
   textLage(); el.focus(); if (!neu) el.select(); zeichnen();
 }
@@ -645,14 +691,15 @@ function farbeSetzen(z, f, lebend) {
 function zielSetzen(z) { ziel = z; stilZeigen(); }
 function stilZeigen() {
   if (!doc) return; const a = anzeige(), f = a.fuellung, v = f && f.art ? f : null, t = stilTeile(), da = !sel.length || t.length;
+  const dick = a.kontur ? a : t.find(o => o.kontur);   // erstes Objekt mit Kontur
   const linig = t.length ? t.some(pfeilbar) : ['linie', 'pfad', 'freihand'].includes(wz);
-  const nimmt = {fuellung: !nurLinien(), winkel: !nurLinien() && v && v.art === 'linear', kontur: true, strich: !!a.kontur, rund: !!a.kontur && (!t.length || t.some(o => o.typ !== 'text')), ecken: t.length ? t.some(o => !['linie', 'ellipse', 'text'].includes(o.typ)) : wz !== 'linie' && wz !== 'ellipse', enden: linig || !!a.strich, pfeil: linig, deck: sel.length > 0};
+  const nimmt = {fuellung: !nurLinien(), winkel: !nurLinien() && v && v.art === 'linear', kontur: true, dicke: !!dick, strich: !!a.kontur, rund: !!a.kontur && (!t.length || t.some(o => o.typ !== 'text')), ecken: t.length ? t.some(o => !['linie', 'ellipse', 'text'].includes(o.typ)) : wz !== 'linie' && wz !== 'ellipse', enden: linig || !!a.strich, pfeil: linig, deck: sel.length > 0};
   for (const e of $$('[data-zeile]')) e.hidden = !(nimmt[e.dataset.zeile] && (da || e.dataset.zeile === 'deck'));
   for (const b of $$('#fuellArt button')) b.classList.toggle('an', b.dataset.v === (v ? v.art : f ? 'farbe' : 'keine'));
   for (const b of $$('#konturArt button')) b.classList.toggle('an', b.dataset.v === (a.kontur ? 'farbe' : 'keine'));
   const wert = (id, w) => { const e = $(id); if (document.activeElement !== e || e.type === 'range' || e.type === 'checkbox') e.value = w; };
   $('#fVon').hidden = !f; $('#fNach').hidden = !v; if (f) wert('#fVon', farbwert(f)); if (v) { wert('#fNach', v.nach); wert('#fWinkel', v.winkel || 0); $('#fWinkelZ').textContent = Math.round(v.winkel || 0) + '°'; }
-  $('#kFarbe').hidden = !a.kontur; for (const e of ['#kBreite', '#kPx']) $(e).hidden = !a.kontur; if (a.kontur) wert('#kFarbe', a.kontur); wert('#kBreite', rund(a.konturbreite || 0, 2)); wert('#kStrich', a.strich || '');
+  $('#kFarbe').hidden = !a.kontur; if (a.kontur) wert('#kFarbe', a.kontur); if (dick) { wert('#kBreite', rund(dick.konturbreite || 0, 2)); wert('#kRegler', dick.konturbreite || 0); } wert('#kStrich', a.strich || '');
   $('#kEcken').checked = a.ecken === 'rund'; $('#kEnden').checked = a.enden === 'rund';
   const p = t.find(pfeilbar) || stil; $('#pfeilAnfang').checked = !!p.pfeilAnfang; $('#pfeilEnde').checked = !!p.pfeilEnde;
   const o = gewaehlt()[0], d = Math.round((o ? o.deckkraft : 1) * 100); $('#oDeck').value = d; $('#oDeckZ').textContent = d + ' %';
@@ -681,7 +728,9 @@ $('#konturArt').onclick = e => { const b = e.target.closest('button'); if (!b) r
 $('#fWinkel').oninput = e => { const f = anzeige().fuellung; if (f && f.art) stilSetzen({fuellung: {...f, winkel: +e.target.value}}, true); };
 $('#fWinkel').onchange = () => fertig();
 $('#kBreite').oninput = e => { const v = parseFloat(e.target.value); if (v >= 0) stilSetzen({konturbreite: Math.min(200, v)}, true); };
-$('#kBreite').onchange = e => { fertig(); e.target.value = rund(anzeige().konturbreite || 0, 2); };
+$('#kBreite').onchange = e => { fertig(); stilZeigen(); };
+$('#kRegler').oninput = e => stilSetzen({konturbreite: +e.target.value}, true);
+$('#kRegler').onchange = () => fertig();
 $('#kStrich').onchange = e => stilSetzen({strich: e.target.value});
 $('#kEcken').onchange = e => stilSetzen({ecken: e.target.checked ? 'rund' : 'spitz'});
 $('#kEnden').onchange = e => stilSetzen({enden: e.target.checked ? 'rund' : 'stumpf'});
@@ -986,17 +1035,23 @@ document.addEventListener('paste', e => {
 /* ---------- Laden und Speichern ---------- */
 function bildLaden(datei) { return new Promise((ok, nein) => { const b = new Image(), url = URL.createObjectURL(datei), weg = f => x => { URL.revokeObjectURL(url); f(f === ok ? b : x); }; b.onload = weg(ok); b.onerror = weg(nein); b.src = url; }); }
 const alsText = datei => new Promise((ok, nein) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = nein; r.readAsDataURL(datei); });
+async function bildLesen(datei) {   // → {name, daten, w, h, hinweis}
+  const b = await bildLaden(datei), w = b.naturalWidth, h = b.naturalHeight, name = (datei.name || 'Bild').replace(/\.[^.]+$/, '').slice(0, 40) || 'Bild';
+  if (datei.size < 6e5 && w * h < 9e6 && /^image\/(png|jpeg|gif|webp)$/.test(datei.type)) return {name, daten: await alsText(datei), w, h, hinweis: ''};
+  const f = Math.min(1, 1600 / Math.max(w, h)), c = el('canvas', {width: Math.max(1, Math.round(w * f)), height: Math.max(1, Math.round(h * f))}); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);   // große Fotos verkleinern, sonst ist der Speicher im Browser schnell voll
+  return {name, daten: datei.type === 'image/jpeg' ? c.toDataURL('image/jpeg', .85) : c.toDataURL('image/webp', .9), w, h, hinweis: f < 1 ? ' Es wurde auf ' + c.width + ' × ' + c.height + ' Pixel verkleinert.' : ''};
+}
+function bildObjekt(b, f) { const bb = rund(b.w * f, 1), hh = rund(b.h * f, 1); return K.neuesObjekt('bild', {name: b.name, x: rund((doc.b - bb) / 2, 1), y: rund((doc.h - hh) / 2, 1), b: bb, h: hh, daten: b.daten}); }
 async function bildEinfuegen(datei) {
   if (!datei || !zeichenbar()) return;
+  try { const b = await bildLesen(datei); if (objekteRein([bildObjekt(b, Math.min(1, doc.b * .8 / b.w, doc.h * .8 / b.h))])) meldung('Bild eingefügt.' + b.hinweis); } catch (err) { meldung('Das Bild ließ sich nicht laden.', true); }
+}
+async function vorlageEinfuegen(datei) {   // blass und gesperrt auf eigener unterster Ebene, gezeichnet wird auf einer normalen Ebene darüber
   try {
-    const b = await bildLaden(datei), w = b.naturalWidth, h = b.naturalHeight; let daten, hinweis = '';
-    if (datei.size < 6e5 && w * h < 9e6 && /^image\/(png|jpeg|gif|webp)$/.test(datei.type)) daten = await alsText(datei);
-    else {   // große Fotos verkleinern, sonst ist der Speicher im Browser schnell voll
-      const f = Math.min(1, 1600 / Math.max(w, h)), c = el('canvas', {width: Math.max(1, Math.round(w * f)), height: Math.max(1, Math.round(h * f))}); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-      daten = datei.type === 'image/jpeg' ? c.toDataURL('image/jpeg', .85) : c.toDataURL('image/webp', .9); if (f < 1) hinweis = ' Es wurde auf ' + c.width + ' × ' + c.height + ' Pixel verkleinert.';
-    }
-    const f = Math.min(1, doc.b * .8 / w, doc.h * .8 / h), bb = rund(w * f, 1), hh = rund(h * f, 1);
-    if (objekteRein([K.neuesObjekt('bild', {name: (datei.name || 'Bild').replace(/\.[^.]+$/, '').slice(0, 40) || 'Bild', x: rund((doc.b - bb) / 2, 1), y: rund((doc.h - hh) / 2, 1), b: bb, h: hh, daten})])) meldung('Bild eingefügt.' + hinweis);
+    const b = await bildLesen(datei); jetzt(); if (doc.ebenen.length >= 49) return meldung('Zu viele Ebenen für eine Vorlage.', true);
+    const e = Object.assign(K.neueEbene(nameFrei('Vorlage')), {gesperrt: true, deckkraft: .4, objekte: [bildObjekt(b, Math.min(doc.b / b.w, doc.h / b.h))]}), normal = q => q.sichtbar && !q.gesperrt;
+    let ziel = normal(ebene()) ? ebene() : doc.ebenen.find(normal); doc.ebenen.unshift(e); if (!ziel) doc.ebenen.push(ziel = K.neueEbene(nameFrei('Ebene 1')));
+    doc.aktiv = doc.ebenen.indexOf(ziel); sel = []; offen = null; kn.clear(); fertig(); meldung('Vorlage eingefügt. Nach dem Nachzeichnen rechts bei „Ebenen“ mit dem Auge ausblenden.');
   } catch (err) { meldung('Das Bild ließ sich nicht laden.', true); }
 }
 function svgEinfuegen(text, name) {
@@ -1036,13 +1091,27 @@ function dialog(id, vorbereiten) {
   d.onkeydown = ev => { if (ev.key === 'Enter' && ev.target.matches('input,select')) { ev.preventDefault(); d.close('ok'); } };   // Enter = übernehmen
   return new Promise(ok => { d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok'); if (!d.open) d.showModal(); });
 }
+const blattPx = {b: 800, h: 600};   // Maße im Dialog in px; die Felder zeigen px oder mm
+const blattEinheit = () => $('#neuE').value === 'mm' ? MM : 1;
+function blattFelder() { const f = blattEinheit(); $('#neuB').value = rund(blattPx.b / f, 1); $('#neuH').value = rund(blattPx.h / f, 1); }
+for (const [id, k] of [['#neuB', 'b'], ['#neuH', 'h']]) $(id).oninput = e => { const v = parseFloat(e.target.value) * blattEinheit(); if (v > 0) blattPx[k] = rund(grenze(v, 1, 20000), 2); };
+$('#neuE').onchange = blattFelder;
+$('#neuHg').onchange = () => { $('#neuFarbe').hidden = !$('#neuHg').value; };
 for (const [n, b, h, e] of [['800 × 600 px', 800, 600, 'px'], ['500 × 500 px', 500, 500, 'px'], ['A4 hoch', 210, 297, 'mm'], ['A4 quer', 297, 210, 'mm']]) {
-  const k = el('button', {type: 'button', className: 'btn'}, n); k.onclick = () => { $('#neuB').value = b; $('#neuH').value = h; $('#neuE').value = e; }; $('#neuVorlagen').append(k); }
+  const k = el('button', {type: 'button', className: 'btn'}, n); k.onclick = () => { $('#neuE').value = e; const f = blattEinheit(); blattPx.b = rund(b * f, 2); blattPx.h = rund(h * f, 2); blattFelder(); }; $('#neuVorlagen').append(k); }
+function blattAbfrage(titel, knopf, hinweis, hg) {
+  return dialog('#dlgNeu', () => { $('#neuTitel').textContent = titel; $('#neuOk').textContent = knopf; $('#neuHinweis').textContent = hinweis; $('#neuE').value = opt.einheit; blattPx.b = doc.b; blattPx.h = doc.h; blattFelder();
+    $('#neuHg').value = hg ? 'farbe' : ''; $('#neuFarbe').value = hg || '#ffffff'; $('#neuHg').onchange(); });
+}
+const blattGrund = () => $('#neuHg').value ? $('#neuFarbe').value : null;
 async function neuDialog() {
-  jetzt(); if (!await dialog('#dlgNeu', () => { $('#neuB').value = masz(doc.b); $('#neuH').value = masz(doc.h); $('#neuE').value = opt.einheit; })) return;
-  const mm = $('#neuE').value === 'mm', w = (id, alt) => { const v = parseFloat($(id).value) * (mm ? MM : 1); return v > 0 ? rund(grenze(v, 1, 20000), 2) : alt; };
-  const d = K.neuesDoc(w('#neuB', 800), w('#neuH', 600)); d.hintergrund = $('#neuHg').value || null; d.name = 'zeichnung';
-  $(`[data-seg="einheit"] [data-v="${mm ? 'mm' : 'px'}"]`).click(); docSetzen(d);
+  jetzt(); if (!await blattAbfrage('Neue Zeichnung', 'Erstellen', 'Die bisherige Zeichnung lässt sich mit Strg+Z zurückholen.', '#ffffff')) return;
+  const d = K.neuesDoc(blattPx.b, blattPx.h); d.hintergrund = blattGrund(); d.name = 'zeichnung';
+  $(`[data-seg="einheit"] [data-v="${$('#neuE').value}"]`).click(); docSetzen(d);
+}
+async function blattDialog() {
+  jetzt(); if (!await blattAbfrage('Blattgröße und Hintergrund', 'Übernehmen', 'Die Objekte behalten Größe und Lage. Was über den Rand ragt, bleibt erhalten.', doc.hintergrund)) return;
+  const g = blattKey(); doc.b = blattPx.b; doc.h = blattPx.h; doc.hintergrund = blattGrund(); fertig(); if (g !== blattKey()) einpassen();
 }
 function exportDialog() {
   const d = $('#dlgWerk'), box = $('#werkInhalt'); box.replaceChildren(); $('#werkTitel').textContent = 'Rendern als Pixelbild';
@@ -1052,7 +1121,7 @@ function exportDialog() {
 function tastenDialog() {
   const z = WZ.map(w => [`<kbd>${w.taste}</kbd>`, w.name]), t = (...k) => k.map(x => '<kbd>' + x + '</kbd>').join('+');
   z.push([t('X') + ' / ' + t('D'), 'Farben tauschen / Weiß und Schwarz'], [t('G') + ' / ' + t('Umschalt', 'G'), 'Raster / am Raster einrasten'], [t('U'), 'Umrissansicht'], [t('+') + ' ' + t('−') + ' ' + t('0'), 'zoomen, Blatt einpassen (auch Mausrad)'], [t('Leertaste'), 'gedrückt halten: Ansicht ziehen'],
-    ['Pfeiltasten', '1 px verschieben, mit ' + t('Umschalt') + ' 10 px'], [t('Strg') + ' beim Ziehen', 'einmal nicht einrasten'], [t('Strg', 'G') + ' / ' + t('Strg', 'Umschalt', 'G'), 'gruppieren / Gruppe auflösen'], [t('Strg', 'D'), 'duplizieren'], [t('Bild ↑') + ' / ' + t('Bild ↓'), 'ganz nach vorn / hinten'],
+    ['Pfeiltasten', '1 px verschieben, mit ' + t('Umschalt') + ' 10 px'], [t('Strg') + ' beim Ziehen', 'ohne Hilfslinien und Einrasten'], [t('Strg', 'G') + ' / ' + t('Strg', 'Umschalt', 'G'), 'gruppieren / Gruppe auflösen'], [t('Strg', 'D'), 'duplizieren'], [t('Bild ↑') + ' / ' + t('Bild ↓'), 'ganz nach vorn / hinten'],
     [t('Strg', 'Z') + ' / ' + t('Strg', 'Y'), 'rückgängig / wiederholen'], [t('Entf'), 'Auswahl löschen'], [t('Esc'), 'abbrechen, Auswahl aufheben']);
   $('#tastenListe').innerHTML = '<table style="border-collapse:collapse">' + z.map(r => `<tr><td style="padding:2px 12px 2px 0;white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join('') + '</table>'; dialog('#dlgTasten');
 }
@@ -1063,7 +1132,7 @@ function ordnen(art) { const ids = frei(); if (ids.length) { K.ordnen(doc, ids, 
 function spiegeln(x, y) { const o = merkeOrig(frei()); if (!o.length) return; const k = kastenWelt(o.map(q => obj(q.id))); verwandeln(o, M.skalieren(x, y, k.x + k.b / 2, k.y + k.h / 2)); fertig(); }
 const schalte = k => { opt[k] = !opt[k]; optSpeichern(); knoepfe(); zeichnen(); };
 const BEFEHLE = {
-  neu: neuDialog, oeffnen: () => $('#datei').click(), bildRein: () => $('#dateiBild').click(), export: exportDialog, tasten: tastenDialog,
+  neu: neuDialog, oeffnen: () => $('#datei').click(), blatt: blattDialog, bildRein: () => $('#dateiBild').click(), vorlage: () => $('#dateiVorlage').click(), export: exportDialog, tasten: tastenDialog,
   svg: () => { herunterladen(new Blob([K.svg(jetzt())], {type: 'image/svg+xml'}), dateiname() + '.svg'); meldung('Als SVG gespeichert.'); },
   projekt: () => { herunterladen(new Blob([JSON.stringify(jetzt())], {type: 'application/json'}), dateiname() + '.vektor.json'); meldung('Projekt gespeichert.'); },
   rueck, vor,
@@ -1087,11 +1156,11 @@ const BEFEHLE = {
   ebKopie: () => { const a = ebene(); neueEbeneRein(Object.assign(K.neueEbene(nameFrei(a.name + ' Kopie')), {sichtbar: a.sichtbar, deckkraft: a.deckkraft, objekte: a.objekte.map(o => K.kopie(o))})); },
   ebHoch: () => ebTausch(1), ebRunter: () => ebTausch(-1),
   ebLoeschen: () => { if (doc.ebenen.length < 2) return meldung('Die letzte Ebene bleibt. Ihre Objekte löschst du mit Entf.', true); doc.ebenen.splice(doc.aktiv, 1); doc.aktiv = Math.max(0, doc.aktiv - 1); sel = []; offen = null; fertig(); },
-  raster: () => schalte('raster'), einrasten: () => { schalte('einrasten'); meldung(opt.einrasten ? 'Einrasten am Raster ist an.' : 'Einrasten am Raster ist aus.'); }, umriss: () => schalte('umriss'),
+  raster: () => schalte('raster'), einrasten: () => { schalte('einrasten'); meldung(opt.einrasten ? 'Einrasten am Raster ist an.' : 'Einrasten am Raster ist aus.'); }, hilfslinien: () => schalte('hilfslinien'), behalten: () => schalte('behalten'), umriss: () => schalte('umriss'),
   zoomPlus: () => zoomen(1.25), zoomMinus: () => zoomen(.8), einpassen
 };
 function ebTausch(d) { const i = doc.aktiv, j = i + d; if (j < 0 || j >= doc.ebenen.length) return; [doc.ebenen[i], doc.ebenen[j]] = [doc.ebenen[j], doc.ebenen[i]]; doc.aktiv = j; fertig(); }
-const BLEIBT = ['rueck', 'zoomPlus', 'zoomMinus', 'einpassen', 'raster', 'einrasten', 'umriss'];   // stört einen angefangenen Pfad nicht
+const BLEIBT = ['rueck', 'zoomPlus', 'zoomMinus', 'einpassen', 'raster', 'einrasten', 'hilfslinien', 'behalten', 'umriss'];   // stört einen angefangenen Pfad nicht
 function befehl(name) { schliesseMenues(); const f = BEFEHLE[name]; if (!f || !doc || zug) return; textEnde(); if (pf && !BLEIBT.includes(name)) pfadFertig(false, true); f(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-cmd]'), m = e.target.closest('.mn>button'), k = e.target.closest('.app button');
@@ -1141,6 +1210,7 @@ window.addEventListener('blur', leerAus);
 
 /* ---------- Dateien ablegen ---------- */
 $('#datei').onchange = e => { const f = e.target.files[0]; if (f) oeffnen(f); e.target.value = ''; };
+$('#dateiVorlage').onchange = e => { const f = e.target.files[0]; if (f) vorlageEinfuegen(f); e.target.value = ''; };
 $('#dateiBild').onchange = e => { const f = e.target.files[0]; if (f) bildEinfuegen(f); e.target.value = ''; };
 buehne.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); buehne.classList.add('datei-drueber'); } });
 buehne.addEventListener('dragleave', () => buehne.classList.remove('datei-drueber'));

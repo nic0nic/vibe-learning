@@ -27,8 +27,10 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
     <div class="brand">Vektor<span>-Editor</span></div>
     <div class="mn"><button type="button">Datei</button><div class="mn-liste">
       <button data-cmd="neu">Neue Zeichnung …<kbd>Strg+Alt+N</kbd></button>
+      <button data-cmd="blatt">Blattgröße und Hintergrund …</button>
       <button data-cmd="oeffnen">Öffnen (SVG oder Projekt) …<kbd>Strg+O</kbd></button>
       <button data-cmd="bildRein">Bild einfügen …</button>
+      <button data-cmd="vorlage">Bild als Vorlage zum Nachzeichnen …</button>
       <hr>
       <button data-cmd="svg">Als SVG speichern<kbd>Strg+Umschalt+S</kbd></button>
       <button data-cmd="export">Rendern als Pixelbild …<kbd>Strg+E</kbd></button>
@@ -70,7 +72,6 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
     </div></div>
     <div class="mn"><button type="button">Ansicht</button><div class="mn-liste">
       <button data-cmd="raster" data-haken="raster">Raster<kbd>G</kbd></button>
-      <button data-cmd="einrasten" data-haken="einrasten">Am Raster einrasten<kbd>Umschalt+G</kbd></button>
       <button data-cmd="umriss" data-haken="umriss">Umrissansicht<kbd>U</kbd></button>
       <hr>
       <button data-cmd="zoomPlus">Vergrößern<kbd>+</kbd></button>
@@ -78,6 +79,11 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
       <button data-cmd="einpassen">Blatt einpassen<kbd>0</kbd></button>
       <hr>
       <button data-cmd="tasten">Tastenkürzel …</button>
+    </div></div>
+    <div class="mn"><button type="button">Optionen</button><div class="mn-liste">
+      <button data-cmd="hilfslinien" data-haken="hilfslinien">Hilfslinien (mittig, bündig)</button>
+      <button data-cmd="einrasten" data-haken="einrasten">Am Raster einrasten<kbd>Umschalt+G</kbd></button>
+      <button data-cmd="behalten" data-haken="behalten">Werkzeug nach dem Zeichnen behalten</button>
     </div></div>
     <div class="rechts">
       <input class="feld" id="docName" value="zeichnung" maxlength="80" aria-label="Name der Zeichnung" spellcheck="false" title="Name, unter dem gespeichert wird">
@@ -166,8 +172,9 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
           <span class="mini" data-zeile="winkel"><input type="range" id="fWinkel" min="0" max="360" step="5" aria-label="Richtung des Verlaufs"><output id="fWinkelZ"></output></span>
           <span data-zeile="kontur">Kontur</span>
           <span class="mini" data-zeile="kontur"><span class="seg" id="konturArt"><button type="button" data-v="keine" title="keine Kontur">✕</button><button type="button" data-v="farbe" title="Kontur mit Farbe">□</button></span>
-            <input type="color" id="kFarbe" aria-label="Farbe der Kontur" title="Farbe der Kontur">
-            <input class="feld" type="number" id="kBreite" min="0" max="200" step="0.5" aria-label="Konturbreite in Pixeln" title="Konturbreite in px"><span id="kPx">px</span></span>
+            <input type="color" id="kFarbe" aria-label="Farbe der Kontur" title="Farbe der Kontur"></span>
+          <span data-zeile="dicke">Dicke</span>
+          <span class="mini" data-zeile="dicke"><input type="range" id="kRegler" min="0.5" max="30" step="0.5" aria-label="Dicke der Kontur"><input class="feld" type="number" id="kBreite" min="0" max="200" step="0.5" aria-label="Dicke der Kontur in Pixeln"> px</span>
           <span data-zeile="strich">Linienart</span>
           <span class="mini" data-zeile="strich"><select class="feld" id="kStrich" aria-label="Linienart" style="flex:1"><option value="">durchgezogen</option><option value="gestrichelt">gestrichelt</option><option value="gepunktet">gepunktet</option></select></span>
           <div class="voll" data-zeile="rund"><label data-zeile="ecken"><input type="checkbox" id="kEcken"> Ecken rund</label><label data-zeile="enden"><input type="checkbox" id="kEnden"> Enden rund</label></div>
@@ -228,17 +235,19 @@ document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: da
 </div>
 
 <input type="file" id="datei" accept=".svg,image/svg+xml,.json,application/json" hidden>
+<input type="file" id="dateiVorlage" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
 <input type="file" id="dateiBild" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
 
 <dialog id="dlgNeu"><form method="dialog">
-  <h3>Neue Zeichnung</h3>
+  <h3 id="neuTitel"></h3>
   <div class="reihe"><label>Breite <input class="feld" type="number" id="neuB" min="1" step="any"></label> × <label>Höhe <input class="feld" type="number" id="neuH" min="1" step="any"></label>
     <select class="feld" id="neuE" aria-label="Einheit" style="width:auto"><option>px</option><option>mm</option></select></div>
   <div class="vorlagen" id="neuVorlagen"></div>
   <div class="reihe">Hintergrund
-    <select class="feld" id="neuHg" style="width:auto"><option value="#ffffff">weiß</option><option value="">durchsichtig</option></select></div>
-  <p class="klein">Die bisherige Zeichnung lässt sich mit Strg+Z zurückholen.</p>
-  <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok">Erstellen</button></div>
+    <select class="feld" id="neuHg" style="width:auto"><option value="farbe">Farbe</option><option value="">durchsichtig</option></select>
+    <input type="color" id="neuFarbe" value="#ffffff" aria-label="Farbe des Hintergrunds"></div>
+  <p class="klein" id="neuHinweis"></p>
+  <div class="knopfreihe"><button class="btn" value="abbrechen">Abbrechen</button><button class="btn haupt" value="ok" id="neuOk"></button></div>
 </form></dialog>
 
 <dialog id="dlgWerk"><h3 id="werkTitel"></h3><div id="werkInhalt"></div>

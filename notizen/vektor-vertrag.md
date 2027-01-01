@@ -94,3 +94,10 @@ Der Kern erhält `diagramm`, `rolle` und `nr` beim Kopieren, Speichern und im SV
 - Formatvergleich: nicht ausgewählt, entfällt. Der Export-Dialog zeigt Pixelmaße, dpi, Farbtiefe und Dateigröße nur für das gewählte Format.
 - Pixel-Vergleich: nicht im Editor, sondern **später als eigenes Tool**. Aus dem Editor heraus soll sich dann die fertige SVG dort öffnen lassen, Vektor und Pixelbild über- oder nebeneinander. Jetzt noch nichts davon bauen.
 - Dateigrößen: 1 KB = 1024 Byte (wie im Windows-Explorer). Der Export-Dialog bietet kein „nur Auswahl“.
+
+## Zweite Runde, Entscheidungen der Lehrkraft (01.01.2027)
+- Blattgröße und Hintergrund nachträglich ändern: ja.
+- Nach dem Zeichnen springt das Werkzeug auf „Auswählen“: bleibt Standard, in einem Menü „Optionen“ per Haken umstellbar. Solche Einstellungen stehen dort gesammelt.
+- Kontur wächst beim Skalieren nicht mit. Die Dicke muss sich danach aber einfach einstellen lassen.
+- Hilfslinien beim Ziehen: ja, vor allem „mittig“.
+- Menüpunkt „Bild als Vorlage zum Nachzeichnen“: ja.
